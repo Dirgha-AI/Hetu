@@ -148,6 +148,7 @@ untouched by it.
   anti-gaming matrix, roadmap, pre-existing-work disclosure.
 - [Progress report](bittensor-hackathon/PROGRESS.md) — what is verified, what is not,
   and what is left before each checkpoint.
+- [Development backlog](TODO.md) — the ordered, check-gated list of what comes next.
 - [Build trace](TRACE.md) — how this repository was built: the request sequence,
   decisions taken, defects found and fixed, and the checks behind every claim above.
 
