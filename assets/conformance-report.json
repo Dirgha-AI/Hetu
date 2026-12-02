@@ -6,7 +6,7 @@
     "tracekit": 4,
     "vaara": 4
   },
-  "generated_at": "2026-12-02T14:18:24Z",
+  "generated_at": "2026-12-02T14:30:49Z",
   "ok": true,
   "passed": 12,
   "total": 12,
@@ -15,6 +15,7 @@
       "actual": "refuse",
       "detail": "",
       "expected": "refuse",
+      "expected_reason": "contiguous from 0",
       "format": "hetu",
       "ok": true,
       "vector_id": "hetu-malformed-step-gap"
@@ -47,6 +48,7 @@
       "actual": "refuse",
       "detail": "",
       "expected": "refuse",
+      "expected_reason": "contiguous from 0",
       "format": "tracekit",
       "ok": true,
       "vector_id": "tracekit-malformed-seq-gap"
@@ -79,6 +81,7 @@
       "actual": "refuse",
       "detail": "",
       "expected": "refuse",
+      "expected_reason": "unknown claim",
       "format": "vaara",
       "ok": true,
       "vector_id": "vaara-malformed-dangling-evidence"

@@ -88,6 +88,9 @@
     id.textContent = row.vector_id;
     id.title = row.vector_id;
 
+    var kind = document.createElement("span");
+    kind.className = "vector-kind";
+
     var format = document.createElement("span");
     format.className = "vector-format";
     format.textContent = row.format;
@@ -95,6 +98,9 @@
     var expected = document.createElement("span");
     expected.className = "vector-expected";
     expected.textContent = row.expected;
+
+    kind.appendChild(format);
+    kind.appendChild(expected);
 
     var result = document.createElement("span");
     result.className = "vector-result";
@@ -108,13 +114,17 @@
     if (HEX_DIGEST.test(row.actual)) {
       evidence.textContent = shortDigest(row.actual);
       evidence.title = row.actual;
+      evidence.dataset.kind = "digest";
+    } else if (row.expected_reason) {
+      evidence.textContent = "reason \u201c" + row.expected_reason + "\u201d";
+      evidence.title = "The refusal must contain: " + row.expected_reason;
+      evidence.dataset.kind = "reason";
     } else {
       evidence.textContent = row.detail || row.actual;
     }
 
     li.appendChild(id);
-    li.appendChild(format);
-    li.appendChild(expected);
+    li.appendChild(kind);
     li.appendChild(result);
     li.appendChild(evidence);
     return li;
@@ -144,6 +154,7 @@
     var passed = rows.filter(function (row) { return row.ok; }).length;
 
     el.list.textContent = "";
+    el.list.setAttribute("aria-busy", "true");
     var fragment = document.createDocumentFragment();
     rows.forEach(function (row) {
       fragment.appendChild(buildRow(row));
@@ -151,6 +162,7 @@
     el.list.appendChild(fragment);
 
     var isEmpty = rows.length === 0;
+    el.list.setAttribute("aria-busy", "false");
     el.empty.hidden = !isEmpty;
     el.emptyQuery.textContent = state.query.trim() ? "\u201c" + state.query.trim() + "\u201d" : "these filters";
     el.list.hidden = isEmpty;
@@ -181,9 +193,18 @@
   function showError() {
     state.failed = true;
     el.list.hidden = true;
+    el.list.setAttribute("aria-busy", "false");
     el.empty.hidden = true;
     el.error.hidden = false;
     el.status.textContent = "The pass table is unavailable.";
+    el.metaPassed.textContent = "\u2014";
+    el.treeSizes.forEach(function (node) {
+      node.textContent = "\u2014";
+    });
+    el.chips.forEach(function (chip) {
+      var badge = chip.querySelector(".chip-count");
+      if (badge) badge.textContent = "\u2014";
+    });
     if (el.heroRoot) el.heroRoot.textContent = "root unavailable";
     if (el.anchorRoot) el.anchorRoot.textContent = "root unavailable";
   }
@@ -338,38 +359,5 @@
     });
   }
 
-  /* ---------- quiet reveals ---------- */
-
-  function reveal() {
-    var targets = document.querySelectorAll(
-      ".meta-strip, .section-head, .step, .spec-card, .spec-facts, .table-head, .anchor-copy, .anchor-panel, .run-copy, .code-figure"
-    );
-    var nodes = Array.prototype.slice.call(targets);
-    nodes.forEach(function (node, index) {
-      node.setAttribute("data-reveal", "");
-      node.style.transitionDelay = Math.min(index % 6, 5) * 40 + "ms";
-    });
-
-    if (!("IntersectionObserver" in window)) {
-      nodes.forEach(function (node) { node.classList.add("is-in"); });
-      return;
-    }
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 }
-    );
-
-    nodes.forEach(function (node) { observer.observe(node); });
-  }
-
   load();
-  reveal();
 })();

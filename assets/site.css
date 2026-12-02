@@ -389,6 +389,8 @@ h1 {
   scroll-margin-top: calc(var(--header-h) + 8px);
 }
 
+#verdicts { scroll-margin-top: calc(var(--header-h) + 20px); }
+
 .section-band {
   background: var(--paper-deep);
   border-block: 1px solid var(--rule);
@@ -689,6 +691,8 @@ h2 {
   white-space: nowrap;
 }
 
+.vector-kind { display: contents; }
+
 .vector-format,
 .vector-expected {
   font-family: var(--mono);
@@ -956,24 +960,19 @@ h2 {
   border-top: 1px solid var(--rule);
 }
 
-/* ---------- Reveal ---------- */
+/* ---------- Entrance ---------- */
 
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
-.js [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-}
+
+.hero-copy { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.hero-specimen { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) 0.08s both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
+  .hero-copy,
+  .hero-specimen { animation: none; }
 }
 
 /* ---------- Responsive ---------- */
@@ -1010,23 +1009,31 @@ h2 {
   .search-field input { width: 100%; }
   .vectors-head { display: none; }
   .vector {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "id result"
-      "format digest";
+      "kind result"
+      "digest digest";
     column-gap: 10px;
-    row-gap: 6px;
+    row-gap: 5px;
     padding: 14px 4px;
   }
   .vector-id { grid-area: id; white-space: normal; overflow-wrap: anywhere; }
-  .vector-result { grid-area: result; justify-self: end; }
-  .vector-format { grid-area: format; font-size: 10.5px; }
-  .vector-expected { display: none; }
+  .vector-result { grid-area: result; justify-self: end; align-self: start; }
+  .vector-kind { grid-area: kind; display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+  .vector-format,
+  .vector-expected { font-size: 10.5px; }
+  .vector-expected::before { content: "\2192\00a0"; color: var(--ink-faint); }
   .vector-digest {
     grid-area: digest;
     font-size: 10.5px;
-    text-align: right;
-    display: block;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vector-digest[data-kind="digest"]::before {
+    content: "digest\00a0";
+    color: var(--ink-faint);
   }
   .vector-skeleton {
     display: grid;

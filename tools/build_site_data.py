@@ -46,20 +46,33 @@ def main() -> int:
     result = run_suite(SUBNET / "conformance" / "vectors")
     report = result.as_dict()
 
+    # Commit the tree to the verdict rows exactly as the runner emits them, so
+    # enriching the published report below cannot move the root.
+    verdict_leaves = [canonicalise(row.as_dict()) for row in result.results]
+
     formats: dict[str, int] = {}
     for row in report["vectors"]:
         formats[row["format"]] = formats.get(row["format"], 0) + 1
+
+    vectors_dir = SUBNET / "conformance" / "vectors"
+    for row in report["vectors"]:
+        vector_file = vectors_dir / (row["vector_id"] + ".json")
+        try:
+            expected = json.loads(vector_file.read_text(encoding="utf-8")).get("expected", {})
+        except (OSError, ValueError):
+            continue
+        if expected.get("reason_contains"):
+            row["expected_reason"] = expected["reason_contains"]
 
     report["generated_at"] = datetime.fromtimestamp(_timestamp(), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     report["formats"] = dict(sorted(formats.items()))
     report["command"] = "python3 conformance/run.py --vectors conformance/vectors --json"
 
-    leaves = [canonicalise(row) for row in report["vectors"]]
-    tree = MerkleTree.from_leaves(leaves)
+    tree = MerkleTree.from_leaves(verdict_leaves)
     epoch = {
         "tree_size": tree.tree_size,
         "root_hex": tree.root_hex(),
-        "leaves_digest": blake3_hex(canonicalise(report["vectors"])),
+        "leaves_digest": blake3_hex(canonicalise([row.as_dict() for row in result.results])),
         "source": "conformance/vectors/*.json",
         "note": "RFC 6962 root over the conformance verdict rows; computed offline, not anchored.",
     }
