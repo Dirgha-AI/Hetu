@@ -1,0 +1,111 @@
+{
+  "command": "python3 conformance/run.py --vectors conformance/vectors --json",
+  "failed": 0,
+  "formats": {
+    "hetu": 4,
+    "tracekit": 4,
+    "vaara": 4
+  },
+  "generated_at": "2026-12-02T14:18:24Z",
+  "ok": true,
+  "passed": 12,
+  "total": 12,
+  "vectors": [
+    {
+      "actual": "refuse",
+      "detail": "",
+      "expected": "refuse",
+      "format": "hetu",
+      "ok": true,
+      "vector_id": "hetu-malformed-step-gap"
+    },
+    {
+      "actual": "ec68c64ecf4b948967bbacd3198ffa29562d0e5946632e3d14301f8190a50b02",
+      "detail": "",
+      "expected": "accept",
+      "format": "hetu",
+      "ok": true,
+      "vector_id": "hetu-valid-native-signed"
+    },
+    {
+      "actual": "17a42b01f9c17c41f0798d3684f6c432f44bcffe3bf5696bb521d7b4040d6a26",
+      "detail": "",
+      "expected": "accept",
+      "format": "hetu",
+      "ok": true,
+      "vector_id": "hetu-valid-single-action"
+    },
+    {
+      "actual": "234f96e9f95306fa68df173555827ee44b1118e329290ebf21ad6b77b64752ec",
+      "detail": "",
+      "expected": "accept",
+      "format": "hetu",
+      "ok": true,
+      "vector_id": "hetu-valid-unattested-rule"
+    },
+    {
+      "actual": "refuse",
+      "detail": "",
+      "expected": "refuse",
+      "format": "tracekit",
+      "ok": true,
+      "vector_id": "tracekit-malformed-seq-gap"
+    },
+    {
+      "actual": "1e0a1623cccc0bc8c4d0325fc2ac8cce79494d1094af4685b7be199e25850ba9",
+      "detail": "",
+      "expected": "accept",
+      "format": "tracekit",
+      "ok": true,
+      "vector_id": "tracekit-valid-full-proof"
+    },
+    {
+      "actual": "46407ed05ab8385b9ca650c2e188e49e9cd529a29bf79e67d0de4088b419da5d",
+      "detail": "",
+      "expected": "accept",
+      "format": "tracekit",
+      "ok": true,
+      "vector_id": "tracekit-valid-single-leaf"
+    },
+    {
+      "actual": "02f7edfb36f24ba03af06cc8b18006978f0af238e5cfb8ca76044fc4fa3f4cca",
+      "detail": "",
+      "expected": "accept",
+      "format": "tracekit",
+      "ok": true,
+      "vector_id": "tracekit-valid-three-actions"
+    },
+    {
+      "actual": "refuse",
+      "detail": "",
+      "expected": "refuse",
+      "format": "vaara",
+      "ok": true,
+      "vector_id": "vaara-malformed-dangling-evidence"
+    },
+    {
+      "actual": "ba3bc860f936cbf4250a0dbdb80214b7047fd00830de9f542c707171f8b970e7",
+      "detail": "",
+      "expected": "accept",
+      "format": "vaara",
+      "ok": true,
+      "vector_id": "vaara-valid-single-claim"
+    },
+    {
+      "actual": "30818e2cbc7cb2b0feef95040f8a2b54522b548ce4ddf16467ed11e4d91ada93",
+      "detail": "",
+      "expected": "accept",
+      "format": "vaara",
+      "ok": true,
+      "vector_id": "vaara-valid-two-claims"
+    },
+    {
+      "actual": "7660858ce844423d5bd0516d46762627dc3c710715ed919be80a7881a666928c",
+      "detail": "",
+      "expected": "accept",
+      "format": "vaara",
+      "ok": true,
+      "vector_id": "vaara-valid-unattested-claim"
+    }
+  ]
+}

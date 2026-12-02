@@ -1,0 +1,7 @@
+{
+  "leaves_digest": "017dbf93aeba522de8cd606ad5b21bda2c14ddf40b78d62d8139b25b528c045f",
+  "note": "RFC 6962 root over the conformance verdict rows; computed offline, not anchored.",
+  "root_hex": "78974d90d0974cba0bdf6d39c19c2008a7890efb8db4d056ac670006aaa64b07",
+  "source": "conformance/vectors/*.json",
+  "tree_size": 12
+}
