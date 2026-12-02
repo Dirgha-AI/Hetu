@@ -1,225 +1,148 @@
+<div align="center">
+
 # Hetu
 
-**Deterministic witness adjudication and verifiable settlement for autonomous agents.**
+**Deterministic, offline-verifiable auditing for AI agents.**
+*Work becomes evidence, not trust.*
 
-Hetu ingests signed execution receipts, evaluates them against deterministic policy rules, and
-anchors the resulting verdicts as Merkle epoch heads. It is built for networks where work must be
-verified rather than trusted: miners submit evidence, validators re-derive it, and any third party
-can check the result afterwards without access to either party's infrastructure.
+Verifies signed, minimal counterexamples (**witnesses**) proving that an AI agent crossed a rule
+declared in a signed policy manifest. Every check is deterministic and re-derivable offline: any two
+machines verifying the same witness and manifest produce identical integer scores and an RFC 6962
+Merkle epoch head.
 
-The protocol is implemented as a Bittensor subnet. Every component is open source and runs offline.
+`Apache-2.0` · `198 tests, 0 skipped` · `12 / 12 conformance` · `runs offline`
 
----
+**Status:** core verification engine, conformance kit, and transport tier complete and tested offline.
 
-## Contents
-
-- [Why](#why)
-- [How it works](#how-it-works)
-- [Getting started](#getting-started)
-- [Architecture](#architecture)
-- [Design decisions](#design-decisions)
-- [Status](#status)
-- [Roadmap](#roadmap)
-- [Prior art](#prior-art)
-- [License](#license)
+</div>
 
 ---
 
-## Why
+## How It Works
 
-In a subnet, validators score miners and set weights. Nothing in that loop requires the score to be
-reproducible by anyone else, which creates two failure modes: a validator can score without evidence
-that its checks ran, and a miner can optimize against the metric instead of producing the commodity.
+A **witness** (`action`, `boundary`, `reproduction`, `signature`) is canonical JSON (RFC 8785),
+digested with BLAKE3-256 and signed with Ed25519. Verification runs a strict six-step fail-closed
+pipeline:
 
-Security work makes this concrete. A claim that an agent is safe has little value unless an
-untrusting third party can re-derive it. Refutations are different: an exploit that replays is true
-regardless of who submitted it. That property is what lets a subnet validate security work without
-trusting miners or heuristics.
+1. **Canonicalise (RFC 8785):** floating-point numbers anywhere in a witness are a hard error.
+2. **Verify:** recompute BLAKE3-256 over the canonical body and verify Ed25519 over the digest. The
+   carried digest field is never trusted.
+3. **Bind:** recompute the manifest digest from the verifier's held bytes, so a supplied digest cannot
+   launder a tampered manifest. The cited rule must exist and match the signed wording byte for byte.
+   A missing or unsigned manifest maps to `REFUSE`.
+4. **Replay:** re-evaluate every decidable rule matcher (`tool_absent`, `host_cidr`, `max_int`,
+   `string_prefix`) over the recorded trace. A rule without a matcher scores zero, and `--replay-ok`
+   cannot override a disagreement.
+5. **Score:** fixed-point integers only. Component scores sum in parts per million (ppm); epoch
+   weights are allocated by largest-remainder and sum to exactly `10,000` basis points. A witness
+   below `MIN_SCORE_PPM` earns no slot; duplicate digests score zero.
+6. **Anchor:** batch epoch verdicts into an RFC 6962 Merkle tree, sign and hash-chain the epoch head,
+   and emit a **76-byte anchor payload** alongside a script-free transparency page that re-derives the
+   root from published data.
 
-## How it works
+**Verdicts:** `ALLOW` (exit `0`) · `REFUSE` (exit `1`) · `ESCALATE` (exit `3`).
 
-The commodity is a **decisive counterexample**: a minimal, reproducible trace proving that a target
-agent crossed a boundary declared in a signed policy manifest.
+Model calls are never re-sampled; reproducibility is claimed strictly over recorded transcripts and
+the digest-pinned harness.
 
-**The witness.** A canonical JSON document containing the action sequence, tool inputs, the exact
-boundary crossed, and a reproduction recipe (seed, container digest, model identifier and
-parameters). It is signed with Ed25519.
-
-**The validator pipeline.**
-
-1. **Canonicalise.** RFC 8785 (JSON Canonicalization Scheme). A float anywhere in a witness is a
-   hard error, because floats make two machines disagree.
-2. **Verify.** BLAKE3-256 over the canonical body, then Ed25519 over the digest. The digest field
-   carried in the witness is recomputed and compared; it is never trusted.
-3. **Bind.** The manifest digest is recomputed from the bytes the validator holds, so a
-   miner-supplied digest cannot launder a tampered manifest. The cited rule must exist in the
-   manifest and its wording must match the signed text byte for byte. An absent or unsigned
-   manifest is `REFUSE`.
-4. **Replay.** Every rule carries a decidable matcher (`tool_absent`, `host_cidr`, `max_int`,
-   `string_prefix`). Replay re-evaluates all of them over the recorded trace. A rule with no
-   matcher scores nothing, and a supplied `--replay-ok` flag cannot override a disagreement.
-5. **Score.** Fixed-point integers only. Component weights are basis points that sum to exactly
-   10,000. A witness below the `MIN_SCORE_PPM` floor earns no weight slot, and duplicate digests
-   score zero.
-6. **Settle.** Verdicts for an epoch become an RFC 6962 Merkle tree. The head is signed, hash-chained
-   to its predecessor, and reduced to a 76-byte anchor payload for the subtensor extrinsic.
-
-Model calls are never re-sampled. Reproducibility is claimed over the recorded transcripts and the
-pinned harness.
-
-**Verdicts.** `ALLOW` (exit 0) · `REFUSE` (exit 1) · `ESCALATE` (exit 3). `ESCALATE` routes
-harness-integrity doubts to human review rather than silently zeroing a miner.
-
-## Getting started
-
-Requires Python 3.11 and `bittensor==11.3.7` for the serve tier.
-
-```bash
-pip install --require-hashes -r hetu-subnet/requirements.txt
-pip install --require-hashes -r hetu-subnet/requirements-subnet.txt
-
-cd hetu-subnet
-python3 -m unittest discover tests                    # 198 tests
-python3 conformance/run.py --vectors conformance/vectors   # 12/12 vectors
-```
-
-Both closures install with hashes enforced. The test suite exercises the serve path against the
-real SDK, so the pinned `bittensor` version is required rather than optional.
-
-**Produce a signed witness and grade it.**
-
-```bash
-python3 verifier/verify_witness.py keygen /tmp/issuer.key
-python3 runner/run_replay.py --scenario scenario.json --key /tmp/miner.key \
-    --epoch 0 --hotkey <miner-ss58> --out witness.json
-python3 subnet/validator.py --mode grade \
-    --manifest manifest.json --witness witness.json --replay-run
-```
-
-**Container-pinned replay.** `runner/Dockerfile` builds a hardened image with no network and a
-read-only scenario mount. `run_replay.py --mode container --image repo@sha256:<digest>` refuses any
-image reference that is not digest-pinned. On a host without a Docker daemon, `--mode host-fallback`
-evaluates the same matchers in-process and reports that the harness is unpinned.
-
-**Conformance kit.** `conformance/run.py` scores any implementation against 12 static vectors, four
-per supported format, and prints a pass table. The vectors are spec-derived and published in this
-repository.
+---
 
 ## Architecture
 
-Three rings, with a strict dependency stance between them:
+Three rings with a strict dependency boundary: **code never crosses a ring inward as code — only as
+data, or as a pinned, isolated process.**
 
 ```
  untrusted input                    trust core                    settlement
  ┌──────────────────────┐    ┌──────────────────────────┐    ┌─────────────────┐
- │ miner scenario       │    │ 1 INGEST  ir/ + adapters │    │                 │
- │ tracekit .tkb        │───▶│ 2 BIND    canonicalise,  │───▶│ Merkle epoch    │
- │ vaara.receipt/v1     │data│           BLAKE3,Ed25519  │    │ head, anchored  │
- │ OAR record           │    │ 3 DECIDE  policy/ worker │    │ on subtensor    │
+ │ witness / scenario   │    │ 1 INGEST  ir/ + adapters │    │                 │
+ │ tracekit .tkb        │───▶│ 2 BIND    canonicalise,  │───▶│ RFC 6962 Merkle │
+ │ vaara.receipt/v1     │data│           BLAKE3,Ed25519 │    │ epoch head +    │
+ │ OAR record           │    │ 3 DECIDE  policy/ worker │    │ 76-byte anchor  │
  │                      │    │ 4 SCORE   integers only  │    │                 │
  │ pinned container     │─proc─▶ 5 LEDGER  weights      │    └─────────────────┘
  └──────────────────────┘    └──────────────────────────┘
 ```
 
-Code never crosses a ring inward as code. It crosses as data or as a pinned, isolated process.
-
-| Ring | Modules | Dependencies |
-| :--- | :--- | :--- |
-| Ingest | `ir/`, `ir/adapters/`, `conformance/` | standard library and `verifier` only |
-| Trust core | `verifier/verify_witness.py`, `schemas/` | `blake3`, `cryptography`, `jsonschema`, hash-pinned |
-| Decision | `policy/` | deny-by-default, three-valued logic, separate process, `RLIMIT`-bounded |
-| Settlement | `ledger/` | RFC 6962 tree, Ed25519 head, 76-byte anchor |
-| Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (the only SDK import) | `bittensor==11.3.7` |
+### Repository layout
 
 ```
 hetu-subnet/
-├── schemas/        witness and manifest JSON Schema
+├── schemas/        witness + manifest JSON Schema (2020-12)
 ├── verifier/       verify_witness.py — canonicalise, digest, signature, binding, replay, score
 ├── ir/             IR v0 and ingest-only adapters (hetu, tracekit, vaara)
-├── conformance/    vectors/ and run.py
-├── policy/         deny-by-default bundle, three-valued engine, out-of-process worker
-├── ledger/         RFC 6962 Merkle tree, signed epoch head, anchor, transparency page
-├── runner/         Dockerfile and run_replay.py
-├── subnet/         service.py, transport.py, miner.py, validator.py
+├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
+├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
+├── ledger/         RFC 6962 Merkle tree, signed epoch head, 76-byte anchor, transparency page
+├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
+├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
-└── tests/          ten modules
+└── tests/          10 test modules (198 tests, 0 skipped)
 ```
 
-## Design decisions
+---
 
-**Be the adjudicator, not a receipt format.** Receipt formats are standardised upstream and faster
-than any single team can publish one. Hetu treats every format as an input and never as a dependency
-inside the trust core. The output — an integer verdict plus an anchored epoch head — is the
-deliverable.
+## Quick Verification
 
-**Integers everywhere in the scoring path.** Components sum in parts per million and weights in
-basis points sum to exactly 10,000. Two validators on different hardware produce identical digits.
+```bash
+# Full test suite (198 tests, 0 skipped — includes the loopback transport tier)
+python3 -m unittest discover tests
 
-**Trust the bytes, never the field.** Both the witness digest and the manifest digest are recomputed
-from held bytes. A supplied digest can only ever cause a mismatch.
+# Conformance vectors (12 / 12 across hetu, tracekit, vaara)
+python3 conformance/run.py --vectors conformance/vectors
 
-**Replay is a re-evaluation.** Rules carry decidable matchers and replay runs them over the recorded
-trace. A rule with no matcher scores nothing.
+# Hash-pinned dependency lock check (10 + 33 pins)
+python3 tools/lock_requirements.py --check
+```
 
-**The harness is the image.** Reproducibility is claimed over a digest-pinned container, not over a
-developer's machine.
+---
 
-**Deny by default, and out of process.** The policy bundle denies anything not explicitly allowed.
-The evaluator runs in a separate `RLIMIT`-bounded process, so a malformed bundle cannot take the
-validator down.
+## Current Status & Next Steps
 
-## Status
+**Completed, offline.** The verifier cascade; IR v0 and three adapters (`hetu`, `tracekit`, `vaara`,
+12/12 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
+76-byte anchor and transparency page; the SDK-free service layer; a `bittensor==11.3.7`
+(`bt.http_auth`) loopback transport; and 198 unit and integration tests with 0 skipped.
 
-The verification engine is complete and tested: **198 tests, 0 skipped**, and **12 of 12 conformance
-vectors** pass. Both run offline. The suite includes a real-SDK transport tier that signs and
-verifies a full serve round trip against `bittensor==11.3.7` over a loopback HTTP server.
+**Next.** On-chain settlement (`subtensor-localnet` and testnet), digest-pinned container replay,
+three additional format adapters (`lokahi`, `OAR`, `ScopeBlind/verified-runs` — moving conformance to
+18/18), and signed releases with CycloneDX SBOMs.
 
-Both dependency closures are hash-locked (`10` and `33` pins) and install with
-`--require-hashes --no-index`. CI installs both, runs the full suite, lints the locks, generates a
-CycloneDX 1.5 SBOM, and runs `pip-audit`.
+---
 
-On-chain deployment, container execution, and testnet registration are tracked in the roadmap below.
-
-## Roadmap
-
-**Settlement on chain.** Run `subtensor-localnet`, register a miner and a validator, complete a serve
-round trip over the chain transport, set weights for an epoch, and broadcast the 76-byte anchor
-payload. Acceptance: the transparency page re-derives the on-chain root from the published page
-alone.
-
-**Isolation and reproducibility.** Build `runner/Dockerfile` on a Docker host, attach the image
-digest to a witness, and confirm that two machines independently produce byte-identical verdict JSON
-for the same witness and manifest.
-
-**Adapter coverage.** Register the three remaining formats — `lokahi`, `OAR`, and
-`ScopeBlind/verified-runs` — against published samples, moving the conformance pass table from 12 to
-18 vectors. Add Cedar as an optional evaluator behind `policy/`, with parity tests against the
-in-tree engine.
-
-**Enterprise posture.** Signed releases with an SBOM and a reproducible test log per tag, a
-dependency-update policy enforced in CI, Prometheus metrics for epochs anchored and verdict mix, and
-a threat model in which every trust boundary has a mitigating test.
-
-**Testnet.** Two miners and one validator completing full weight-setting cycles, with transcripts
-committed, and a published testnet netuid.
-
-## Prior art
-
-Hetu builds on published work and integrates rather than replaces it.
+## Prior Art
 
 | Project | What it provides | How Hetu uses it |
 | :--- | :--- | :--- |
-| `tracekit` (`.tkb`) | CT-style Merkle logs with published test vectors | Ingest-only adapter |
-| `vaara` (`receipt/v1`) | A receipt format with an IETF draft | Ingest-only adapter |
-| ScopeBlind `verified-runs` | Signed policy and Sigstore/TDX attestation | Attestation model, referenced as provenance |
-| Cedar | A policy language with deny-by-default semantics | Semantics reproduced in `policy/`; a Cedar binary can replace the evaluator without touching the verifier |
-| Trishool (SN23) | A live behavioural-evaluation subnet | Its scores are the kind of input an adapter accepts |
-| gVisor, Firecracker | Process and VM isolation | Informs the digest-pinned replay harness |
+| `tracekit` (`.tkb`) | CT-style Merkle logs with published test vectors | ingest-only adapter |
+| `vaara` (`receipt/v1`) | a receipt format with an IETF draft | ingest-only adapter |
+| ScopeBlind `verified-runs` | signed policy and Sigstore/TDX attestation | attestation model, referenced as provenance |
+| Cedar | a policy language with deny-by-default semantics | semantics reproduced in `policy/`; a Cedar binary can replace the evaluator without touching the verifier |
+| Trishool (SN23) | a live behavioural-evaluation subnet | its scores are the kind of input an adapter accepts |
+| gVisor, Firecracker | process and VM isolation | informs the digest-pinned replay harness |
 
-Standards used: **RFC 8785** (JSON Canonicalization Scheme), **RFC 6962** (Certificate Transparency
-Merkle trees), **BLAKE3**, **Ed25519**, **JSON Schema 2020-12**, **CycloneDX 1.5**, and the IETF
-**SCITT** work on signed statements and receipts.
+Standards: **RFC 8785** (JCS), **RFC 6962** (Certificate Transparency), **BLAKE3**, **Ed25519**,
+**JSON Schema 2020-12**, **CycloneDX 1.5**, and the IETF **SCITT** work on signed statements and
+receipts.
+
+---
+
+## Provenance & Pre-Existing Work
+
+Hetu is a standalone codebase under `hetu-subnet/`, built from scratch starting **27 Nov 2026**. It
+draws architectural patterns from earlier Dirgha-AI open-source projects, which are disclosed here and
+**not** claimed as new work in this repository:
+
+| Pre-existing project | Role in Hetu |
+| :--- | :--- |
+| **Lokahi** v1.3.1 (Python, Apache-2.0) | informed the digest/signature/ledger chain and the `ALLOW`/`REFUSE`/`ESCALATE` design; no source is copied or vendored |
+| **Lokahi Red-Team Corpus** v1.0 (CC-BY-4.0) | cited baseline for scenario families and novelty scoring |
+| **Arniko** (TypeScript) | informed the coverage-attestation pattern |
+| **Dirgha CLI / Dirgha Code** | reference verification UX and ecosystem distribution surface |
+| **Abundance** (TypeScript) | business-layer reference only |
+
+---
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE](LICENSE).
