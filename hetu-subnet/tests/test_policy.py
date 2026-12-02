@@ -339,6 +339,28 @@ class WorkerTests(AlarmMixin):
         self.assertEqual(decision.decision, "FORBID")
         self.assertIn("policy worker failed: crash", decision.reasons)
 
+    def test_worker_out_of_memory_forbids(self) -> None:
+        script = "\n".join(
+            [
+                "import sys",
+                "sys.path.insert(0, %r)" % str(ROOT),
+                "import policy.worker as w",
+                "w._apply_limits(1.0)",
+                "sys.stdin.buffer.read()",
+                "held = []",
+                "for _ in range(40):",
+                "    held.append(bytearray(8 << 20))",
+                "sys.exit(0)",
+            ]
+        )
+        with mock.patch.object(worker, "_child_argv", _fake_child(script)):
+            decision = worker.evaluate_isolated(self.BUNDLE, self.ACTIONS, timeout_s=0.5)
+        self.assertEqual(decision.decision, "FORBID")
+        self.assertIn("policy worker failed: crash", decision.reasons)
+
+    def test_worker_address_space_limit_is_smaller_than_the_allocation_above(self) -> None:
+        self.assertLess(worker.ADDRESS_SPACE_LIMIT, 40 * (8 << 20))
+
     def test_worker_timeout_forbids(self) -> None:
         argv = _fake_child("import time; time.sleep(5)")
         with mock.patch.object(worker, "_child_argv", argv):

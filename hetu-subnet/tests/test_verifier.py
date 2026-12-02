@@ -493,6 +493,23 @@ class TestCliContract(WitnessTest):
         self.assertEqual(self._run("--witness", witness, "--manifest", manifest, "--replay-ok").returncode, 3)
         self.assertEqual(self._run().returncode, 2)
 
+    def test_truncated_witness_bytes_are_a_usage_error_not_a_crash(self):
+        witness, manifest, _ = self._write_inputs()
+        raw = witness.read_bytes()
+        witness.write_bytes(raw[: len(raw) // 2])
+        result = self._run("--witness", witness, "--manifest", manifest, "--replay-ok")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("cannot read witness", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_non_object_witness_is_refused_not_a_crash(self):
+        witness, manifest, _ = self._write_inputs()
+        witness.write_text("[]", encoding="utf-8")
+        result = self._run("--witness", witness, "--manifest", manifest, "--replay-ok")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("decision: REFUSE", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

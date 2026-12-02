@@ -1,6 +1,6 @@
 # Hetu — development backlog
 
-**Updated:** 2026-12-02 · **Branch:** `main` · **Baseline:** 192 tests, 0 skipped,
+**Updated:** 2026-12-02 · **Branch:** `main` · **Baseline:** 196 tests, 0 skipped,
 `OK`; conformance 12/12.
 
 This is the working list, in dependency order. Nothing here is claimed as done until
@@ -14,7 +14,7 @@ Status legend: `[ ]` open · `[x]` done and verified · `[~]` blocked on an exte
 ## Phase 0 — ship what exists (now → Dec 6)
 
 - [x] Engine, IR, policy, ledger, runner, transport, CI on this branch · done when
-  `python3 -m unittest discover tests` prints `Ran 192 tests` / `OK` with no skips.
+  `python3 -m unittest discover tests` prints `Ran 196 tests` / `OK` with no skips.
 - [x] Hash-locked closures, SBOM generator, lock lint, `pipefail` on the CI test step
   · done when `tools/lock_requirements.py --check` passes and `TestCiGate` is green.
 - [~] Push this tree to `github.com/salikshah/hetu` · **blocked: awaiting your approval
@@ -25,9 +25,12 @@ Status legend: `[ ]` open · `[x]` done and verified · `[~]` blocked on an exte
   ever run step-by-step locally; done when `hetu-ci.yml` completes green on a runner.
 - [~] Submit `bittensor-hackathon/CHECKPOINT-1.md` on HackQuest before
   **2026-12-06 15:59 UTC+8** · **blocked: your registration.**
-- [ ] `ir.register()` for the three mapped-but-unregistered formats — Lokahi, OAR,
-  ScopeBlind `verified-runs` · done when each has a conformance vector pair
-  (valid + malformed) and the pass table moves 12 → 18/18.
+- [~] `ir.register()` for the three mapped-but-unregistered formats — Lokahi, OAR,
+  ScopeBlind `verified-runs` · **blocked: no published wire spec is retrievable for them
+  from here, and inventing field names would make the adapter wrong.** Done when each
+  has a real sample receipt in `conformance/vectors/` (valid + malformed) and the pass
+  table moves 12 → 18/18. Supply one sample per format and the adapter is one module
+  plus two vectors.
 
 ## Phase 1 — make the settlement claim true (Dec 6 → Dec 18)
 
@@ -55,9 +58,12 @@ Everything in `ledger/` is currently exercised offline only.
   harness digest does not match the pinned image is REFUSEd.
 - [ ] Reproduce a verdict on a second machine · done when two boxes independently
   return byte-identical verdict JSON for the same witness + manifest.
-- [ ] Fault injection · done when the suite covers: truncated witness, replayed
-  nonce, rotated-out key, manifest/rule mismatch, worker timeout, worker OOM, worker
-  malformed frame — each mapping to a specific non-ALLOW verdict.
+- [x] Fault injection · covered by the suite: truncated/corrupt witness bytes (CLI
+  exits 2, no traceback), non-object witness (REFUSE), witness from another epoch,
+  witness of another hotkey replayed as mine, copied evidence from a second hotkey
+  (ESCALATE), manifest/rule mismatch, rotated-out or mismatched root key, worker crash,
+  worker timeout, worker OOM under `RLIMIT_AS`, garbage/truncated/oversize worker
+  frame, digest mismatch, inconsistent permit — each mapping to a non-ALLOW verdict.
 
 ## Phase 3 — stand on upstream work (ongoing, Dec 13 →)
 
