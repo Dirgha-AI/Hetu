@@ -1,6 +1,4 @@
-# Hetu — architecture
-
-**Track 1 · 2026 Bittensor Global Hackathon · 2026-12-02**
+# Architecture
 
 Hetu is an adjudication and settlement layer, not a receipt format. Formats are being
 standardised faster than any one team can publish one; what is scarce is a decision:

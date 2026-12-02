@@ -80,6 +80,9 @@ hetu-subnet/
 └── tests/          10 test modules (198 tests, 0 skipped)
 ```
 
+For the design rationale — the three rings, the comparison against upstream projects, and the
+supply-chain stance — see [`docs/architecture.md`](docs/architecture.md).
+
 ---
 
 ## Quick Verification
