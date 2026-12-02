@@ -31,7 +31,7 @@ on-chain, deployed to a Docker host, or pushed — the repo still has no remote.
 | `requirements-subnet.txt` | 33 pins, hashed | offline install passed; `bittensor 11.3.7` imported |
 | `.github/workflows/hetu-ci.yml` | written | not executed on GitHub — no CI run yet; every step was run locally here, `actionlint v1.7.12` clean. The test step sets `pipefail`, so a red suite fails the job instead of being masked by `tee`; `TestCiGate` guards that. |
 
-Full suite: `python3 -m unittest discover tests` → `Ran 196 tests`, `OK`, **0 skipped**.
+Full suite: `python3 -m unittest discover tests` → `Ran 198 tests`, `OK`, **0 skipped**.
 The real-SDK tier is required, not optional: with `bittensor==11.3.7` absent those
 tests fail with the pinned requirement named (verified by shadowing the module), so a
 missing SDK can never quietly drop transport coverage. CI installs both hash-locked

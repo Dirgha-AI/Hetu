@@ -1,6 +1,6 @@
 # Hetu — development backlog
 
-**Updated:** 2026-12-02 · **Branch:** `main` · **Baseline:** 196 tests, 0 skipped,
+**Updated:** 2026-12-02 · **Branch:** `main` · **Baseline:** 198 tests, 0 skipped,
 `OK`; conformance 12/12.
 
 This is the working list, in dependency order. Nothing here is claimed as done until
@@ -14,7 +14,7 @@ Status legend: `[ ]` open · `[x]` done and verified · `[~]` blocked on an exte
 ## Phase 0 — ship what exists (now → Dec 6)
 
 - [x] Engine, IR, policy, ledger, runner, transport, CI on this branch · done when
-  `python3 -m unittest discover tests` prints `Ran 196 tests` / `OK` with no skips.
+  `python3 -m unittest discover tests` prints `Ran 198 tests` / `OK` with no skips.
 - [x] Hash-locked closures, SBOM generator, lock lint, `pipefail` on the CI test step
   · done when `tools/lock_requirements.py --check` passes and `TestCiGate` is green.
 - [~] Push this tree to `github.com/salikshah/hetu` · **blocked: awaiting your approval

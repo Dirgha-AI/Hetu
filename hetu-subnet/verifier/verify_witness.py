@@ -1130,6 +1130,18 @@ def _print_human(verdict: Verdict) -> None:
             print("  - %s" % reason)
 
 
+def _with_default_command(argv: Sequence[str] | None) -> list[str]:
+    """Default to ``verify`` when the first token is a flag.
+
+    ``verify_witness.py --witness w.json`` reads as the obvious invocation, so it is
+    accepted; ``--help`` still shows the top-level command list.
+    """
+    tokens = list(sys.argv[1:] if argv is None else argv)
+    if tokens and tokens[0].startswith("-") and tokens[0] not in ("-h", "--help"):
+        tokens.insert(0, "verify")
+    return tokens
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="verify_witness.py",
@@ -1176,7 +1188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     keygen_parser = sub.add_parser("keygen", help="generate an Ed25519 witness keypair")
     keygen_parser.add_argument("--out", required=True, type=Path, help="key file (writes <name>.pub beside it)")
 
-    args = parser.parse_args(argv)
+    args = parser.parse_args(_with_default_command(argv))
 
     try:
         require_dependencies()

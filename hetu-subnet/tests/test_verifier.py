@@ -502,6 +502,25 @@ class TestCliContract(WitnessTest):
         self.assertIn("cannot read witness", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def _run_raw(self, *args):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "verifier" / "verify_witness.py"), *map(str, args)],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_verify_is_the_default_when_no_subcommand_is_given(self):
+        witness, manifest, prior = self._write_inputs()
+        result = self._run_raw("--witness", witness, "--manifest", manifest, "--prior", prior, "--replay-ok")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("decision: ALLOW", result.stdout)
+
+    def test_help_still_lists_every_subcommand(self):
+        result = self._run_raw("--help")
+        self.assertEqual(result.returncode, 0)
+        for command in ("verify", "digest", "sign", "keygen"):
+            self.assertIn(command, result.stdout)
+
     def test_non_object_witness_is_refused_not_a_crash(self):
         witness, manifest, _ = self._write_inputs()
         witness.write_text("[]", encoding="utf-8")

@@ -40,7 +40,7 @@ this README does not claim otherwise.
 
 ## Status
 
-The verification engine is complete — **196 tests, 0 skipped, 0 failed** across 10
+The verification engine is complete — **198 tests, 0 skipped, 0 failed** across 10
 modules, all offline. That includes the real-SDK transport tier, which signs and
 verifies a full serve round trip against `bittensor==11.3.7` over a loopback HTTP
 server; a missing or wrong SDK version fails it loudly instead of skipping. Not yet
@@ -81,7 +81,7 @@ hetu-subnet/
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free core), transport.py (bittensor 11), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
-└── tests/          10 modules, 196 tests, all offline
+└── tests/          10 modules, 198 tests, all offline
 ```
 
 ## Run it
@@ -91,7 +91,7 @@ pip install --require-hashes -r hetu-subnet/requirements.txt          # blake3, 
 pip install --require-hashes -r hetu-subnet/requirements-subnet.txt   # bittensor==11.3.7, for the serve tier
 
 cd hetu-subnet
-python3 -m unittest discover tests                              # 196 tests, 0 skipped
+python3 -m unittest discover tests                              # 198 tests, 0 skipped
 python3 conformance/run.py --vectors conformance/vectors        # 12/12 vectors
 ```
 
@@ -129,7 +129,7 @@ imported only by the `--mode serve` paths of `subnet/miner.py:42` and
 untouched by it.
 
 1. **Code** — `git revert <sha>` of the change. The suite is the gate: it must return to
-   green (`python3 -m unittest discover tests`, 196 tests).
+   green (`python3 -m unittest discover tests`, 198 tests).
 2. **Image** — `runner/Dockerfile` images are consumed by digest only, so the rollback
    target is the previously pinned digest; the new digest stays in the registry,
    unreferenced.
