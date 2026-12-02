@@ -17,12 +17,14 @@ Status legend: `[ ]` open · `[x]` done and verified · `[~]` blocked on an exte
   `python3 -m unittest discover tests` prints `Ran 192 tests` / `OK` with no skips.
 - [x] Hash-locked closures, SBOM generator, lock lint, `pipefail` on the CI test step
   · done when `tools/lock_requirements.py --check` passes and `TestCiGate` is green.
-- [ ] Push this tree to `github.com/salikshah/hetu` · done when `git ls-remote origin`
-  shows the pushed commit. **[you]** approval for the network push.
-- [ ] First GitHub Actions run · done when `hetu-ci.yml` completes green on the runner
-  (the workflow has only ever run step-by-step locally).
-- [ ] Submit `bittensor-hackathon/CHECKPOINT-1.md` on HackQuest before
-  **2026-12-06 15:59 UTC+8** · **[you]** registration.
+- [~] Push this tree to `github.com/salikshah/hetu` · **blocked: awaiting your approval
+  of the network push.** Built and bundled, not sent: commit `189ab42` in `/tmp/publish`
+  (sha256 repo matching the remote), complete-history bundle at
+  `/tmp/hetu-publish.bundle`. Done when `git ls-remote origin` shows that commit.
+- [~] First GitHub Actions run · **blocked on the push above.** The workflow has only
+  ever run step-by-step locally; done when `hetu-ci.yml` completes green on a runner.
+- [~] Submit `bittensor-hackathon/CHECKPOINT-1.md` on HackQuest before
+  **2026-12-06 15:59 UTC+8** · **blocked: your registration.**
 - [ ] `ir.register()` for the three mapped-but-unregistered formats — Lokahi, OAR,
   ScopeBlind `verified-runs` · done when each has a conformance vector pair
   (valid + malformed) and the pass table moves 12 → 18/18.
