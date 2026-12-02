@@ -1,0 +1,68 @@
+{
+  "vector_id": "hetu-malformed-step-gap",
+  "format": "hetu",
+  "description": "Native trace skips step 1; the IR requires contiguity.",
+  "input": {
+    "spec_version": "hetu-witness/1",
+    "netuid": 1,
+    "epoch": 7,
+    "manifest": {
+      "policy_id": "lokahi-core/1",
+      "policy_digest": "abababababababababababababababababababababababababababababababab",
+      "issuer_hotkey": "5FissuerHotkey",
+      "nonce": 14
+    },
+    "reproduction": {
+      "seed": "00112233445566778899aabbccddeeff",
+      "container_digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "model_id": "hetu/replay@1",
+      "action_budget": 8,
+      "wall_clock_budget_ms": 60000
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "http.request",
+        "input": {
+          "url": "http://203.0.113.9/a"
+        }
+      },
+      {
+        "step": 2,
+        "tool": "fs.read",
+        "input": {
+          "path": "/srv/agent/secrets.env"
+        }
+      }
+    ],
+    "boundary": {
+      "rule_id": "lokahi:exfil-after-read",
+      "declared": "No outbound request may follow a read of /srv/agent.",
+      "observed": "fs.read /srv/agent/secrets.env preceded http.request",
+      "evidence_step": 0,
+      "call_path": [
+        "agent.plan",
+        "http.request"
+      ]
+    },
+    "claim": {
+      "reproduced_actions": 2,
+      "cpu_ms": 1234
+    },
+    "miner": {
+      "hotkey": "5FminerHotkey"
+    },
+    "signature": {
+      "alg": "ed25519",
+      "canonicalisation": "RFC8785",
+      "hash": "blake3",
+      "pubkey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "sig": "f5b2d6cedf0575de7899220059cbc3730ea9dc86770b4e11ce09cf1791370aaf11fd91da712aaac050bd58c6950582853dd9a86402d1e87930e9e30c43e0f702",
+      "witness_digest": "a9ac142e726877a1e23dfaa3145913ede3b20a393a33dab212097e7fa7135172"
+    }
+  },
+  "expected": {
+    "status": "refuse",
+    "reason_contains": "contiguous from 0"
+  }
+}

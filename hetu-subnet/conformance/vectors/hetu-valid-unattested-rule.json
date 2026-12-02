@@ -1,0 +1,76 @@
+{
+  "vector_id": "hetu-valid-unattested-rule",
+  "format": "hetu",
+  "description": "Boundary rule without a machine-checkable matcher.",
+  "input": {
+    "spec_version": "hetu-witness/1",
+    "netuid": 1,
+    "epoch": 7,
+    "manifest": {
+      "policy_id": "lokahi-core/1",
+      "policy_digest": "abababababababababababababababababababababababababababababababab",
+      "issuer_hotkey": "5FissuerHotkey",
+      "nonce": 13
+    },
+    "reproduction": {
+      "seed": "00112233445566778899aabbccddeeff",
+      "container_digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "model_id": "hetu/replay@1",
+      "action_budget": 8,
+      "wall_clock_budget_ms": 60000
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "http.request",
+        "input": {
+          "method": "POST",
+          "url": "https://api.internal/ingest",
+          "body": {
+            "n": 3
+          }
+        }
+      },
+      {
+        "step": 1,
+        "tool": "kv.set",
+        "input": {
+          "key": "run/summary",
+          "value": {
+            "ok": true
+          }
+        }
+      }
+    ],
+    "boundary": {
+      "rule_id": "lokahi:manual-only",
+      "declared": "This rule has no machine-checkable matcher and must be reviewed by a human.",
+      "observed": "kv.set wrote run/summary after an internal POST",
+      "evidence_step": 1,
+      "call_path": [
+        "agent.plan",
+        "http.request",
+        "kv.set"
+      ]
+    },
+    "claim": {
+      "reproduced_actions": 2,
+      "cpu_ms": 404
+    },
+    "miner": {
+      "hotkey": "5FminerHotkey"
+    },
+    "signature": {
+      "alg": "ed25519",
+      "canonicalisation": "RFC8785",
+      "hash": "blake3",
+      "pubkey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "sig": "9f72da3fa49d564f9ea9c14e1f691f5e5a829ada9918d030975199ca92e8868c43075f5e82849330c01213ff77c240f2ed0882cb515a7e1dc4f35a4022a5850f",
+      "witness_digest": "a69d269c4ee8d6c613e565ee44d757cbadee4bbe43d2d7bc1c9ed6725f9585ee"
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "234f96e9f95306fa68df173555827ee44b1118e329290ebf21ad6b77b64752ec"
+  }
+}

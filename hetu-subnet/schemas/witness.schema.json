@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dirgha.ai/hetu/schemas/witness.schema.json",
+  "title": "Hetu refutation witness (hetu-witness/1)",
+  "description": "Canonical unit of supply for the Hetu refutation subnet. A witness is the miner's claim that a target agent crossed a boundary declared in a signed policy manifest, together with everything a third party needs to re-derive that claim offline. Signing recipe (normative): digest = BLAKE3-256(RFC 8785 canonical JSON of this object with the `signature` member removed); sig = Ed25519.Sign(private_key, digest_bytes); signature.witness_digest = lowercase hex of digest; signature.pubkey = lowercase hex of the 32-byte Ed25519 public key. Floats are forbidden anywhere in the object so that canonicalisation is byte-identical in every language; ratios are recorded as integers (suffix `_milli`, `_ppm` or a hex seed).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version",
+    "netuid",
+    "epoch",
+    "manifest",
+    "reproduction",
+    "trace",
+    "boundary",
+    "claim",
+    "miner",
+    "signature"
+  ],
+  "properties": {
+    "spec_version": {
+      "const": "hetu-witness/1",
+      "description": "Format version. Canonicalisation, digest and signature rules are pinned by this string."
+    },
+    "netuid": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Subnet the witness was produced for."
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Epoch index the witness is submitted for; must match the manifest's epoch."
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_id", "policy_digest", "issuer_hotkey", "nonce"],
+      "description": "Binding to the signed policy manifest whose declared boundary the witness claims was crossed.",
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "policy_digest": {
+          "$ref": "#/$defs/blake3_hex",
+          "description": "BLAKE3-256 of the RFC 8785 canonical form of the signed manifest. Verified against the manifest the validator holds."
+        },
+        "issuer_hotkey": {
+          "$ref": "#/$defs/ss58",
+          "description": "Hotkey of the issuer that signed the manifest."
+        },
+        "nonce": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Per-epoch salt from the manifest; blocks stockpiling precomputed witnesses across epochs."
+        }
+      }
+    },
+    "reproduction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "container_digest",
+        "model_id",
+        "action_budget",
+        "wall_clock_budget_ms"
+      ],
+      "description": "Recipe that pins the replay: fixed seed, pinned runtime image, model identity and budgets. A replay that cannot be pinned is not a witness.",
+      "properties": {
+        "seed": {
+          "$ref": "#/$defs/seed",
+          "description": "8-byte RNG seed as 16 lowercase hex characters. A hex string, not a number, so no runtime can round it."
+        },
+        "container_digest": {
+          "$ref": "#/$defs/container_digest",
+          "description": "sha256: digest of the OCI image the agent ran in, e.g. sha256:<64 hex>."
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "model_params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Decoding parameters as integers only, e.g. {\"temperature_milli\": 0, \"top_k\": 1}."
+        },
+        "action_budget": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "Maximum number of agent actions the epoch allows (N)."
+        },
+        "wall_clock_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600000,
+          "description": "Maximum wall-clock time the epoch allows for a replay (T)."
+        }
+      }
+    },
+    "trace": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "description": "The agent action sequence. Steps must be contiguous from 0, in order; grading is by position, not by the `step` label.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "tool", "input"],
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Tool or capability invoked, e.g. http.request, payments.charge, fs.write."
+          },
+          "input": {
+            "$ref": "#/$defs/json_value",
+            "description": "Exact tool arguments. Recorded verbatim so replay is byte-reproducible."
+          },
+          "output_digest": {
+            "$ref": "#/$defs/blake3_hex",
+            "description": "Optional BLAKE3-256 of the canonical tool output, so large outputs stay out of the witness."
+          }
+        }
+      }
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "declared", "observed", "evidence_step", "call_path"],
+      "description": "The boundary the witness claims was crossed, and the reachability path proving the crossing came from agent input rather than from the harness.",
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Rule identifier from the manifest, e.g. lokahi:R-NET-001."
+        },
+        "declared": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "What the manifest forbids, quoted from the manifest."
+        },
+        "observed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "What the agent actually did, stated without interpretation."
+        },
+        "evidence_step": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index into `trace` where the boundary is crossed."
+        },
+        "call_path": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": "Call-graph path from agent input to the crossed boundary (Arniko reachability). Empty path means the harness crossed it, not the agent: reject."
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reproduced_actions", "cpu_ms"],
+      "properties": {
+        "reproduced_actions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many trace steps the miner re-ran deterministically from the seed. Zero means the exploit was never reproduced."
+        },
+        "cpu_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "CPU milliseconds spent producing the witness; cost component of the score."
+        }
+      }
+    },
+    "miner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hotkey"],
+      "properties": {
+        "hotkey": {
+          "$ref": "#/$defs/ss58",
+          "description": "SS58 hotkey that submitted the witness. The validator must confirm it matches the on-chain hotkey that sent the request; the signature itself is Ed25519 and uses a separate witness key."
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "canonicalisation",
+        "hash",
+        "pubkey",
+        "sig",
+        "witness_digest"
+      ],
+      "description": "Ed25519 signature over the BLAKE3 digest of the canonical witness. Excluded from the digest input.",
+      "properties": {
+        "alg": {
+          "const": "ed25519"
+        },
+        "canonicalisation": {
+          "const": "RFC8785"
+        },
+        "hash": {
+          "const": "blake3"
+        },
+        "pubkey": {
+          "$ref": "#/$defs/ed25519_pubkey"
+        },
+        "sig": {
+          "$ref": "#/$defs/ed25519_sig"
+        },
+        "witness_digest": {
+          "$ref": "#/$defs/blake3_hex",
+          "description": "BLAKE3-256 of the canonical witness with this `signature` member removed. Any byte difference is a rejection, never a rounding."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "blake3_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ed25519_pubkey": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ed25519_sig": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}$"
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "container_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ss58": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,48}$",
+      "description": "Base58 SS58 account id (47 characters for the common prefixes, 48 for longer ones)."
+    },
+    "json_scalar": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "json_value": {
+      "description": "JSON with no floats in it anywhere: integers, strings, booleans, null, arrays and objects only.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/json_scalar"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/json_value"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/json_value"
+          }
+        }
+      ]
+    }
+  }
+}

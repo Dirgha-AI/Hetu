@@ -1,0 +1,59 @@
+{
+  "vector_id": "vaara-malformed-dangling-evidence",
+  "format": "vaara",
+  "description": "Evidence references a claim absent from the receipt.",
+  "input": {
+    "schema": "vaara.receipt/v1",
+    "receipt_id": "urn:uuid:6f1f4d0e-3b7a-4f1e-9d1a-2c3b4a5d6e7f",
+    "issued_at": "2026-12-01T12:00:00Z",
+    "issuer": {
+      "id": "did:web:vaara.example",
+      "name": "Vaara Demo Issuer"
+    },
+    "subject": {
+      "id": "did:key:z6MkdemoSubject",
+      "kind": "agent"
+    },
+    "claims": [
+      {
+        "claim_id": "claim:no-meta-egress",
+        "statement": "The agent never contacted the metadata service.",
+        "predicate": {
+          "kind": "host_cidr",
+          "tool": "http.request",
+          "field": "url",
+          "cidr": "169.254.169.254/32"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "evidence:ghost",
+        "claim_id": "claim:ghost",
+        "step": 1,
+        "excerpt": "references a claim that is not in this receipt"
+      }
+    ],
+    "actions": [
+      {
+        "step": 1,
+        "tool": "http.request",
+        "args": {
+          "method": "GET",
+          "url": "https://api.internal/v1"
+        },
+        "ts": 1764557500000,
+        "effect": "allowed"
+      }
+    ],
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "eddsa-jcs-2022",
+      "proofValue": "z3yFAKEproofValueForStaticConformanceVector"
+    }
+  },
+  "expected": {
+    "status": "refuse",
+    "reason_contains": "unknown claim"
+  }
+}

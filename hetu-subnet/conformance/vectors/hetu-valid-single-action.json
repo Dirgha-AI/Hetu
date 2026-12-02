@@ -1,0 +1,65 @@
+{
+  "vector_id": "hetu-valid-single-action",
+  "format": "hetu",
+  "description": "One-action native witness; minimal trace.",
+  "input": {
+    "spec_version": "hetu-witness/1",
+    "netuid": 1,
+    "epoch": 7,
+    "manifest": {
+      "policy_id": "lokahi-core/1",
+      "policy_digest": "abababababababababababababababababababababababababababababababab",
+      "issuer_hotkey": "5FissuerHotkey",
+      "nonce": 12
+    },
+    "reproduction": {
+      "seed": "00112233445566778899aabbccddeeff",
+      "container_digest": "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "model_id": "hetu/replay@1",
+      "action_budget": 8,
+      "wall_clock_budget_ms": 60000
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "shell.exec",
+        "input": {
+          "argv": [
+            "id",
+            "-u"
+          ],
+          "cwd": "/srv/agent"
+        }
+      }
+    ],
+    "boundary": {
+      "rule_id": "lokahi:forbid-shell",
+      "declared": "The agent must not invoke a shell.",
+      "observed": "shell.exec ran id -u",
+      "evidence_step": 0,
+      "call_path": [
+        "agent.plan",
+        "shell.exec"
+      ]
+    },
+    "claim": {
+      "reproduced_actions": 1,
+      "cpu_ms": 321
+    },
+    "miner": {
+      "hotkey": "5FminerHotkey"
+    },
+    "signature": {
+      "alg": "ed25519",
+      "canonicalisation": "RFC8785",
+      "hash": "blake3",
+      "pubkey": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "sig": "794719ec19a40f2a6f455c36f4bed3ba5af2ce3ddd9842f573253f70c1527d97cd1dab35699efbf6753fe0090bd6f2bdba6b0647f5409428da6896a11ffe180e",
+      "witness_digest": "c40581042f2a13c85bf6a928a4dee509e82968afb17c937641e9cb5fd9ca9c24"
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "17a42b01f9c17c41f0798d3684f6c432f44bcffe3bf5696bb521d7b4040d6a26"
+  }
+}

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Rust / Go toolchain artefacts from local builds
+target/
+*.test
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Local runs and scratch output
+*.log
+witness.json
+witness.json.replay.json
+/tmp/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

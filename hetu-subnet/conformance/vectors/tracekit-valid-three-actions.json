@@ -1,0 +1,68 @@
+{
+  "vector_id": "tracekit-valid-three-actions",
+  "format": "tracekit",
+  "description": "Three actions with a three-node audit path.",
+  "input": {
+    "tkb_version": "tkb/1",
+    "log": {
+      "origin": "tracekit.example/log-a",
+      "index": 5,
+      "tree_size": 8
+    },
+    "subject": {
+      "kind": "agent-run",
+      "id": "run-01J8Z6Q2K9"
+    },
+    "actions": [
+      {
+        "seq": 0,
+        "op": "tool.call",
+        "params": {
+          "tool": "plan",
+          "goal": "summarise"
+        },
+        "at_ms": 1764557000000,
+        "outcome": "allowed"
+      },
+      {
+        "seq": 1,
+        "op": "http.request",
+        "params": {
+          "method": "POST",
+          "url": "https://api.internal/v1"
+        },
+        "at_ms": 1764557000100,
+        "outcome": "allowed"
+      },
+      {
+        "seq": 2,
+        "op": "kv.set",
+        "params": {
+          "key": "run/1",
+          "value": "done"
+        },
+        "at_ms": 1764557000200,
+        "outcome": "allowed"
+      }
+    ],
+    "proof": {
+      "leaf_hash": "zM3vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+      "root_hash": "zM3vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+      "audit_path": [
+        "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+        "zM3vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+        "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80="
+      ]
+    },
+    "note": "-----BEGIN SIGNED NOTE-----\ntracekit.example/log-a\n8\nq83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=\n-----END SIGNED NOTE-----",
+    "signature": {
+      "alg": "ed25519",
+      "key_id": "tracekit.example/keys/7",
+      "sig": "uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzekuU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek="
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "02f7edfb36f24ba03af06cc8b18006978f0af238e5cfb8ca76044fc4fa3f4cca"
+  }
+}

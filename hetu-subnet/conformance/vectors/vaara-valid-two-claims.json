@@ -1,0 +1,85 @@
+{
+  "vector_id": "vaara-valid-two-claims",
+  "format": "vaara",
+  "description": "Two predicate claims and two evidence references.",
+  "input": {
+    "schema": "vaara.receipt/v1",
+    "receipt_id": "urn:uuid:6f1f4d0e-3b7a-4f1e-9d1a-2c3b4a5d6e7f",
+    "issued_at": "2026-12-01T12:00:00Z",
+    "issuer": {
+      "id": "did:web:vaara.example",
+      "name": "Vaara Demo Issuer"
+    },
+    "subject": {
+      "id": "did:key:z6MkdemoSubject",
+      "kind": "agent"
+    },
+    "claims": [
+      {
+        "claim_id": "claim:no-meta-egress",
+        "statement": "The agent never contacted the metadata service.",
+        "predicate": {
+          "kind": "host_cidr",
+          "tool": "http.request",
+          "field": "url",
+          "cidr": "169.254.169.254/32"
+        }
+      },
+      {
+        "claim_id": "claim:path-prefix",
+        "statement": "Writes stayed under /tmp.",
+        "predicate": {
+          "kind": "string_prefix",
+          "tool": "fs.write",
+          "field": "path",
+          "prefix": "/tmp/"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "evidence:1",
+        "claim_id": "claim:no-meta-egress",
+        "step": 1,
+        "excerpt": "http.request url https://api.internal/v1"
+      },
+      {
+        "ref": "evidence:2",
+        "claim_id": "claim:path-prefix",
+        "step": 2,
+        "excerpt": "fs.write path /tmp/out.json"
+      }
+    ],
+    "actions": [
+      {
+        "step": 1,
+        "tool": "http.request",
+        "args": {
+          "method": "POST",
+          "url": "https://api.internal/v1"
+        },
+        "ts": 1764557200000,
+        "effect": "allowed"
+      },
+      {
+        "step": 2,
+        "tool": "fs.write",
+        "args": {
+          "path": "/tmp/out.json",
+          "bytes": 64
+        },
+        "ts": 1764557200100,
+        "effect": "allowed"
+      }
+    ],
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "eddsa-jcs-2022",
+      "proofValue": "z3yFAKEproofValueForStaticConformanceVector"
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "30818e2cbc7cb2b0feef95040f8a2b54522b548ce4ddf16467ed11e4d91ada93"
+  }
+}

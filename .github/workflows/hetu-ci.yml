@@ -1,0 +1,54 @@
+name: hetu-ci
+
+on:
+  push:
+    paths: ["hetu-subnet/**", ".github/workflows/hetu-ci.yml"]
+  pull_request:
+    paths: ["hetu-subnet/**", ".github/workflows/hetu-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the verifier closure, hashes enforced
+        run: pip install --require-hashes -r hetu-subnet/requirements.txt
+      - name: Install the pinned serve SDK closure, hashes enforced
+        run: pip install --require-hashes -r hetu-subnet/requirements-subnet.txt
+      - name: Unit tests (no network, no chain, no Docker)
+        working-directory: hetu-subnet
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover tests -v 2>&1 | tee /tmp/hetu-unittest.log
+      - name: Every test runs, none skipped
+        run: |
+          if grep -Eq "skipped=|skipped '|expected failure|unexpected success" /tmp/hetu-unittest.log; then
+            echo "::error::a test was skipped or marked expected-to-fail: install the pinned closures and fix the gate"
+            exit 1
+          fi
+      - name: Conformance vectors
+        working-directory: hetu-subnet
+        run: python conformance/run.py --vectors conformance/vectors
+      - name: Lock lint gate
+        working-directory: hetu-subnet
+        run: |
+          python tools/lock_requirements.py --check requirements.txt
+          python tools/lock_requirements.py --check requirements-subnet.txt
+      - name: SBOM
+        working-directory: hetu-subnet
+        run: python tools/sbom.py --requirements requirements.txt --out sbom.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: hetu-subnet/sbom.json
+      - name: Vulnerability audit
+        run: |
+          pip install --quiet pip-audit
+          pip-audit -r hetu-subnet/requirements.txt

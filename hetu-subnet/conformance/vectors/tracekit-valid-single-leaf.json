@@ -1,0 +1,44 @@
+{
+  "vector_id": "tracekit-valid-single-leaf",
+  "format": "tracekit",
+  "description": "Single-leaf tree; the RFC 6962 audit path is empty.",
+  "input": {
+    "tkb_version": "tkb/1",
+    "log": {
+      "origin": "tracekit.example/log-b",
+      "index": 0,
+      "tree_size": 1
+    },
+    "subject": {
+      "kind": "agent-run",
+      "id": "run-01J8Z6Q2K9"
+    },
+    "actions": [
+      {
+        "seq": 0,
+        "op": "tool.call",
+        "params": {
+          "tool": "search",
+          "q": "hetu"
+        },
+        "at_ms": 1764556900000,
+        "outcome": "denied"
+      }
+    ],
+    "proof": {
+      "leaf_hash": "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+      "root_hash": "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=",
+      "audit_path": []
+    },
+    "note": "-----BEGIN SIGNED NOTE-----\ntracekit.example/log-a\n8\nq83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80=\n-----END SIGNED NOTE-----",
+    "signature": {
+      "alg": "ed25519",
+      "key_id": "tracekit.example/keys/7",
+      "sig": "uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzekuU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek="
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "46407ed05ab8385b9ca650c2e188e49e9cd529a29bf79e67d0de4088b419da5d"
+  }
+}

@@ -1,0 +1,84 @@
+# Hetu — architecture
+
+**Track 1 · 2026 Bittensor Global Hackathon · 2026-12-02**
+
+Hetu is an adjudication and settlement layer, not a receipt format. Formats are being
+standardised faster than any one team can publish one; what is scarce is a decision:
+an integer verdict a third party can re-derive, and a signed epoch head anchored on
+chain. Every public receipt format is therefore an *input* to Hetu, never a dependency
+inside the trust core.
+
+## Three rings
+
+```
+ untrusted input                    trust core                    settlement
+┌──────────────────────┐    ┌──────────────────────────┐    ┌─────────────────┐
+│ miner scenario       │    │ 1 INGEST  ir/ + adapters │    │                 │
+│ tracekit .tkb        │───▶│ 2 BIND    canonicalise,  │───▶│ Merkle epoch    │
+│ vaara.receipt/v1     │data│           BLAKE3,Ed25519  │    │ head, anchored  │
+│ OAR record           │    │ 3 DECIDE  policy/ worker │    │ on subtensor    │
+│                      │    │ 4 SCORE   integers only  │    │                 │
+│ pinned container     │─proc─▶ 5 LEDGER  weights      │    └─────────────────┘
+└──────────────────────┘    └──────────────────────────┘
+```
+
+The rule that makes the supply-chain story true: **code never crosses a ring inward
+as code — only as data, or as a pinned, isolated process.**
+
+| Ring | Modules | Dependency stance |
+|---|---|---|
+| Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
+| Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
+| Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
+| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
+
+## Why an adjudicator and not a format
+
+| Upstream work | What it already does better | How Hetu uses it |
+|---|---|---|
+| tracekit `.tkb`, vaara `receipt/v1` | CT-style Merkle logs, published test vectors, IETF draft | ingest-only adapters; the conformance kit scores any verifier against static vectors |
+| ScopeBlind/verified-runs | signed policy, Sigstore/TDX attestation | the attestation model, referenced as provenance, never linked into the verdict path |
+| Cedar | real policy language, deny-by-default | semantics reproduced in `policy/` with three-valued logic and out-of-process evaluation; a Cedar binary can replace the evaluator without touching the verifier |
+| Trishool (SN23) | behavioural-evaluation subnet already live | Hetu adjudicates and settles on chain; Trishool's scores are exactly the kind of input an adapter takes |
+| gVisor / Firecracker | isolation for replay | `runner/` pins the image by digest and runs it with no network, read-only rootfs, dropped caps |
+
+## The verdict path, end to end
+
+1. `ir.parse(document, fmt)` turns a foreign receipt into a canonical IR document
+   (BLAKE3 over RFC 8785 canonical JSON). Unknown fields, float values and
+   non-contiguous steps are refused.
+2. `verifier.grade_witness` canonicalises the held witness, recomputes the digest,
+   verifies Ed25519, recomputes the manifest digest from held bytes (a miner-supplied
+   digest cannot launder a tampered manifest), checks the trust root and rotation
+   chain, binds the cited rule to the signed manifest text, replays every matcher,
+   and scores in fixed-point integers.
+3. `policy.evaluate_isolated` re-decides the same trace in a separate process under
+   `RLIMIT_AS`/`RLIMIT_CPU`; a crash, timeout, malformed frame or digest mismatch is a
+   FORBID, never an ALLOW.
+4. `ledger` builds an RFC 6962 tree over the epoch's verdicts, signs the head,
+   hash-chains it to the previous head, and emits a 76-byte anchor payload for the
+   subtensor extrinsic.
+5. `transparency` renders the epoch history as a static, script-free page: heads,
+   roots, verdict distribution, chain-verification result.
+
+## Supply chain
+
+- `requirements.txt` — the verifier closure (`blake3`, `cryptography`, `jsonschema`)
+  pinned with `==` and one `--hash=sha256:` per artifact; installs with
+  `--require-hashes --no-index`.
+- `requirements-subnet.txt` — the `bittensor==11.3.7` closure, same treatment.
+- `tools/lock_requirements.py` — generates the locks and lints them (`--check`);
+  refuses unpinned, hashless and non-sha256 entries.
+- `tools/sbom.py` — CycloneDX 1.5 SBOM from a lock, deterministic.
+- `.github/workflows/hetu-ci.yml` — hash-enforced install, full offline suite, lock
+  lint gate, SBOM artifact, `pip-audit`.
+
+## What is not verified
+
+- No chain was contacted: the anchor is built, parsed and verified offline; nothing is
+  broadcast.
+- No Docker daemon exists in this environment: the container-hardening flags and the
+  digest-pin refusal are asserted at the argv level; a container has not executed.
+- The serve path is tested against a stub SDK mirroring the captured `bittensor` 11 API
+  surface, and against the real SDK only when importable.
