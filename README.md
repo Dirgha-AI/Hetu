@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Hetu: Deterministic, offline-verifiable witness adjudication">
+</p>
+
 <div align="center">
 
 # Hetu
@@ -10,9 +14,9 @@ declared in a signed policy manifest. Every check is deterministic and re-deriva
 machines verifying the same witness and manifest produce identical integer scores and an RFC 6962
 Merkle epoch head.
 
-`Apache-2.0` · `198 tests, 0 skipped` · `12 / 12 conformance` · `runs offline`
+`Apache-2.0` · [CI](https://github.com/Dirgha-AI/Hetu/actions) · `runs offline`
 
-**Status:** core verification engine, conformance kit, and transport tier complete and tested offline.
+**Status:** core verification engine, conformance kit, and transport tier. For current test and conformance results, see [CI](https://github.com/Dirgha-AI/Hetu/actions) and [`docs/architecture.md`](docs/architecture.md).
 
 </div>
 
@@ -77,7 +81,7 @@ hetu-subnet/
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
-└── tests/          10 test modules (198 tests, 0 skipped)
+└── tests/          10 test modules (current results in CI)
 ```
 
 For the design rationale — the three rings, the comparison against upstream projects, and the
@@ -88,10 +92,10 @@ supply-chain stance — see [`docs/architecture.md`](docs/architecture.md).
 ## Quick Verification
 
 ```bash
-# Full test suite (198 tests, 0 skipped — includes the loopback transport tier)
+# Full test suite (includes the loopback transport tier)
 python3 -m unittest discover tests
 
-# Conformance vectors (12 / 12 across hetu, tracekit, vaara)
+# Conformance vectors (hetu, tracekit, vaara)
 python3 conformance/run.py --vectors conformance/vectors
 
 # Hash-pinned dependency lock check (10 + 33 pins)
@@ -102,14 +106,13 @@ python3 tools/lock_requirements.py --check
 
 ## Current Status & Next Steps
 
-**Completed, offline.** The verifier cascade; IR v0 and three adapters (`hetu`, `tracekit`, `vaara`,
-12/12 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
+**Implemented for offline verification.** The verifier cascade; IR v0 and three adapters (`hetu`, `tracekit`, `vaara`,
+conformance vectors); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
 76-byte anchor and transparency page; the SDK-free service layer; a `bittensor==11.3.7`
-(`bt.http_auth`) loopback transport; and 198 unit and integration tests with 0 skipped.
+(`bt.http_auth`) loopback transport; and the unit and integration test suite (current results in CI).
 
 **Next.** On-chain settlement (`subtensor-localnet` and testnet), digest-pinned container replay,
-three additional format adapters (`lokahi`, `OAR`, `ScopeBlind/verified-runs` — moving conformance to
-18/18), and signed releases with CycloneDX SBOMs.
+three additional format adapters (`lokahi`, `OAR`, `ScopeBlind/verified-runs`, extending conformance coverage), and signed releases with CycloneDX SBOMs.
 
 ---
 
@@ -146,6 +149,20 @@ draws architectural patterns from earlier Dirgha-AI open-source projects, which 
 
 ---
 
+## How it fits the Dirgha suite
+
+Hetu is the verifiable adjudication layer in the Dirgha spine (Open → Verifiable → Payable → Deployable): signed witnesses are checked deterministically and offline, so agent policy violations become evidence rather than trust. Report vulnerabilities privately per [`SECURITY.md`](SECURITY.md).
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE).
+
+---
+
+<div align=\"center\">
+
+[Website](https://dirgha.ai) · [GitHub](https://github.com/Dirgha-AI) · [X](https://x.com/salik) · [Sponsor](https://github.com/sponsors/Dirgha-AI) · [Contact](mailto:hello@dirgha.ai)
+
+<sub>Dirgha builds open runtime, security, and payment infrastructure for enterprise agents and robots.</sub>
+
+</div>

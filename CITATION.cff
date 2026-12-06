@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Hetu, please cite it using this metadata."
+type: software
+title: "Hetu"
+abstract: "Deterministic, offline-verifiable witness adjudication for autonomous-agent policy violations."
+license: Apache-2.0
+repository-code: "https://github.com/Dirgha-AI/Hetu"
+url: "https://github.com/Dirgha-AI/Hetu"
+authors:
+  - family-names: "Shah"
+    given-names: "Salik"
+    affiliation: "Dirgha AI"
+    website: "https://salikshah.com"
+keywords:
+  - "audit"
+  - "witness"
+  - "merkle"
+  - "offline-verification"
+  - "bittensor"
+  - "ai-agents"
+  - "dirgha-ai"
+  - "verifiable"
