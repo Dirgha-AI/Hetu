@@ -106,15 +106,21 @@ $PY hetu-subnet/tests/test_rotation.py
 Negative legs (automated in `test_mint.py`): tampered
 `boundary.declared` → REFUSE (`digest`, or `boundary_binding` when
 re-signed); wrong miner key claiming the honest pubkey → REFUSE
-(`signature`); wrong pinned root → REFUSE (`trust_root`).
+(`signature`); self-consistent wrong-key witness → REFUSE
+(`signature`, when `miner_key` is pinned — see below); wrong pinned
+root → REFUSE (`trust_root`).
 
-## Known residual (honest)
+## Miner pinning (TR-5) + remaining residuals
 
-The patched verifier pins the **issuer** root (TR-1/TR-2) but has no
-miner-pubkey pinning (TR-5, design D9): a fully self-consistent witness
-signed by an unexpected miner key still ALLOWs via the embedded
-`signature.pubkey` (`verify_witness.py:928-936`). v1 mitigates
-builder-side with `--expected-miner-pub`; `test_mint.py` pins the
-residual explicitly so it cannot silently change. Likewise G1 (lokahi
-bundle re-verification with lokahi tooling) remains the caller's duty —
-IR provenance is marked unverified by the Layer-1 adapter.
+Trust file (`--trust`): `{"root_key": hex, "min_rotation": int}` plus
+optional `"miner_key": hex` (miner pubkey). Mint emits the first two
+keys; add `miner_key` (e.g. the `--expected-miner-pub` value) to pin
+the witness signer. When present, witness `signature.pubkey` bytes
+MUST equal the pinned `miner_key` and verify under those bytes —
+embedded pubkey is a hint only — else REFUSE at `signature`
+("is not the pinned miner key"); a malformed `miner_key` REFUSEs at
+`trust_root` (fail-closed). When absent, legacy behaviour is preserved
+exactly (embedded-pubkey/TOFU for miner identity; `--expected-miner-pub`
+stays builder-side). Preserved as known residuals, not fixed here:
+TR-6 head-signer pinning, TR-3/TR-9 production-profile/floor policy,
+and G1 (lokahi bundle re-verification stays the caller's duty).

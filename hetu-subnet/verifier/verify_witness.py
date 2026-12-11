@@ -703,7 +703,16 @@ def _read_trust_file(
         return None, "trust file root_key must be 64 lowercase hex digits"
     if not isinstance(min_rotation, int) or isinstance(min_rotation, bool) or min_rotation < 0:
         return None, "trust file min_rotation must be a non-negative integer"
-    return {"root_key": root_key, "min_rotation": min_rotation}, None
+    trust: dict[str, Any] = {"root_key": root_key, "min_rotation": min_rotation}
+    # Optional TR-5 miner pin: absent (or null) preserves the legacy
+    # embedded-pubkey path exactly; present-but-malformed fails closed
+    # here instead of degrading to that legacy path.
+    miner_key = payload.get("miner_key")
+    if miner_key is not None:
+        if not _is_hex64(miner_key):
+            return None, "trust file miner_key must be 64 lowercase hex digits"
+        trust["miner_key"] = miner_key
+    return trust, None
 
 
 def _pinned_signature_error(manifest: Mapping[str, Any], root_key_hex: str) -> str | None:
@@ -737,6 +746,66 @@ def _pinned_signature_error(manifest: Mapping[str, Any], root_key_hex: str) -> s
     return None
 
 
+def _pinned_miner_key(trust: Mapping[str, Any] | str | Path | None) -> str | None:
+    """Return the trust file's optional ``miner_key`` pin, or None.
+
+    None means no usable pin (absent, or the trust file failed to load):
+    the signature stage then keeps the legacy embedded-pubkey behaviour,
+    and the load failure itself is refused later at ``trust_root``
+    (fail-closed overall). A malformed ``miner_key`` therefore never
+    silently degrades a witness to ALLOW -- it refuses at trust_root.
+    """
+    if trust is None:
+        return None
+    try:
+        loaded, error = _read_trust_file(trust)
+    except (TypeError, ValueError):
+        return None
+    if error or loaded is None:
+        return None
+    return loaded.get("miner_key")
+
+
+def _pinned_miner_signature_error(
+    signature: Mapping[str, Any], digest: bytes, miner_key_hex: str
+) -> str | None:
+    """Verify a witness signature under the *pinned* miner key (TR-5).
+
+    Witness analogue of ``_pinned_signature_error``: the embedded
+    ``signature.pubkey`` is a hint only. Its bytes must equal the pinned
+    ``miner_key`` bytes, and the signature must verify under those pinned
+    bytes. A self-consistent witness from an unexpected miner key --
+    correct under its own embedded pubkey -- is refused here.
+    """
+    claimed = signature.get("pubkey") if isinstance(signature, Mapping) else None
+    try:
+        claimed_bytes = bytes.fromhex(claimed)  # type: ignore[arg-type]
+        pinned_bytes = bytes.fromhex(miner_key_hex)
+    except (TypeError, ValueError):
+        return (
+            "witness signature.pubkey %r is not the pinned miner key %s "
+            "(embedded signature.pubkey is not trusted when a miner key is pinned)"
+            % (claimed, miner_key_hex)
+        )
+    if claimed_bytes != pinned_bytes:
+        return "witness signature.pubkey %s is not the pinned miner key %s" % (
+            claimed,
+            miner_key_hex,
+        )
+    crypto = _crypto()
+    try:
+        public_key = crypto["Ed25519PublicKey"].from_public_bytes(pinned_bytes)
+        public_key.verify(bytes.fromhex(signature["sig"]), digest)
+    except crypto["InvalidSignature"]:
+        return (
+            "witness signature does not verify under the pinned miner key "
+            "(embedded signature.pubkey is not trusted)"
+        )
+    except (ValueError, KeyError) as exc:
+        return "malformed key or signature under the pinned miner key: %s" % exc
+    return None
+
+
 def verify_trust_root(
     manifest: Mapping[str, Any],
     trust_path: str | Path | Mapping[str, Any] | None = None,
@@ -755,6 +824,11 @@ def verify_trust_root(
     ``signature.pubkey`` is ignored for this decision), it must carry a
     rotation counter at or above the floor, and have the witness epoch inside
     ``[valid_from_epoch, valid_until_epoch]``. Returns a refusal reason or None.
+
+    The trust file may also carry an optional ``"miner_key": hex`` (TR-5):
+    validated here as 64 lowercase hex (malformed refuses), and enforced
+    against the witness in ``verify`` at the signature check. Absent, the
+    legacy embedded-pubkey path is preserved exactly.
     """
     if not isinstance(manifest, Mapping):
         return "manifest is not a JSON object"
@@ -859,9 +933,14 @@ def verify(
     a ``replay_ok=True`` from a miner or a validator cannot override it.
 
     ``trust`` is a trust file path or an already-loaded trust mapping that pins
-    the manifest's root key and minimum rotation counter. ``previous_manifest``
-    checks the rotation-chain link from the previous epoch. Both default to
-    None, which leaves legacy manifests and every earlier check unchanged.
+    the manifest's root key and minimum rotation counter, and may optionally
+    carry ``miner_key`` (TR-5): when present the witness ``signature.pubkey``
+    bytes must equal it and the signature must verify under the pinned miner
+    key -- the embedded pubkey is then a hint only. When absent (or trust is
+    None), behaviour is exactly the legacy embedded-pubkey path.
+    ``previous_manifest`` checks the rotation-chain link from the previous
+    epoch. Both default to None, which leaves legacy manifests and every
+    earlier check unchanged.
     """
     checks: list[Check] = []
     reasons: list[str] = []
@@ -925,15 +1004,26 @@ def verify(
         return refuse()
     ok("digest", digest.hex())
 
-    crypto = _crypto()
-    try:
-        public_key = crypto["Ed25519PublicKey"].from_public_bytes(bytes.fromhex(signature["pubkey"]))
-        public_key.verify(bytes.fromhex(signature["sig"]), digest)
-        ok("signature", "ed25519 over %s" % signature["pubkey"][:16] + "...")
-    except crypto["InvalidSignature"]:
-        fail("signature", "ed25519 signature does not verify over the digest")
-    except ValueError as exc:
-        fail("signature", "malformed key or signature: %s" % exc)
+    pinned_miner_key = _pinned_miner_key(trust)
+    if pinned_miner_key is not None:
+        # TR-5: a miner pin is configured, so the embedded pubkey is a hint
+        # only -- pubkey bytes must equal the pin and verify under it.
+        miner_error = _pinned_miner_signature_error(signature, digest, pinned_miner_key)
+        if miner_error:
+            fail("signature", miner_error)
+        else:
+            ok("signature", "ed25519 over pinned miner key %s" % pinned_miner_key[:16] + "...")
+    else:
+        # Legacy/TOFU path, preserved exactly when no miner pin is present.
+        crypto = _crypto()
+        try:
+            public_key = crypto["Ed25519PublicKey"].from_public_bytes(bytes.fromhex(signature["pubkey"]))
+            public_key.verify(bytes.fromhex(signature["sig"]), digest)
+            ok("signature", "ed25519 over %s" % signature["pubkey"][:16] + "...")
+        except crypto["InvalidSignature"]:
+            fail("signature", "ed25519 signature does not verify over the digest")
+        except ValueError as exc:
+            fail("signature", "malformed key or signature: %s" % exc)
 
     trace = list(witness["trace"])
     steps = [action["step"] for action in trace]
@@ -1205,7 +1295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_parser.add_argument(
         "--trust",
         type=Path,
-        help="trust file {\"root_key\": hex, \"min_rotation\": int} pinning the manifest trust root",
+        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional)} pinning the manifest trust root; miner_key, when present, must equal the witness signature.pubkey",
     )
     verify_parser.add_argument(
         "--previous-manifest",

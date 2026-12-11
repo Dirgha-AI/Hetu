@@ -11,7 +11,9 @@ Minimal minting path on top of the shipped Layer-1 adapter
 * a signed ``hetu-witness/1`` citing that rule, signed by a separate miner
   Ed25519 key;
 * a trust file ``{"root_key": <issuer pub>, "min_rotation": 0}`` for the
-  patched verifier's pinned-root check (CR-H05/H06 fix).
+  patched verifier's pinned-root check (CR-H05/H06 fix). Operators may add
+  ``"miner_key": <miner pub hex>`` to pin the witness signer (TR-5); the
+  minter does not emit it, so existing trust files are unchanged.
 
 v1 mintable scope is exactly one family (design
 ``NATIVE-WITNESS-DESIGN-2026-12-11.md`` ss1-2, ss8 defaults): lokahi
@@ -43,7 +45,7 @@ per design ss8 Q2 default (a); a real sr25519 binding (genesis registry,
 design ss3.2) is out of scope for this v1 test path.
 
 Key custody: private keys are passed as hex text read from files by the
-CLI (mirrors the verifier ``sign`` CLI, ``verify_witness.py:1251-1264``).
+CLI (mirrors the verifier ``sign`` CLI, ``verify_witness.py:1338-1351``).
 Never commit key files. Issuer (policy) and miner (witness) keys must be
 distinct keys; lokahi keys never sign Hetu documents (design ss3.1).
 
@@ -460,11 +462,12 @@ def mint_from_ir(
 ) -> tuple[dict, dict, dict]:
     """Mint ``(policy, witness, trust)`` from one attested lokahi IR doc.
 
-    ``expected_miner_pubkey`` optionally pins the miner key builder-side
-    (design TR-5 is not implemented in the verifier: it verifies the
-    witness under its embedded ``signature.pubkey``,
-    ``verify_witness.py:928-936``). When given, a mismatched miner key is
-    refused here with ``miner_key_mismatch`` before signing.
+    ``expected_miner_pubkey`` optionally pins the miner key builder-side.
+    The verifier-side TR-5 enforcement is separate: when the operator's
+    trust file carries ``miner_key``, ``verify`` refuses a witness whose
+    ``signature.pubkey`` does not equal the pinned miner key. When given
+    here, a mismatched miner key is refused with ``miner_key_mismatch``
+    before signing.
     """
     started = time.perf_counter()
     mintable_tool(ir)  # do-not-mint guard runs before any key touches bytes
