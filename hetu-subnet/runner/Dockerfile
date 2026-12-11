@@ -10,8 +10,7 @@
 # then replace the FROM line below with python:3.11-slim@sha256:<digest>.
 # run_replay.py refuses any image reference without @sha256:, so an unpinned
 # Dockerfile alone cannot reach production.
-# TODO(digest): replace the floating tag with python:3.11-slim@sha256:<digest>.
-FROM python:3.11-slim
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 ENV PIP_NO_CACHE_DIR=1 \
     PYTHONDONTWRITEBYTECODE=1 \

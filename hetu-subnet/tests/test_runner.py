@@ -176,7 +176,10 @@ class TestContainerHardening(unittest.TestCase):
     def test_dockerfile_documents_digest_pin_and_drops_privileges(self):
         text = (ROOT / "runner" / "Dockerfile").read_text()
         self.assertIn("FROM <base>@sha256:<digest>", text)
-        self.assertIn("TODO(digest)", text)
+        self.assertNotIn("TODO(digest)", text)
+        self.assertRegex(
+            text, r"(?m)^FROM python:3\.11-slim@sha256:[0-9a-f]{64}$"
+        )
         self.assertIn("USER 65534:65534", text)
         self.assertIn("--no-cache-dir", text)
         self.assertIn("HEALTHCHECK is omitted deliberately", text)

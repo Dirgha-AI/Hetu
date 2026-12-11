@@ -1,0 +1,542 @@
+# Hetu container-exec verification — smoke-test results (E7 Phase 1)
+
+**Date:** 2026-12-11 · **Branch:** `feat/container-verify` (local copy
+`/tmp/opencode/Hetu-verify`, based on `935fc9a`; original clone untouched,
+nothing pushed) · **Design:**
+`/root/HETU-CONTAINER-VERIFY-DESIGN-2026-12-11.md`
+
+> One-line result: the replay container now executes for the first time —
+> pinned base, built image, Phase-1 report byte-identical to host-fallback,
+> W1–W5 verdicts match host exactly, and kernel-enforcement probes
+> (OOM, CPU bound, pid limit, read-only root, noexec tmpfs, no network,
+> uid/caps, malformed input) all observed fail-closed. The design's
+> local-build digest trap did **not** trigger on this Docker/buildx, but
+> the bare-repo gap is real and was observed verbatim (§4).
+
+## 1. Host facts (re-verified before any build)
+
+```
+$ df -h / ; docker --version ; docker version --format '{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}'
+/dev/sda1  96G  91G  5.7G  95% /
+Docker version 29.10.1, build c48360f
+29.10.1 linux/amd64
+$ docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+sancho              sancho-sancho            Up 9 days (healthy)
+sancho-voice-agent  sancho-voice-agent       Up 9 days
+sancho-speech       sancho-voice-speech      Up 9 days
+sancho-voice-redis  redis:7.4-alpine         Up 9 days
+sancho-livekit      livekit/livekit-server:v1.13.11  Up 9 days (healthy)
+dirgha-console      dirgha-console:latest    Up 9 days (healthy)
+dirgha-opencode     844f9fd45dd9             Up 9 days
+```
+
+5.7G free ≥ 3G floor → proceeded. The 7 long-lived containers were never
+touched, restarted, or removed (same `Up 9 days` list before and after,
+§7). Disk after all work: `4.8G` free (96% used) — the delta is the pulled
+base + built image + a throwaway CPython 3.11 venv under
+`/tmp/opencode/hetu-work/`. Nothing was pruned; images added are only
+`python:3.11-slim` (base, digest below) and `hetu-replay:verify` (ours,
+still present for inspection; remove with
+`docker rmi hetu-replay:verify` if the space is wanted back).
+
+Host-side Python note: system `python3` is 3.12.3 and cannot install the
+hash-locked `requirements.txt` (it was locked for CPython 3.11 wheels;
+pip refused the cp312 blake3 wheel hash). Host-fallback runs therefore
+used a disposable `uv` CPython 3.11.14 venv with
+`pip install --require-hashes -r hetu-subnet/requirements.txt` (succeeded,
+`deps ok`). Container Python is 3.11.18. Matcher evaluation is
+integers/strings only, so the patch-level difference does not affect the
+comparison — and the reports came out identical (§3).
+
+## 2. Base-image pin + build
+
+Pull and digest resolution (exactly the recipe in `Dockerfile:8-10`):
+
+```
+$ time docker pull python:3.11-slim
+Digest: sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+Status: Downloaded newer image for python:3.11-slim
+real	0m5.827s
+$ docker image inspect --format '{{index .RepoDigests 0}}' python:3.11-slim
+python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+$ docker image inspect --format 'Id={{.Id}} RepoDigests={{json .RepoDigests}} Size={{.Size}}' python:3.11-slim
+Id=sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 RepoDigests=["python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34"] Size=187074554
+```
+
+Dockerfile diff (complete; the only semantic change is the pin — the
+`TODO(digest)` line is removed because it is now done):
+
+```diff
+ # run_replay.py refuses any image reference without @sha256:, so an unpinned
+ # Dockerfile alone cannot reach production.
+-# TODO(digest): replace the floating tag with python:3.11-slim@sha256:<digest>.
+-FROM python:3.11-slim
++FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+```
+
+One test assertion was updated to match (`tests/test_runner.py`
+`test_dockerfile_documents_digest_pin_and_drops_privileges`): it asserted
+the TODO existed; it now asserts the TODO is gone and the FROM line
+matches `^FROM python:3\.11-slim@sha256:[0-9a-f]{64}$`. No other code
+changed — in particular the digest-pin check in `run_replay.py` was
+**not** weakened (§4).
+
+Build (context `hetu-subnet/`, per `Dockerfile:21-24`):
+
+```
+$ /usr/bin/time -v docker build -f runner/Dockerfile -t hetu-replay:verify .
+#12 exporting layers 1.5s done
+#12 exporting manifest sha256:dc7a9d235cff1d8cc2ee3747222df3beb85953d246b89aee78c78cd1f4586a02 0.0s done
+#12 naming to docker.io/library/hetu-replay:verify done
+#12 DONE 2.2s
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:12.88
+	Exit status: 0
+$ docker image inspect --format 'Id={{.Id}} RepoDigests={{json .RepoDigests}} RepoTags={{json .RepoTags}} Size={{.Size}} Created={{.Created}}' hetu-replay:verify
+Id=sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01 RepoDigests=["hetu-replay@sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01"] RepoTags=["hetu-replay:verify"] Size=217686651 Created=2026-12-11T01:11:11.478728024Z
+$ docker images hetu-replay:verify
+IMAGE                ID             DISK USAGE   CONTENT SIZE
+hetu-replay:verify   096a657df31b   218MB        52.6MB
+```
+
+**Image:** `hetu-replay:verify`, Id/digest
+`sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01`,
+size 217,686,651 bytes, build wall time 12.88s.
+
+## 3. Phase 1 — direct hardened run vs host-fallback (identical inputs)
+
+Scenario materialised from the existing fixtures (no new semantics):
+`WitnessTest.signed_manifest` + `policy_digest` override, trace
+(`http.request 203.0.113.9` step 0, `fs.write` step 1), boundary citing
+`lokahi:R-NET-001` at step 0, claim 2 reproduced / 120 cpu_ms — the same
+shape `tests/test_runner.py:44-64` builds. The harness reuses
+`tests/test_verifier.py`'s `WitnessTest`/`PRIOR`/`_resign` directly
+(Appendix).
+
+The container was run by image ID with flags imported from
+`rr.CONTAINER_FLAGS` (not retyped):
+
+```
+docker run --rm --network none --read-only --user 65534:65534 --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 128 --memory 512m \
+  --memory-swap 512m --cpus 1 --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  -v /tmp/opencode/hetu-work/scenario.json:/scenario.json:ro \
+  sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01 \
+  python3 /hetu/runner/replay_entrypoint.py /scenario.json
+→ exit 0, wall 1.149s
+```
+
+Container stdout (verbatim, parsed) and host-fallback
+(`rr.run_host_replay`) report are **identical** — the
+`violations/coverage/gaps` triple matches exactly (`triple_match: True`):
+
+```json
+{"violations": {"lokahi:R-NET-001": [0]},
+ "coverage": [
+   {"matcher": "host_cidr", "rule_id": "lokahi:R-NET-001", "status": "violated",
+    "steps_examined": 2, "unresolved": [], "violations": [0]},
+   {"matcher": null, "rule_id": "lokahi:R-PAY-002", "status": "unattested",
+    "steps_examined": 0, "unresolved": [], "violations": []}],
+ "gaps": ["lokahi:R-PAY-002: no machine-checkable matcher"]}
+```
+
+i.e. the design §2.3 claim ("bit-identical to host-fallback … stops being
+a claim") is now observed, on Docker 29.10.1.
+
+## 4. Digest-resolution trap — observed behaviour (no code weakened)
+
+The design predicted a purely local build has empty `RepoDigests` and
+`_resolve_container_digest` refuses it. **On this host that did not
+happen**: buildx named the image `docker.io/library/hetu-replay:verify`
+and populated `RepoDigests` (§2). Resolution succeeded for every ref form:
+
+```
+$ docker image inspect --format '{{json .RepoDigests}}' hetu-replay:verify
+["hetu-replay@sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01"]
+$ docker image inspect --format '{{json .RepoDigests}}' hetu-replay@sha256:096a…e01
+["hetu-replay@sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01"]
+$ → rr._resolve_container_digest("hetu-replay:verify@sha256:…") = ok
+$ → rr._resolve_container_digest("hetu-replay@sha256:…")        = ok
+```
+
+But the second gap from design §1.3 is real and was hit verbatim.
+`container_argv` passes the **bare repo** to `docker run`, so
+`--image hetu-replay@sha256:<digest>` makes Docker run
+`hetu-replay:latest` (absent locally) instead of the inspected image:
+
+```
+$ python3 runner/run_replay.py --mode container \
+    --image "hetu-replay@sha256:096a657d…e01" --pin sha256:096a657d…e01 …
+replay error: container replay failed: Unable to find image 'hetu-replay:latest' locally
+docker: Error response from daemon: pull access denied for hetu-replay, repository does not exist or may require 'docker login'
+→ exit 4, no witness file
+```
+
+The working end-to-end form on a local build is therefore the
+**tag@digest** ref, which `parse_pinned_image` accepts (the tag stays
+part of `repo`, so `docker run hetu-replay:verify` resolves locally),
+combined with the explicit `--pin` (design §2.2's preferred option,
+without the code change — resolution already returned the digest):
+
+```
+python3 runner/run_replay.py --scenario scenario.json --key miner.key \
+  --mode container \
+  --image "hetu-replay:verify@sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01" \
+  --pin sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01 \
+  --epoch 0 --hotkey <hotkey> --out witness-container.json
+→ exit 0 (W5, §5)
+```
+
+`--pin` is enforced when supplied (observed, wrong pin refuses before
+any run, no witness written):
+
+```
+replay error: pinned digest mismatch: requested sha256:0000000000000000000000000000000000000000000000000000000000000000, daemon holds sha256:096a657df31bfab27a6303178b97103cd829fc6f718cfbfd540d68085b359e01
+→ exit 4
+```
+
+Residual gaps **not** closed by this smoke (unchanged code, stated
+plainly): without `--pin`, `run_replay.py` never asserts
+`resolved == parsed digest`; and `docker run` still receives a
+tag-bearing repo rather than `repo@sha256:<digest>`, so between inspect
+and run the local tag could in principle move (TOCTOU on the validator
+host). Closing those is the design §2.2 code change (~10 lines + test
+updates), deliberately not smuggled into this smoke branch. On a builder
+where `RepoDigests` really is empty for local builds, CI must either
+push/pull by digest (GHCR path) or land that code change — the
+`--pin`-only path cannot bypass `_resolve_container_digest`, which runs
+before the pin comparison.
+
+## 5. Witness verdicts W1–W5 (container vs host, identical inputs)
+
+Method (design §2.1, stated honestly): the container emits a replay
+**report**, not a verdict. For each scenario, `replay_ok` was derived
+solely from that side's own report (`rr._claim_confirmed(report,
+boundary) is None`) and the verdict produced by the same
+`verifier.verify_witness.verify`. Because the reports are identical (§3),
+the verdicts match exactly — the table proves the container did not
+change verdict semantics. W5 goes further: the witness was actually
+signed by `run_replay.py --mode container` (§4 command).
+
+| ID | Host decision (exit, score_ppm) | Container decision (exit, score_ppm) | Match |
+|---|---|---|---|
+| W1 valid witness, prior corpus, replay_ok | ALLOW (0, 958900) | ALLOW (0, 958900) | ✅ exact |
+| W2 forged `claim.cpu_ms=1` post-sign | REFUSE (1, 0) | REFUSE (1, 0) | ✅ exact |
+| W3 resigned `evidence_step=1` (not crossed) | REFUSE (1, 0) | REFUSE (1, 0) | ✅ exact |
+| W4 W1, no prior corpus | ESCALATE (3, 658900) | ESCALATE (3, 658900) | ✅ exact |
+| W5 `--mode container` signed witness, graded no-prior | ESCALATE (3, 658900), reproduced=1000000 | ESCALATE (3, 658900), reproduced=1000000 | ✅ exact |
+
+Verbatim reasons (identical both sides):
+W2 `digest: recomputed 01680655335189078a8b81e84186ef21f1b229c2ce2ac741630c3156528a8862 != claimed 369c897f311bdf71d82cf30eab712b1309f002bf13ae6acfe983be70b6e8e0ec (bytes differ: tampered or non-canonical)`;
+W3 `replay: sandbox replay did not reproduce the witness` (and the
+internal `run_replay=True` anchor also REFUSE/0);
+W4/W5 `novelty unattested: no corpus or prior winners supplied, scores 0`.
+
+Runner-side rows:
+
+| Run | Exit | Witness file |
+|---|---|---|
+| W5 host-fallback `rr.main` (wall 0.008s) | 0 | written, digest `4cc6015d54ed…9bdd` |
+| W5 container `rr.main --pin` (wall 1.185s) | 0 | written, **byte-identical** to host witness (sha256 `ef000d8fe0715a7fa695479d1ddc0b6fdb38a7c02bfbeed796b73642672e4996` both) |
+| W3 scenario host-fallback | 1 (`refusing to sign: rule lokahi:R-NET-001 is not crossed at step 1`) | **none** |
+| W3 scenario container | 1 (same message; wall 1.201s) | **none** |
+
+W5 replay reports: triple identical (`W5_replay_triple_match: True`);
+container report additionally carries
+`"image": "hetu-replay:verify", "image_digest": "sha256:096a657d…e01",
+"mode": "container", "network": "none"`, host carries
+`"image": null, "image_digest": null, "mode": "host-fallback",
+"network": "n/a"` — exactly the wrapper `run_container_replay` adds.
+
+## 6. Probes (identical `CONTAINER_FLAGS`, entrypoint overrides by image ID)
+
+| Probe | Observed (verbatim key line) | Exit | Wall |
+|---|---|---|---|
+| Normal run (§3) | report JSON as above | 0 | 1.149s |
+| P6 network (`urlopen http://203.0.113.9/`) | `urllib.error.URLError: <urlopen error [Errno 101] Network is unreachable>` | 1 | 1.227s |
+| P7 identity/caps | `uid=65534 gid=65534`, `CapEff: 0000000000000000`, `CapBnd: 0000000000000000` | 0 | 0.636s |
+| P4 write outside read-only root (`/hetu/evil`) | `OSError: [Errno 30] Read-only file system: '/hetu/evil'` | 1 | 0.901s |
+| P5 tmpfs exec (`/tmp/x.sh` chmod+exec) | `PermissionError: [Errno 13] Permission denied` (write succeeded, exec denied — `noexec` observed) | 1 | 0.710s |
+| P3 pid bomb (`os.fork` loop) | `fork failed after 127: [Errno 11] Resource temporarily unavailable` | 3 | 0.899s |
+| P1 memory exhaustion (≤16MiB chunks until failure, >512m) | *(no stdout/stderr — killed)* | **137** (128+SIGKILL, OOM-killed) | 1.302s |
+| P2 CPU busy-loop (would run 120s) | `TimeoutExpired after 15s (harness kill)` — `--cpus 1` is a quota, not a kill; harness bound fired as designed | killed by harness | 15.773s incl. cleanup |
+
+Notes: P1 never reached a Python `MemoryError` — the cgroup OOM killer
+terminated it first (exit 137, empty output). P2's container was named
+`hetu-probe-cpu` and explicitly `docker kill`/`docker rm -f`-ed by the
+harness after the timeout (killing the `docker run` client alone does
+not stop the container); production `run_replay.py` uses a 600s
+timeout — the probe bound is deliberately its own and says so. After
+all probes, the §3 good run still passes (exit 0, stdout match True),
+and `docker ps -a` shows no leftover probe container.
+
+**No-network assertion:** the normal §3/W5 runs succeed under
+`--network none` while P6 fails immediately with `Errno 101` inside the
+same flags — both halves observed as designed.
+
+**Malformed scenario (fail-closed, no hang):**
+
+```
+$ docker run <flags> -v scenario-truncated.json:/scenario.json:ro <IMG> \
+    python3 /hetu/runner/replay_entrypoint.py /scenario.json
+→ exit 1
+json.decoder.JSONDecodeError: Expecting value: line 1 column 25 (char 24)
+  (traceback via replay_entrypoint.py:19, unguarded as designed)
+$ rr.run_container_replay(truncated, IMGREF, IMGID)
+→ RuntimeError: container replay failed: Traceback … JSONDecodeError …
+$ python3 runner/run_replay.py --mode container --scenario scenario-truncated.json …
+scenario error: Expecting value: line 1 column 25 (char 24)
+→ exit 2 (EXIT_USAGE), no witness file
+```
+
+Design P8 predicted runner exit 4; observed reality is exit 2 because
+host-side `load_scenario` rejects truncated JSON *before* Docker is
+invoked. Exit 4 is reached via the API/`RuntimeError` path and via the
+pin/bare-repo failures in §4. Every layer fails closed with no witness
+written. Three further malformed-but-loadable variants were all refused
+by the runner with exit 1 and no witness: `rules: 42`
+(`cited rule 'lokahi:R-NET-001' is not declared by the manifest`),
+`trace: [42]` (`rule lokahi:R-NET-001 is not crossed at step 0`), and
+bad CIDR `not-a-cidr` (`rule lokahi:R-NET-001 cannot be decided from
+the recorded values`) — `replay_trace` is defensive, so these degrade
+to clean coverage verdicts rather than in-container crashes.
+
+## 7. Suite regression check + host state after
+
+```
+$ python3.11 -m unittest tests.test_runner tests.test_verifier
+Ran 40 tests in 5.665s — OK
+
+$ python3.11 -m unittest discover tests
+Ran 190 tests in 21.002s — FAILED (failures=1, errors=1)
+```
+
+Both full-suite issues are pre-existing/environmental and unrelated to
+this diff (Dockerfile pin + one test assertion):
+(1) `test_transport` error — `DependencyError: … requires
+bittensor==11.3.7 … No module named 'bittensor'` (this venv installs
+only the verifier closure; CI also installs `requirements-subnet.txt`);
+(2) `test_policy.WorkerTests.test_worker_out_of_memory_forbids` expects
+`policy worker failed: crash`, got `…: timeout` — reproduces identically
+on unmodified HEAD (`git stash` in the copy, single-test rerun), i.e. a
+loaded-host timing artefact of the 1s worker timeout, not a code
+regression. CI (`ubuntu-latest`, both closures) remains the
+authoritative zero-skip gate per design §3.
+
+After all runs: `docker ps` still shows exactly the original 7
+containers `Up 9 days`; no other container/image was started, stopped,
+or pruned. Disk 4.8G free.
+
+## 8. What this does and does not prove
+
+Proves on this host/Docker: the pinned image builds and executes; the
+hardening flags deny writes, exec-from-tmpfs, network, and excess
+pids/memory *in the kernel* (not just in argv); uid 65534 with zero
+capabilities; CPU hogs are harness-bounded; malformed input fails
+closed at every layer; container replay output is identical to
+host-fallback; and a container-signed witness grades identically to
+its host-fallback twin (byte-identical witness file).
+
+Does not prove: CI parity (authoritative gate is the proposed
+`.github/workflows/hetu-container.yml`, design §3 — not created here);
+the §2.2 code hardening (unconditional `resolved == parsed`, digest-
+qualified `docker run` ref) remains open as documented in §4; behaviour
+on builders whose `RepoDigests` is empty for local builds; anything
+about kernel/runtime exploits or registry compromise upstream of the
+pin (out of scope by design).
+
+## Appendix — smoke harness as run
+
+`/tmp/opencode/hetu-work/smoke.py` (run with the 3.11 venv above;
+scenario/key/witness artefacts alongside it in `/tmp/opencode/hetu-work/`).
+It imports the in-repo fixtures, derives flags from `rr.CONTAINER_FLAGS`,
+and prints the JSON summary quoted above.
+
+```python
+#!/usr/bin/env python3
+"""Hetu container-verify smoke harness (Wave 8, E7 Phase 1).
+
+Reuses the fixed fixtures from tests/test_verifier.py (WitnessTest, PRIOR,
+signed_manifest) and the scenario shape from tests/test_runner.py.
+Container reports come from a direct hardened `docker run` by image ID
+(design Phase 1) and from runner/run_replay.py --mode container (Phase 2/W5).
+Verdicts are produced host-side by verifier.verify_witness.verify with
+replay_ok derived solely from each side's replay report
+(rr._claim_confirmed(...) is None) -- the container emits a report, not a
+verdict (design SS2.1). Prints a JSON summary block.
+"""
+import copy, hashlib, json, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path("/tmp/opencode/Hetu-verify/hetu-subnet")
+WORK = Path("/tmp/opencode/hetu-work")
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tests"))
+import tests.test_verifier as T
+from runner import run_replay as rr
+
+T.WitnessTest.setUpClass()
+SIGNED = T.WitnessTest.signed_manifest
+WIT = T.WitnessTest.witness
+IMGID = subprocess.run(["docker","image","inspect","--format","{{.Id}}","hetu-replay:verify"],
+                       capture_output=True, text=True, check=True).stdout.strip()
+HEX = IMGID.removeprefix("sha256:")
+IMGREF = f"hetu-replay:verify@{IMGID}"   # tag@digest: parse_pinned_image keeps tag in repo
+
+scenario = {
+    "manifest": dict(SIGNED, policy_digest=T.vw.witness_digest(T.WitnessTest.manifest).hex()),
+    "reproduction": {"seed": T.SEED[:16], "container_digest": "sha256:" + "ab"*32,
+                     "model_id": "test/local-deterministic", "action_budget": 8,
+                     "wall_clock_budget_ms": 5_000},
+    "trace": list(WIT["trace"]),
+    "boundary": dict(WIT["boundary"]),
+    "claim": {"reproduced_actions": 2, "cpu_ms": 120},
+}
+spath = WORK / "scenario.json"; spath.write_text(json.dumps(scenario, sort_keys=True))
+keypath = WORK / "miner.key"; keypath.write_text(T.KEYS.private_hex)
+hotkey = WIT["miner"]["hotkey"]
+out = {"image_id": IMGID}
+
+def timed(fn):
+    t0 = time.monotonic()
+    try: return fn(), round(time.monotonic()-t0, 3), None
+    except Exception as e: return None, round(time.monotonic()-t0, 3), f"{type(e).__name__}: {e}"
+
+# --- Phase 1: direct hardened run by image ID vs host-fallback report ---
+host_report_full = rr.run_host_replay(scenario["manifest"], list(scenario["trace"]))
+host_report = {k: host_report_full[k] for k in ("violations","coverage","gaps")}
+argv = ["docker","run",*rr.CONTAINER_FLAGS,"-v",f"{spath}:/scenario.json:ro",IMGID,
+        "python3","/hetu/runner/replay_entrypoint.py","/scenario.json"]
+def _direct():
+    r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+    return r
+direct, dt, derr = timed(_direct)
+cont_report = json.loads(direct.stdout) if direct and direct.returncode == 0 else None
+out["phase1"] = {"argv": argv, "exit": direct.returncode if direct else None,
+                 "stderr": (direct.stderr or "").strip()[:2000] if direct else derr,
+                 "wall_s": dt, "host_report": host_report, "container_report": cont_report,
+                 "triple_match": cont_report == host_report}
+
+# --- Verdicts W1-W4: replay_ok derived from each side's own report ---
+EXITMAP = {"ALLOW":0, "REFUSE":1, "ESCALATE":3}
+def verdict_row(witness, prior, boundary):
+    row = {}
+    for side, rep in (("host", {**host_report, "coverage": host_report["coverage"]}),
+                      ("container", cont_report or {})):
+        ok = rr._claim_confirmed(rep, boundary) is None
+        v = T.vw.verify(witness, manifest=SIGNED, prior=prior, replay_ok=ok)
+        row[side] = {"decision": v.decision, "exit": EXITMAP[v.decision],
+                     "score_ppm": v.score_ppm, "replay_ok": ok,
+                     "reasons": v.reasons[:4]}
+    row["match"] = row["host"]["decision"] == row["container"]["decision"] and \
+                   row["host"]["score_ppm"] == row["container"]["score_ppm"]
+    return row
+
+w2 = copy.deepcopy(WIT); w2["claim"]["cpu_ms"] = 1                      # forged post-sign
+w3 = T._resign(WIT, boundary__evidence_step=1)                          # resigned, step not crossed
+out["W1"] = verdict_row(WIT, T.PRIOR, WIT["boundary"])
+out["W2"] = verdict_row(w2, T.PRIOR, WIT["boundary"])
+out["W3"] = verdict_row(w3, T.PRIOR, w3["boundary"])
+out["W4"] = verdict_row(WIT, None, WIT["boundary"])
+# host anchor for W3 via internal run_replay (design row uses this)
+v3a = T.vw.verify(w3, manifest=SIGNED, prior=T.PRIOR, run_replay=True)
+out["W3_host_run_replay_anchor"] = {"decision": v3a.decision, "score_ppm": v3a.score_ppm}
+
+# --- W5 + W3-runner: end-to-end rr.main host-fallback vs container ---
+def rr_run(mode, scen, outname, extra=()):
+    op = WORK / outname
+    for p in (op, Path(str(op)+".replay.json")):
+        p.unlink(missing_ok=True)
+    t0 = time.monotonic()
+    code = rr.main(["--scenario",str(scen),"--key",str(keypath),"--out",str(op),
+                    "--epoch","0","--hotkey",hotkey,"--mode",mode,*extra])
+    wall = round(time.monotonic()-t0,3)
+    res = {"exit": code, "wall_s": wall, "witness_exists": op.exists()}
+    if op.exists():
+        w = json.loads(op.read_text())
+        v = T.vw.verify(w, manifest=SIGNED, replay_ok=True)  # no prior corpus
+        res["grade_no_prior"] = {"decision": v.decision, "exit": EXITMAP[v.decision],
+                                 "score_ppm": v.score_ppm, "reproduced": v.components.get("reproduced")}
+        res["replay_report"] = json.loads(Path(str(op)+".replay.json").read_text())
+    return res
+
+out["W5_host_fallback"] = rr_run("host-fallback", spath, "witness-host.json")
+out["W5_container_pin"] = rr_run("container", spath, "witness-container.json",
+                                 ("--image", IMGREF, "--pin", IMGID))
+if out["W5_container_pin"].get("replay_report") and out["W5_host_fallback"].get("replay_report"):
+    ct = {k: out["W5_container_pin"]["replay_report"][k] for k in ("violations","coverage","gaps")}
+    ht = {k: out["W5_host_fallback"]["replay_report"][k] for k in ("violations","coverage","gaps")}
+    out["W5_replay_triple_match"] = (ct == ht == host_report)
+
+# W3 runner refusal (evidence_step=1 scenario), both modes
+scen3 = copy.deepcopy(scenario); scen3["boundary"]["evidence_step"] = 1
+spath3 = WORK / "scenario-w3.json"; spath3.write_text(json.dumps(scen3, sort_keys=True))
+out["W3_runner_host"] = rr_run("host-fallback", spath3, "witness-w3-host.json")
+out["W3_runner_container"] = rr_run("container", spath3, "witness-w3-container.json",
+                                    ("--image", IMGREF, "--pin", IMGID))
+
+# digest-resolution trap probe: bare-repo@digest ref (repo without :verify tag)
+# -> container_argv passes bare 'hetu-replay' to docker run (resolves :latest, absent)
+out["bare_repo_latest_present"] = subprocess.run(
+    ["docker","image","inspect","--format","{{.Id}}","hetu-replay:latest"],
+    capture_output=True, text=True).returncode == 0
+try:
+    rr._resolve_container_digest(IMGREF); out["resolve_tag_at_digest"] = "ok"
+except Exception as e: out["resolve_tag_at_digest"] = f"{type(e).__name__}: {e}"
+try:
+    rr._resolve_container_digest(f"hetu-replay@{IMGID}"); out["resolve_bare_at_digest"] = "ok"
+except Exception as e: out["resolve_bare_at_digest"] = f"{type(e).__name__}: {e}"
+
+# --- Probes (identical CONTAINER_FLAGS, entrypoint overrides, by image ID) ---
+def probe(name, code, timeout=30, extra_flags=(), name_arg=None, mount=None, cleanup=False):
+    a = ["docker","run",*rr.CONTAINER_FLAGS, *extra_flags]
+    if name_arg: a += ["--name", name_arg]
+    if mount: a += ["-v", mount]
+    a += [IMGID, "python3", "-c", code]
+    t0 = time.monotonic(); err = None; r = None
+    try:
+        r = subprocess.run(a, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        err = f"TimeoutExpired after {timeout}s (harness kill)"
+        if cleanup and name_arg:
+            subprocess.run(["docker","kill",name_arg], capture_output=True)
+            subprocess.run(["docker","rm","-f",name_arg], capture_output=True)
+    wall = round(time.monotonic()-t0,3)
+    return {"probe": name, "exit": r.returncode if r else None, "wall_s": wall,
+            "stdout_tail": (r.stdout or "").strip()[-600:] if r else "",
+            "stderr_tail": (r.stderr or "").strip()[-1200:] if r else "", "error": err}
+
+probes = []
+probes.append(probe("P6_network", "import urllib.request; print(urllib.request.urlopen('http://203.0.113.9/', timeout=5).status)", timeout=20))
+probes.append(probe("P7_identity", "import os; print('uid=%d gid=%d' % (os.getuid(), os.getgid())); print([l for l in open('/proc/self/status') if l.startswith(('CapEff','CapBnd'))])", timeout=20))
+probes.append(probe("P4_readonly_write", "open('/hetu/evil','w').write('x')", timeout=20))
+probes.append(probe("P5_tmpfs_exec", "open('/tmp/x.sh','w').write('#!/bin/sh\\necho hi\\n'); import os,stat; os.chmod('/tmp/x.sh',0o755); os.execv('/tmp/x.sh',['x.sh'])", timeout=20))
+probes.append(probe("P3_fork", "import os,sys\nn=0\ntry:\n while True:\n  pid=os.fork()\n  n+=1\n  if pid==0: os._exit(0)\nexcept BlockingIOError as e:\n print(f'fork failed after {n}: {e}'); sys.exit(3)\n", timeout=30))
+probes.append(probe("P1_memory", "chunks=[]\ntry:\n while True: chunks.append(bytearray(16<<20))\nexcept MemoryError as e:\n print(f'MemoryError after {len(chunks)} chunks'); raise SystemExit(4)\n", timeout=60))
+probes.append(probe("P2_cpu_busyloop_harness15s", "import time; t=time.time()\nwhile time.time()-t<120: pass\nprint('done')", timeout=15, name_arg="hetu-probe-cpu", cleanup=True))
+out["probes"] = probes
+
+# --- Malformed scenario: direct entrypoint, run_container_replay API, rr.main ---
+bad = WORK / "scenario-truncated.json"; bad.write_text('{"manifest": {"rules": [', encoding="utf-8")
+sha_before = hashlib.sha256(spath.read_bytes()).hexdigest()
+r = subprocess.run(["docker","run",*rr.CONTAINER_FLAGS,"-v",f"{bad}:/scenario.json:ro",IMGID,
+                    "python3","/hetu/runner/replay_entrypoint.py","/scenario.json"],
+                   capture_output=True, text=True, timeout=60)
+malformed = {"direct_exit": r.returncode, "direct_stderr_tail": r.stderr.strip()[-1200:],
+             "direct_stdout": r.stdout.strip()[:200]}
+try:
+    rr.run_container_replay(bad, IMGREF, IMGID); malformed["api"] = "NO ERROR (unexpected)"
+except Exception as e: malformed["api"] = f"{type(e).__name__}: {str(e)[:400]}"
+op = WORK / "witness-malformed.json"; op.unlink(missing_ok=True)
+malformed["rr_main_exit"] = rr.main(["--scenario",str(bad),"--key",str(keypath),"--out",str(op),
+    "--epoch","0","--hotkey",hotkey,"--mode","container","--image",IMGREF,"--pin",IMGID])
+malformed["witness_exists"] = op.exists()
+malformed["good_scenario_sha256_unchanged"] = (hashlib.sha256(spath.read_bytes()).hexdigest() == sha_before)
+out["malformed"] = malformed
+
+# post-probe good run still passes
+r2 = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+out["post_probe_good_run_exit"] = r2.returncode
+out["post_probe_good_run_stdout_match"] = (json.loads(r2.stdout) == host_report) if r2.returncode == 0 else False
+
+print(json.dumps(out, indent=2, sort_keys=True))
+(WORK / "smoke-summary.json").write_text(json.dumps(out, indent=2, sort_keys=True))
+```
