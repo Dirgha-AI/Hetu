@@ -25,8 +25,12 @@ sys.path.insert(0, str(ROOT / "tests"))
 import tests.test_verifier as T  # noqa: E402
 from verifier import verify_witness as vw  # noqa: E402
 
-ROOT_A = "a" * 64
-ROOT_B = "b" * 64
+# Root keys are real Ed25519 public keys: ROOT_A is the public key of the
+# signer _trusted() uses (T.KEYS), ROOT_B is a different real keypair's pubkey.
+# (Previously these were arbitrary "aa.."/"bb.." strings, which encoded the
+# CR-H06 bug: a root_key string nobody could sign with still "pinned".)
+ROOT_A = vw.public_key_hex(T.KEYS.private_hex)
+ROOT_B = vw.public_key_hex("bb" * 32)
 FOREIGN_DIGEST = "c" * 64
 
 
@@ -102,6 +106,28 @@ class TrustRootTest(unittest.TestCase):
         error = vw.verify_trust_root(manifest, self._trust_file(ROOT_B), epoch=0)
         self.assertIsNotNone(error)
         self.assertIn("pinned root key", error)
+
+    def test_forged_manifest_signed_by_other_key_is_refused_under_pin(self):
+        # CR-H05/H06 regression: attacker signs with their own key, embeds
+        # their own pubkey, but copies the pinned victim root_key string
+        # into trust.root_key. String pinning alone accepted this; the
+        # signature must verify under the pinned root key bytes.
+        attacker_seed = "22" * 32
+        forged = T._sign_manifest(
+            T._manifest(epoch=0, trust=_trust(root_key=ROOT_A)), attacker_seed
+        )
+        self.assertNotEqual(forged["signature"]["pubkey"], ROOT_A)
+        error = vw.verify_trust_root(forged, self._trust_file(ROOT_A), epoch=0)
+        self.assertIsNotNone(error)
+        self.assertIn("does not verify under the pinned root key", error)
+        # Full cascade refuses too, not just the standalone trust check.
+        witness = _witness_for(forged)
+        verdict = vw.verify(
+            witness, manifest=forged, prior=T.PRIOR, replay_ok=True,
+            trust=self._trust_file(ROOT_A),
+        )
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(any(r.startswith("trust_root: ") for r in verdict.reasons))
 
     def test_min_rotation_floor_is_enforced(self):
         manifest = _trusted(_trust(previous=FOREIGN_DIGEST, rotation=1), epoch=1)

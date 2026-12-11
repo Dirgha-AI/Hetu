@@ -264,6 +264,7 @@ def build_validator_response(
     prior: list | None = None,
     weights: Mapping[str, int] | None = None,
     run_replay: bool = False,
+    trust: Any = None,
     netuid: int,
     epoch: int,
     max_age_s: float = DEFAULT_MAX_AGE_S,
@@ -305,6 +306,7 @@ def build_validator_response(
             sender_hotkey=context.sender_hotkey,
             weights=weights,
             run_replay=run_replay,
+            trust=trust,
         )
     except (TypeError, ValueError, AttributeError) as exc:
         return _validator_refusal("grading_failed", str(exc), netuid=netuid, epoch=epoch)

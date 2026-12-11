@@ -706,6 +706,37 @@ def _read_trust_file(
     return {"root_key": root_key, "min_rotation": min_rotation}, None
 
 
+def _pinned_signature_error(manifest: Mapping[str, Any], root_key_hex: str) -> str | None:
+    """Verify the manifest signature under the *pinned* root key bytes.
+
+    The manifest's embedded ``signature.pubkey`` is deliberately ignored
+    here: when an external trust file pins a root key, only a signature
+    made by that key's private counterpart authenticates the manifest.
+    A manifest signed by any other key -- even one carrying the pinned
+    ``root_key`` string verbatim in its own trust block -- is refused.
+    """
+    signature = manifest.get("signature")
+    if (
+        not isinstance(signature, Mapping)
+        or not signature.get("sig")
+    ):
+        return "held manifest is unsigned (no ed25519 signature member)"
+    try:
+        recomputed = witness_digest(manifest).hex()
+    except CanonicalisationError as exc:
+        return "held manifest cannot be canonicalised: %s" % exc
+    crypto = _crypto()
+    try:
+        public_key = crypto["Ed25519PublicKey"].from_public_bytes(bytes.fromhex(root_key_hex))
+        public_key.verify(bytes.fromhex(signature["sig"]), bytes.fromhex(recomputed))
+    except (crypto["InvalidSignature"], ValueError):
+        return (
+            "held manifest signature does not verify under the pinned root key "
+            "(embedded signature.pubkey is not trusted)"
+        )
+    return None
+
+
 def verify_trust_root(
     manifest: Mapping[str, Any],
     trust_path: str | Path | Mapping[str, Any] | None = None,
@@ -719,7 +750,9 @@ def verify_trust_root(
     legacy manifest with no ``trust`` block keeps working exactly as before.
     The caller is then responsible for having obtained the manifest over an
     authenticated channel. With a trust file ``{"root_key": hex,
-    "min_rotation": int}`` the manifest must name that root key, carry a
+    "min_rotation": int}`` the manifest must name that root key, its Ed25519
+    signature must verify under the pinned root key bytes (the embedded
+    ``signature.pubkey`` is ignored for this decision), it must carry a
     rotation counter at or above the floor, and have the witness epoch inside
     ``[valid_from_epoch, valid_until_epoch]``. Returns a refusal reason or None.
     """
@@ -743,6 +776,9 @@ def verify_trust_root(
             block["root_key"],
             trust["root_key"],
         )
+    signature_error = _pinned_signature_error(manifest, trust["root_key"])
+    if signature_error:
+        return signature_error
     if block["rotation_counter"] < trust["min_rotation"]:
         return "manifest.trust.rotation_counter %d is below the trust floor %d" % (
             block["rotation_counter"],
@@ -962,7 +998,8 @@ def verify(
             elif trust is not None or "trust" in manifest:
                 ok(
                     "trust_root",
-                    "manifest.trust root_key is the pinned key"
+                    "manifest.trust root_key is the pinned key and the manifest "
+                    "signature verifies under it"
                     if trust is not None
                     else "self-pinned trust block (TOFU: no external trust file supplied)",
                 )
