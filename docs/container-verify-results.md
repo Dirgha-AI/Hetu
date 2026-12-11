@@ -760,3 +760,129 @@ GHCR/`Id`-pin path lands); worker-in-container under a *production*
 `_child_argv` (i.e. the validator spawning docker itself) remains future
 work — Phase 3 proves the image/entrypoint/flags seam via the existing
 test mock, and deliberately changes no production path.
+
+## 11. Phase 3 recovery addendum — dirty-diff audit + independent re-verification (2026-12-11)
+
+A recovery lane was spawned into this copy after a server restart killed
+the Phase-3 lane mid-work (branch `feat/container-verify` at `703ad70`,
+dirty = `Dockerfile`, `test_container_exec.py`, `test_runner.py`). During
+the recovery audit the branch moved under it: commit `37d4c18` "Run policy
+worker inside pinned replay image; prove three-way parity" (2026-12-11
+01:43:39 UTC, author Salik Shah — **not** this recovery lane) committed
+exactly that dirty state plus the `hetu-container.yml` trigger/step
+change and §10 above. This section is the recovery lane's own audit and
+re-run; §10's numbers were treated as claims to re-derive, not as
+evidence. Nothing pushed.
+
+**Audit of the pre-existing dirt, per file:**
+
+- `hetu-subnet/runner/Dockerfile` (+5, correct): `COPY policy/ policy/`
+  after `runner/`, before `requirements.txt`; build context is
+  `hetu-subnet/` so `/hetu/policy/worker.py` is the path the tests exec.
+  `CMD` deliberately unchanged (`replay_entrypoint.py`): the worker is
+  invoked by command override through the test seam, not by changing the
+  production entrypoint. Incomplete (residual, unchanged): the build-time
+  import check still imports only `blake3, cryptography, jsonschema` —
+  a broken `policy/` import would fail at test/runtime, not at build.
+- `hetu-subnet/tests/test_container_exec.py` (+219, mostly correct, two
+  defects found by execution): the `_child_argv` mock seam is the
+  pre-existing `test_policy` seam, layering (worker FORBID/PERMIT+digest
+  vs verifier ALLOW/REFUSE/ESCALATE+score) is stated honestly, and
+  `skipUnless` docker+image matches Phase-2 convention (never
+  fake-passes). Defect 1: parent timeout 10.0s on both worker sides —
+  observed failing under load (below). Defect 2: the malformed-frame
+  probe covered non-json + truncated but not oversize (design §2.5 lists
+  oversize). Minor: `setUpClass.__func__` reuse works on CPython 3.11
+  but rebuilds the replay fixture (one extra container replay) for the
+  worker class — kept as-is.
+- `hetu-subnet/tests/test_runner.py` (+1, correct): asserts the
+  `COPY policy/ policy/` line in the Dockerfile text.
+- Not in the initial dirt (arrived with `37d4c18`):
+  `hetu-container.yml` gained `hetu-subnet/policy/**` in push/PR paths
+  and a renamed step — correct and the only CI change needed: the
+  existing step already runs the whole `test_container_exec` module, so
+  the worker class is gated with no new step, and the fail-on-any-skip
+  grep covers it. `hetu-ci.yml` needed (and received) **no change**: the
+  whole `test_container_exec.py` module was already excluded there by
+  Phase 2, so the offline zero-skip gate is untouched (198 offline
+  tests).
+
+**Fixes in this recovery commit (test-only, no production code):**
+worker parity timeout 10.0s → 30.0s on both sides and probe parent
+timeouts 10.0s → 30.0s (the deliberate 2.0s timeout-probe deadline is
+unchanged; the timeout value does not enter the decision digest, so
+parity semantics are unchanged), plus an oversize-frame subTest
+(`policy worker failed: oversize_frame`). The scratch smoke harness
+(`/tmp/opencode/hetu-work/smoke3.py`, outside the repo) got the same
+30.0s bump for its re-run.
+
+**Independent re-verification** (host python
+`/tmp/opencode/hetu-work/venv311/bin/python`, CPython 3.11.14, verifier
+closure — the Phase 1/2 triage-venv convention; image reused, see
+below):
+
+- Pre-fix module run at load average ~55 (2 cores): `Ran 11 tests in
+  81.610s — FAILED (failures=1)`. The failure, verbatim shape:
+  `test_worker_safe_permits_and_unknown_forbids` — container worker
+  `{'decision': 'FORBID', 'reasons': ['policy worker failed: timeout'], …}`
+  vs host worker `PERMIT` (`allow-fs-read` matched): the 10s parent
+  deadline includes docker daemon startup, the child's own alarm does
+  not. The same test in isolation passed (1 test, 5.162s, OK).
+- Post-fix module run: `Ran 11 tests in 34.928s — OK` (zero skips,
+  image present).
+- `tests.test_policy tests.test_runner`: `Ran 46 tests in 4.302s —
+  FAILED (failures=1)`, the single failure being the pre-existing host
+  OOM flake (`test_worker_out_of_memory_forbids`: expected
+  `policy worker failed: crash`, got `…: timeout`) — same as §10.
+- Full discover: `Ran 209 tests in 51.137s — FAILED (failures=1,
+  errors=1)` = Phase-2 baseline 202 + 7 new; error = pre-existing
+  `bittensor==11.3.7` absence in `test_transport`; failure = the host
+  OOM flake above. No skips recorded with the image present.
+- Fresh `smoke3.py` re-run reproduces §10's three-way table exactly
+  (deterministic values): W1 ALLOW/958900, W2 REFUSE/0, W3 REFUSE/0,
+  W4 ESCALATE/658900, W5 ESCALATE/658900 reproduced=1000000, host and
+  container replay verdicts identical in every row; host worker ==
+  container worker full `as_dict()` (`FORBID`, digest
+  `a74073b2c362ce188bb26537c2017c68c1f78d9208aba9760943137fe5c623b7` on
+  the W-trace; safe PERMIT `09cec3c2e46b…973`; unknown FORBID
+  `ab8ece388f6e…b8d`); W5 witness sha256
+  `ef000d8fe0715a7fa695479d1ddc0b6fdb38a7c02bfbeed796b73642672e4996`
+  byte-identical host-runner vs container-runner; replay triple match
+  True; no leftover hetu containers; the 7 long-lived containers
+  untouched (`Up 9 days` before and after).
+- Probes re-observed: OOM → FORBID `crash` (1.816s); timeout → FORBID
+  `timeout` (2.479s); non-json frame → FORBID `non-json frame`
+  (0.953s); truncated frame → FORBID `truncated frame` (0.801s);
+  oversize frame → FORBID `oversize_frame` (unittest only); read-only
+  write via worker parent → FORBID `crash`, direct → exit 1,
+  `OSError: [Errno 30] Read-only file system: '/hetu/evil'`.
+  Mapping to Phase-1 probes: P1 maps partially (worker RLIMIT_AS
+  256MiB inside the 512m cgroup, crash→FORBID; the cgroup exit-137
+  kill remains Phase-1 evidence), P2 maps partially (worker
+  alarm/RLIMIT_CPU/parent-kill, not the `--cpus 1` quota), P4 maps
+  directly, P8 maps at the frame layer; P3/P5/P6/P7 do not map to the
+  worker path and remain Phase-1 container-level evidence (§10).
+
+**Image / disk:** no rebuild was performed by this lane. Disk at audit
+time was 2.1G free (98% used; the brief's abort threshold is <2G free
+for a build), so the image built by the dead lane was reused after
+verifying its contents byte-for-byte against this working tree:
+`sha256sum` inside `hetu-replay:verify`
+(`sha256:d1f9ebe5bdc201473ba98092bd213b7955f6bc74750ac663440bcea70050fb5a`,
+size 217,987,647) matched the host tree for every `policy/*.py`,
+`runner/*.py`, `verifier/*.py`, `schemas/*.json` and
+`requirements.txt`. A rebuild from the committed Dockerfile remains
+the CI gate's job (`hetu-container.yml` builds it fresh).
+
+**Residual gaps:** CI-green observation on GitHub (nothing pushed);
+production `_child_argv` still spawns the host python (Phase 3 proves
+the image/flags/entrypoint seam via the existing test mock — a
+validator spawning docker itself is future work, by design no
+production path changed); the build-time import check does not import
+`policy.worker`; the timeout probe's killed `docker run` client can
+leave its container running until its 5s sleep ends (`--rm` then
+removes it; observed clean, and a `ResourceWarning` for the still-
+running client subprocess may print); the host OOM-timing flake and
+load-induced startup variance remain (30s mitigates, does not
+eliminate); builders with empty `RepoDigests` still fail the
+container gate closed (§9).

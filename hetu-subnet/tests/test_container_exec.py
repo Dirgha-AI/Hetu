@@ -261,15 +261,21 @@ class TestContainerWorkerExec(unittest.TestCase):
         TestContainerExec.setUpClass.__func__(cls)
         cls.bundle = load_bundle(WORKER_BUNDLE)
 
-    # Container runs take ~1s of daemon startup before the worker answers,
-    # so the parent timeout is 10s on both sides; the timeout value does not
-    # enter the decision digest, and parity is over the full decision dict.
+    # Container runs take ~1s of daemon startup before the worker answers
+    # (the child's own alarm/RLIMIT_CPU clock starts only once python is
+    # exec'd inside the container, but the parent deadline includes daemon
+    # startup), so the timeout is 30s on both sides; the timeout value does
+    # not enter the decision digest, and parity is over the full decision
+    # dict. 30s, not 10s: on the loaded verification host (load ~55 on
+    # 2 cores, 2026-12-11) a 10s parent deadline was observed expiring
+    # before a healthy container worker answered (FORBID/timeout where the
+    # host worker returned PERMIT); the same case passed in isolation.
     def _host_worker(self, actions):
-        return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=10.0)
+        return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=30.0)
 
     def _container_worker(self, actions):
         with mock.patch.object(policy_worker, "_child_argv", _container_worker_argv):
-            return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=10.0)
+            return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=30.0)
 
     def _assert_worker_parity(self, actions):
         host = self._host_worker(actions)
@@ -371,7 +377,7 @@ class TestContainerWorkerExec(unittest.TestCase):
                 "sys.exit(0)",
             ]
         )
-        self._probe_forbid(script, 10.0, "crash")
+        self._probe_forbid(script, 30.0, "crash")
 
     def test_worker_timeout_in_container_forbids(self):
         # The parent kills the docker client at timeout+grace; the orphaned
@@ -386,13 +392,20 @@ class TestContainerWorkerExec(unittest.TestCase):
             "sys.stdout.buffer.write(struct.pack('>I', 8) + b'not-json')"
         )
         with self.subTest(frame="non-json"):
-            self._probe_forbid(garbage, 10.0, "non-json frame")
+            self._probe_forbid(garbage, 30.0, "non-json frame")
         truncated = (
             "import sys; sys.stdin.buffer.read();"
             " sys.stdout.buffer.write(b'\\x00\\x00')"
         )
         with self.subTest(frame="truncated"):
-            self._probe_forbid(truncated, 10.0, "truncated frame")
+            self._probe_forbid(truncated, 30.0, "truncated frame")
+        oversize = (
+            "import struct, sys;"
+            "sys.stdin.buffer.read();"
+            "sys.stdout.buffer.write(struct.pack('>I', (8 << 20) + 1) + b'x' * 16)"
+        )
+        with self.subTest(frame="oversize"):
+            self._probe_forbid(oversize, 30.0, "oversize_frame")
 
     def test_worker_readonly_write_refused_in_container(self):
         # Direct: the kernel refusal itself, verbatim.
@@ -404,7 +417,7 @@ class TestContainerWorkerExec(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Errno 30", result.stderr)
         # Via the worker parent: the same refusal fails closed to FORBID.
-        self._probe_forbid("open('/hetu/evil','w').write('x')", 10.0, "crash")
+        self._probe_forbid("open('/hetu/evil','w').write('x')", 30.0, "crash")
 
 
 if __name__ == "__main__":
