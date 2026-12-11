@@ -267,6 +267,7 @@ def build_validator_response(
     trust: Any = None,
     rotation_floor_state: Any = None,
     require_trust: bool = False,
+    rotation_ceremonies: Any = None,
     netuid: int,
     epoch: int,
     max_age_s: float = DEFAULT_MAX_AGE_S,
@@ -311,6 +312,7 @@ def build_validator_response(
             trust=trust,
             rotation_floor_state=rotation_floor_state,
             require_trust=require_trust,
+            rotation_ceremonies=rotation_ceremonies,
         )
     except (TypeError, ValueError, AttributeError) as exc:
         return _validator_refusal("grading_failed", str(exc), netuid=netuid, epoch=epoch)

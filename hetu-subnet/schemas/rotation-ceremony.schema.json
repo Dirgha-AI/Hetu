@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dirgha.ai/hetu/schemas/rotation-ceremony.schema.json",
+  "title": "Hetu rotation ceremony record (hetu-rotation-ceremony/1)",
+  "description": "TR-7 authenticated rotation ceremony record (design TR7-ROTATION-CEREMONY-DESIGN ss1). Validator-held sidecar beside the trust file, never inside the manifest (closed manifest schema). ceremony_digest = BLAKE3-256(RFC8785 canonical record with signatures removed); each signature is Ed25519 over those 32 digest bytes. The verifier hand-checks this same closed shape (verifier/verify_witness.py _ceremony_record_error) and verifies every signature under pinned or chain-derived bytes; embedded pubkeys are hints only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec_version", "kind", "policy_id", "manifest_rotation_counter", "previous_record_digest", "previous_manifest_digest", "current_manifest_digest", "old_root_key", "new_root_key", "valid_from_epoch", "valid_until_epoch", "effective_epoch", "issued_at", "reason", "signatures"],
+  "properties": {
+    "spec_version": { "const": "hetu-rotation-ceremony/1" },
+    "kind": { "enum": ["genesis", "rotation", "recovery"] },
+    "policy_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "manifest_rotation_counter": { "type": "integer", "minimum": 0 },
+    "previous_record_digest": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "previous_manifest_digest": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "current_manifest_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "old_root_key": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "new_root_key": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "valid_from_epoch": { "type": "integer", "minimum": 0 },
+    "valid_until_epoch": { "type": "integer", "minimum": 0 },
+    "effective_epoch": { "type": "integer", "minimum": 0 },
+    "issued_at": { "type": "integer", "minimum": 0 },
+    "reason": {
+      "enum": ["genesis", "scheduled-rotation", "operator-change", "key-compromise-suspected", "key-compromise-confirmed", "key-loss"]
+    },
+    "reason_detail": { "type": "string", "maxLength": 512 },
+    "witnessed_head_digest": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/signature" }
+    }
+  },
+  "$defs": {
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "pubkey", "alg", "hash", "canonicalisation", "sig", "ceremony_digest"],
+      "properties": {
+        "role": { "enum": ["old_root", "new_root", "recovery_root", "head_witness", "steward_witness"] },
+        "pubkey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "alg": { "const": "ed25519" },
+        "hash": { "const": "blake3" },
+        "canonicalisation": { "const": "RFC8785" },
+        "sig": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+        "ceremony_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "description": "Ed25519 over the ceremony digest bytes. ceremony_digest is an audit copy; the verifier always recomputes it."
+    }
+  }
+}

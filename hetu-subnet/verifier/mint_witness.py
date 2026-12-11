@@ -348,19 +348,57 @@ def build_policy(
     return sign_policy(body, issuer_private_hex)
 
 
-def trust_file(policy: Mapping[str, Any]) -> dict:
+def trust_file(
+    policy: Mapping[str, Any],
+    *,
+    genesis_root_key: str | None = None,
+    genesis_ceremony_digest: str | None = None,
+    steward_keys: list[str] | None = None,
+    recovery_root_key: str | None = None,
+    ceremony_tip_digest: str | None = None,
+    miner_key: str | None = None,
+    head_key: str | None = None,
+) -> dict:
     """Validator trust file pinning the minted policy's root (design ss4 TR-1).
 
     Emits the TR-4 ``issuer_hotkey`` pin by default so freshly minted
     artefacts are issuer-string-pinned (shape only; no SS58 checksum or
     registry binding -- design TR-4 ss4 defers (c)). Old verifiers ignore
     the unknown field (``_read_trust_file`` reads named keys only).
+
+    TR-7 v2 pins are included only when explicitly given. Salik
+    defaults: Q1(b) single standby ``recovery_root_key``; Q2(a)
+    head-witness mandatory when ``head_key`` is pinned.
     """
-    return {
+    trust = {
         "root_key": policy["trust"]["root_key"],
         "min_rotation": policy["trust"]["rotation_counter"],
         "issuer_hotkey": policy["issuer_hotkey"],
     }
+    for name, value in (
+        ("genesis_root_key", genesis_root_key),
+        ("genesis_ceremony_digest", genesis_ceremony_digest),
+        ("recovery_root_key", recovery_root_key),
+        ("ceremony_tip_digest", ceremony_tip_digest),
+        ("miner_key", miner_key),
+        ("head_key", head_key),
+    ):
+        if value is not None:
+            trust[name] = value
+    if steward_keys is not None:
+        trust["steward_keys"] = list(steward_keys)
+    return trust
+
+
+def genesis_ceremony(policy: Mapping[str, Any], **kwargs) -> dict:
+    """Mint-side genesis ceremony record for a counter-0 policy (TR-7 ss4).
+
+    Thin wrapper over ``vw.genesis_ceremony_record``: requires
+    ``genesis_private_hex``, ``issued_at`` and ``steward_private_hexes``.
+    Production genesis remains an operator ceremony (per-operator
+    self-keygen, out-of-band fingerprints); this only signs record bytes.
+    """
+    return vw.genesis_ceremony_record(policy, **kwargs)
 
 
 # --------------------------------------------------------------------------- #
