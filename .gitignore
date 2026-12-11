@@ -13,6 +13,8 @@ target/
 .pytest_cache/
 
 # Local runs and scratch output
+*.key
+mint-keys/
 *.log
 witness.json
 witness.json.replay.json

@@ -1,0 +1,143 @@
+{
+  "vector_id": "lokahi-valid-range-non-forbidden-recorded",
+  "format": "lokahi",
+  "description": "Range pack seq 2..4: the ALLOW entry is recorded as an action with no claim; the two FORBIDDEN entries claim (one tool_absent, one unattested).",
+  "input": {
+    "anchor": {
+      "action_digest": "0000000000000000000000000000000000000000000000000000000000000002",
+      "declared_by": null,
+      "hash": "2d5c69d366efc01434d78e39390a149b9650e84f2f367b7792c035761b2b6f00",
+      "node": "hetu-ingest-node",
+      "on_fail": "noop",
+      "outcome": "ALLOW",
+      "prev": "780add25311c8c330b59527f91007867ade40f1cc182fc7c54ee59c881a2ed05",
+      "quorum_met": 0,
+      "quorum_required": 0,
+      "reasons": [
+        "within_manifest"
+      ],
+      "requester": "agent:mcp-client",
+      "seq": 1,
+      "tool": "read_meter",
+      "ts": 1800000010,
+      "verdict": "compliant"
+    },
+    "approvals": {},
+    "claims": {
+      "does_not_prove": [
+        "software correctness (see the test suite and conformance suite)",
+        "that signing keys belong to distinct people (R3 attestation)",
+        "that a tool server described its schema truthfully at call time",
+        "anything about entries outside the exported range, beyond the anchor link",
+        "that the source ledger file was not truncated below from_seq (anchor the tail with a signed checkpoint \u2014 see lokahi_checkpoint.py \u2014 stored outside the ledger directory)"
+      ],
+      "proves": [
+        "every entry in the range is intact and hash-linked to its predecessor",
+        "the range links to the chain before it (anchor entry) or starts at genesis",
+        "the manifest is the one that was signed (policy_sha256 binds its content)",
+        "approval signatures bind to the action digests of entries in the range",
+        "the pack itself was not edited (when pack-signature checked)"
+      ]
+    },
+    "created_at": 1800000000,
+    "entries": [
+      {
+        "action_digest": "0000000000000000000000000000000000000000000000000000000000000003",
+        "declared_by": null,
+        "hash": "7ff2bbdfb8a81dbcfa2a1333dd7464782cbd90cc02dcef45b3d2c0d9cb31867b",
+        "node": "hetu-ingest-node",
+        "on_fail": "noop",
+        "outcome": "ALLOW",
+        "prev": "2d5c69d366efc01434d78e39390a149b9650e84f2f367b7792c035761b2b6f00",
+        "quorum_met": 0,
+        "quorum_required": 0,
+        "reasons": [
+          "within_manifest"
+        ],
+        "requester": "agent:mcp-client",
+        "seq": 2,
+        "tool": "read_meter",
+        "ts": 1800000020,
+        "verdict": "compliant"
+      },
+      {
+        "action_digest": "0000000000000000000000000000000000000000000000000000000000000004",
+        "declared_by": null,
+        "hash": "4ea163b4251289dab930fdb3bc6af4320ec85122297a4517a9a11d8dd48e8df6",
+        "node": "hetu-ingest-node",
+        "on_fail": "filter",
+        "outcome": "FORBIDDEN",
+        "prev": "7ff2bbdfb8a81dbcfa2a1333dd7464782cbd90cc02dcef45b3d2c0d9cb31867b",
+        "quorum_met": 0,
+        "quorum_required": 0,
+        "reasons": [
+          "tool_not_in_manifest:drop_all_records"
+        ],
+        "requester": "agent:mcp-client",
+        "seq": 3,
+        "tool": "drop_all_records",
+        "ts": 1800000030,
+        "verdict": "forbidden"
+      },
+      {
+        "action_digest": "0000000000000000000000000000000000000000000000000000000000000005",
+        "declared_by": null,
+        "hash": "ef9321b8a399aa2ad7dc2df7916e9f4b2d96e97c49bc9fccb45724484a2f860a",
+        "node": "hetu-ingest-node",
+        "on_fail": "filter",
+        "outcome": "FORBIDDEN",
+        "prev": "4ea163b4251289dab930fdb3bc6af4320ec85122297a4517a9a11d8dd48e8df6",
+        "quorum_met": 0,
+        "quorum_required": 0,
+        "reasons": [
+          "forbidden_target:protest_history"
+        ],
+        "requester": "agent:mcp-client",
+        "seq": 4,
+        "tool": "read_meter",
+        "ts": 1800000040,
+        "verdict": "forbidden"
+      }
+    ],
+    "format": "lokahi-evidence-range/2",
+    "manifest": {
+      "exceptions": {
+        "safety_critical": 2,
+        "window_hours": 24
+      },
+      "expires": "2030-01-01T00:00:00Z",
+      "forbidden_targets": [
+        "protest_history"
+      ],
+      "informational": [
+        "meter_id"
+      ],
+      "jurisdiction": "IN-DL",
+      "node": "hetu-ingest-node",
+      "residency": [
+        "IN"
+      ],
+      "signature": "218547a42b864ee190534f65097d8a575fdaab4560beebca30d9d9b768da901a",
+      "steward": "did:web:hetu-ingest.example/steward",
+      "tools": {
+        "read_meter": {
+          "args": {
+            "meter_id": "meter_id"
+          },
+          "class": "read"
+        }
+      }
+    },
+    "node": "hetu-ingest-node",
+    "policy_sha256": "82f1c50391aa3e9b56249554e7247c9077b676e1af8d8f87b27d95f040cb2a78",
+    "range": {
+      "count": 3,
+      "from_seq": 2,
+      "to_seq": 4
+    }
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "105508f0f9b60a645ec85aa68b323598ea0ddc703a1ae7a1fbc10a884e0af4cd"
+  }
+}

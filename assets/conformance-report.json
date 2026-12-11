@@ -3,13 +3,14 @@
   "failed": 0,
   "formats": {
     "hetu": 4,
+    "lokahi": 4,
     "tracekit": 4,
     "vaara": 4
   },
-  "generated_at": "2026-12-02T14:30:49Z",
+  "generated_at": "2026-12-11T01:24:38Z",
   "ok": true,
-  "passed": 12,
-  "total": 12,
+  "passed": 16,
+  "total": 16,
   "vectors": [
     {
       "actual": "refuse",
@@ -43,6 +44,39 @@
       "format": "hetu",
       "ok": true,
       "vector_id": "hetu-valid-unattested-rule"
+    },
+    {
+      "actual": "refuse",
+      "detail": "",
+      "expected": "refuse",
+      "expected_reason": "floats are not permitted",
+      "format": "lokahi",
+      "ok": true,
+      "vector_id": "lokahi-malformed-float-bundle"
+    },
+    {
+      "actual": "74e620831d2a4d98cc33f76342850fe9862f592907a040c3c3050a7219a62ae6",
+      "detail": "",
+      "expected": "accept",
+      "format": "lokahi",
+      "ok": true,
+      "vector_id": "lokahi-valid-attested-single"
+    },
+    {
+      "actual": "105508f0f9b60a645ec85aa68b323598ea0ddc703a1ae7a1fbc10a884e0af4cd",
+      "detail": "",
+      "expected": "accept",
+      "format": "lokahi",
+      "ok": true,
+      "vector_id": "lokahi-valid-range-non-forbidden-recorded"
+    },
+    {
+      "actual": "86db70696117200045e680b7ab8a47da131e15b4d1e446bf54e9341ed1a9b4ca",
+      "detail": "",
+      "expected": "accept",
+      "format": "lokahi",
+      "ok": true,
+      "vector_id": "lokahi-valid-unattested-single"
     },
     {
       "actual": "refuse",

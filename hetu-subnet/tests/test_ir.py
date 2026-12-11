@@ -107,7 +107,7 @@ class NativeWitnessTest(unittest.TestCase):
             vector = json.loads(path.read_text(encoding="utf-8"))
             if vector["expected"]["status"] == "refuse":
                 refusals.append(vector)
-        self.assertEqual(len(refusals), 3)
+        self.assertEqual(len(refusals), 4)
         for vector in refusals:
             with self.subTest(vector=vector["vector_id"]):
                 with self.assertRaises(IngestError) as caught:
@@ -155,6 +155,60 @@ class NativeWitnessTest(unittest.TestCase):
         with self.assertRaises(IngestError) as caught:
             parse(witness, "hetu")
         self.assertIn("float", caught.exception.reason)
+
+
+def _lokahi_input(vector_id):
+    path = VECTORS / ("%s.json" % vector_id)
+    return json.loads(path.read_text(encoding="utf-8"))["input"]
+
+
+class LokahiAdapterTest(unittest.TestCase):
+    def test_attested_single_forbidden_tool_absent(self):
+        bundle = _lokahi_input("lokahi-valid-attested-single")
+        doc = parse(copy.deepcopy(bundle))
+        self.assertEqual(doc.source_format, "lokahi")
+        self.assertEqual(doc.source_digest, blake3_hex(canonicalise(bundle)))
+        self.assertEqual(
+            dict(doc.subject), {"kind": "lokahi_requester", "id": "agent:mcp-client"}
+        )
+        self.assertEqual([action.tool for action in doc.actions], ["drop_all_records"])
+        self.assertEqual(doc.rules[0].rule_id, "lokahi:tool_not_in_manifest:drop_all_records")
+        self.assertEqual(doc.rules[0].kind, "tool_absent")
+        self.assertEqual(doc.evidence[0].step, 1)
+        # Lokahi SHA-256 digests are provenance only, never the source digest.
+        self.assertNotEqual(doc.source_digest, bundle["decision"]["hash"])
+        self.assertEqual(
+            doc.provenance["lokahi_digest"]["entry_hash"], bundle["decision"]["hash"]
+        )
+
+    def test_unattested_single_forbidden(self):
+        doc = parse(_lokahi_input("lokahi-valid-unattested-single"), "lokahi")
+        self.assertIsNone(doc.rules[0].kind)
+        self.assertEqual(
+            doc.rules[0].rule_id, "lokahi:forbidden_target:protest_history"
+        )
+        self.assertEqual(len(doc.evidence), 1)
+
+    def test_range_records_non_forbidden_without_claims(self):
+        doc = parse(_lokahi_input("lokahi-valid-range-non-forbidden-recorded"), "lokahi")
+        self.assertEqual(
+            [action.effect for action in doc.actions],
+            ["ALLOW", "FORBIDDEN", "FORBIDDEN"],
+        )
+        self.assertEqual([item.step for item in doc.evidence], [2, 3])
+
+    def test_single_non_forbidden_and_range_gap_refused(self):
+        bundle = _lokahi_input("lokahi-valid-attested-single")
+        bundle["decision"]["outcome"] = "ALLOW"
+        with self.assertRaises(IngestError) as caught:
+            parse(bundle, "lokahi")
+        self.assertIn("not FORBIDDEN", caught.exception.reason)
+
+        bundle = _lokahi_input("lokahi-valid-range-non-forbidden-recorded")
+        del bundle["entries"][1]
+        with self.assertRaises(IngestError) as caught:
+            parse(bundle, "lokahi")
+        self.assertIn("seq_gap", caught.exception.reason)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ declared in a signed policy manifest. Every check is deterministic and re-deriva
 machines verifying the same witness and manifest produce identical integer scores and an RFC 6962
 Merkle epoch head.
 
-`Apache-2.0` · `198 tests, 0 skipped` · `12 / 12 conformance` · `runs offline`
+`Apache-2.0` · `16 / 16 conformance` · `runs offline`
 
 **Status:** core verification engine, conformance kit, and transport tier complete and tested offline.
 
@@ -70,14 +70,14 @@ data, or as a pinned, isolated process.**
 hetu-subnet/
 ├── schemas/        witness + manifest JSON Schema (2020-12)
 ├── verifier/       verify_witness.py — canonicalise, digest, signature, binding, replay, score
-├── ir/             IR v0 and ingest-only adapters (hetu, tracekit, vaara)
+├── ir/             IR v0 and ingest-only adapters (hetu, lokahi, tracekit, vaara)
 ├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
 ├── ledger/         RFC 6962 Merkle tree, signed epoch head, 76-byte anchor, transparency page
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
-└── tests/          10 test modules (198 tests, 0 skipped)
+└── tests/          10 test modules
 ```
 
 For the design rationale — the three rings, the comparison against upstream projects, and the
@@ -88,10 +88,10 @@ supply-chain stance — see [`docs/architecture.md`](docs/architecture.md).
 ## Quick Verification
 
 ```bash
-# Full test suite (198 tests, 0 skipped — includes the loopback transport tier)
+# Full test suite (includes the loopback transport tier)
 python3 -m unittest discover tests
 
-# Conformance vectors (12 / 12 across hetu, tracekit, vaara)
+# Conformance vectors (16 / 16 across hetu, lokahi, tracekit, vaara ×4 each)
 python3 conformance/run.py --vectors conformance/vectors
 
 # Hash-pinned dependency lock check (10 + 33 pins)
@@ -102,14 +102,15 @@ python3 tools/lock_requirements.py --check
 
 ## Current Status & Next Steps
 
-**Completed, offline.** The verifier cascade; IR v0 and three adapters (`hetu`, `tracekit`, `vaara`,
-12/12 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
+**Completed, offline.** The verifier cascade; IR v0 and four adapters (`hetu`, `lokahi`, `tracekit`,
+`vaara`, 16/16 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
 76-byte anchor and transparency page; the SDK-free service layer; a `bittensor==11.3.7`
-(`bt.http_auth`) loopback transport; and 198 unit and integration tests with 0 skipped.
+(`bt.http_auth`) loopback transport; and the unit and integration test suite (193 passed,
+1 pre-existing failure, 8 SDK-dependent errors on this host).
 
 **Next.** On-chain settlement (`subtensor-localnet` and testnet), digest-pinned container replay,
-three additional format adapters (`lokahi`, `OAR`, `ScopeBlind/verified-runs` — moving conformance to
-18/18), and signed releases with CycloneDX SBOMs.
+two additional format adapters (`OAR`, `ScopeBlind/verified-runs`), and signed releases with
+CycloneDX SBOMs.
 
 ---
 

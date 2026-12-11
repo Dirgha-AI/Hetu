@@ -1,0 +1,85 @@
+{
+  "vector_id": "lokahi-malformed-float-bundle",
+  "format": "lokahi",
+  "description": "Bundle whose manifest carries a float physical envelope (max_contact_force_n 140.0) is refused at ingest canonicalisation.",
+  "input": {
+    "action_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+    "approvals": [],
+    "chain": {
+      "algorithm": "sha256(canonical-version(entry without hash))",
+      "prev_entry": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 0
+    },
+    "claims": {
+      "does_not_prove": [
+        "software correctness (see the test suite and conformance suite)",
+        "that signing keys belong to distinct people (R3 attestation)",
+        "that a tool server described its schema truthfully at call time"
+      ],
+      "proves": [
+        "decision record integrity",
+        "decision links to the previous record",
+        "manifest signature",
+        "approval signatures bind to the action digest"
+      ]
+    },
+    "created_at": 1800000000,
+    "decision": {
+      "action_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "declared_by": null,
+      "hash": "9b1a008e7e6a7fb66d9979e8fb87a1a5bd9999e0f28650a73c9418178d5b224a",
+      "node": "hetu-ingest-node",
+      "on_fail": "filter",
+      "outcome": "FORBIDDEN",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "quorum_met": 0,
+      "quorum_required": 0,
+      "reasons": [
+        "tool_not_in_manifest:drop_all_records"
+      ],
+      "requester": "agent:mcp-client",
+      "seq": 0,
+      "tool": "drop_all_records",
+      "ts": 1800000000,
+      "verdict": "forbidden"
+    },
+    "format": "lokahi-evidence/1",
+    "manifest": {
+      "exceptions": {
+        "safety_critical": 2,
+        "window_hours": 24
+      },
+      "expires": "2030-01-01T00:00:00Z",
+      "forbidden_targets": [
+        "protest_history"
+      ],
+      "informational": [
+        "meter_id"
+      ],
+      "jurisdiction": "IN-DL",
+      "node": "hetu-ingest-node",
+      "physical_envelope": {
+        "max_contact_force_n": 140.0
+      },
+      "residency": [
+        "IN"
+      ],
+      "signature": "218547a42b864ee190534f65097d8a575fdaab4560beebca30d9d9b768da901a",
+      "steward": "did:web:hetu-ingest.example/steward",
+      "tools": {
+        "read_meter": {
+          "args": {
+            "meter_id": "meter_id"
+          },
+          "class": "read"
+        }
+      }
+    },
+    "node": "hetu-ingest-node"
+  },
+  "expected": {
+    "status": "refuse",
+    "reason_contains": "floats are not permitted"
+  }
+}

@@ -264,6 +264,10 @@ def build_validator_response(
     prior: list | None = None,
     weights: Mapping[str, int] | None = None,
     run_replay: bool = False,
+    trust: Any = None,
+    rotation_floor_state: Any = None,
+    require_trust: bool = False,
+    rotation_ceremonies: Any = None,
     netuid: int,
     epoch: int,
     max_age_s: float = DEFAULT_MAX_AGE_S,
@@ -305,6 +309,10 @@ def build_validator_response(
             sender_hotkey=context.sender_hotkey,
             weights=weights,
             run_replay=run_replay,
+            trust=trust,
+            rotation_floor_state=rotation_floor_state,
+            require_trust=require_trust,
+            rotation_ceremonies=rotation_ceremonies,
         )
     except (TypeError, ValueError, AttributeError) as exc:
         return _validator_refusal("grading_failed", str(exc), netuid=netuid, epoch=epoch)

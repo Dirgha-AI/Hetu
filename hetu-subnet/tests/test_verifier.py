@@ -222,7 +222,10 @@ class TestUnsignedManifest(WitnessTest):
         unsigned = dict(self.manifest)  # same content, no signature member
         verdict = self._verify(manifest=unsigned, replay_ok=True)
         self.assertEqual(verdict.decision, "REFUSE")
-        self.assertTrue(any(c.name == "manifest_binding" and not c.passed for c in verdict.checks))
+        # TR-8: ``signature`` is required by manifest.schema.json, so the
+        # unsigned held policy now refuses at the earlier ``policy_schema``
+        # gate rather than at ``manifest_binding``.
+        self.assertTrue(any(c.name == "policy_schema" and not c.passed for c in verdict.checks))
 
 
 class TestMissingCorpus(WitnessTest):
