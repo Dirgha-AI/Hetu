@@ -121,7 +121,7 @@ embedded pubkey/`signer` is a hint only — signature MUST verify
 under the pin bytes (REFUSE `signature` / anchor "pinned head key");
 malformed pin REFUSEs fail-closed. Absent pin: legacy behaviour
 exactly (TOFU / structural-only heads). Residuals, not fixed here:
-TR-3, transparency chain pin threading, G1.
+transparency chain pin threading, G1.
 
 TR-9 floor: `min_rotation` is the rotation floor — a manifest below
 it REFUSEs at `trust_root`, a supplied trust file with missing/
@@ -129,3 +129,14 @@ malformed `min_rotation` REFUSEs, and no trust file at all is the
 legacy TOFU path. `--rotation-floor-state <state.json>` (verifier CLI
 and subnet validator `--help`) makes the floor monotonic across
 trust files/restarts; absent it, only the presented file's floor applies.
+
+## Production profile (TR-3): `--require-trust`
+
+Production verify/grade passes `--require-trust` with `--trust`
+(verifier CLI and subnet validator, grade and serve): `trust=None`
+REFUSEs at `trust_root` ("production profile requires --trust (no
+silent TOFU)"), score 0, including legacy no-trust-block manifests.
+With `--trust` supplied, pinning/floor semantics are unchanged
+(absent/unreadable/malformed trust file REFUSEs as before). Omit
+`--require-trust` (default) only for legacy/demo: labelled TOFU
+self-pinned path exactly as before — not a settlement-grade ALLOW.

@@ -878,12 +878,15 @@ def verify_trust_root(
     *,
     epoch: int | None = None,
     rotation_floor_state: str | Path | None = None,
+    require_trust: bool = False,
 ) -> str | None:
     """Pin a manifest's ``trust`` block to an externally held root key.
 
     With ``trust_path=None`` this is trust-on-first-use: a manifest whose
     ``trust`` block is internally consistent is accepted as self-pinned, and a
-    legacy manifest with no ``trust`` block keeps working exactly as before.
+    legacy manifest with no ``trust`` block keeps working exactly as before
+    -- unless ``require_trust`` (TR-3 production profile) is set, in which
+    case ``trust_path=None`` REFUSEs named (see below).
     The caller is then responsible for having obtained the manifest over an
     authenticated channel. With a trust file ``{"root_key": hex,
     "min_rotation": int}`` the manifest must name that root key, its Ed25519
@@ -901,11 +904,20 @@ def verify_trust_root(
     ``ledger.anchor.verify_anchor``; absent, the legacy structural-only
     anchor path is preserved exactly.
 
+    TR-3 production profile: when ``require_trust`` is true, a missing
+    trust file (``trust_path=None``) REFUSEs named -- "production profile
+    requires --trust (no silent TOFU)" -- whether or not the manifest
+    carries a trust block (legacy no-trust-block manifests REFUSE too).
+    A supplied trust file is then enforced exactly as before (absent,
+    unreadable or malformed refuses fail-closed in ``_read_trust_file``
+    and below). Default ``require_trust=False`` preserves the legacy
+    TOFU/self-pinned path above exactly.
+
     TR-9 floor monotonicity: the trust file's ``min_rotation`` is the
     rotation floor this call enforces on its own (a missing/malformed
     ``min_rotation`` in a *supplied* trust file refuses in
     ``_read_trust_file``; no trust file at all keeps the legacy TOFU path
-    above -- TR-3, a separate residual). When ``rotation_floor_state``
+    above unless ``require_trust`` is set). When ``rotation_floor_state``
     names an operator state file, the floor additionally only moves
     forward across trust files and restarts: a trust file whose
     ``min_rotation`` is below the highest floor previously accepted
@@ -926,6 +938,8 @@ def verify_trust_root(
             return error
     elif trust_path is not None:
         return "manifest declares no trust block; a trust file cannot pin its root key"
+    if trust_path is None and require_trust:
+        return "production profile requires --trust (no silent TOFU)"
     if trust_path is None:
         return None
     trust, error = _read_trust_file(trust_path)
@@ -1044,6 +1058,7 @@ def verify(
     trust: Mapping[str, Any] | str | Path | None = None,
     previous_manifest: Mapping[str, Any] | None = None,
     rotation_floor_state: str | Path | None = None,
+    require_trust: bool = False,
 ) -> Verdict:
     """Verify and score one witness. Never raises on bad input: it refuses.
 
@@ -1066,8 +1081,11 @@ def verify(
     trust file/manifest below the previously seen floor REFUSEs at
     ``trust_root`` and an accepted rotation bumps the state; when absent,
     only the trust file's own ``min_rotation`` floor applies, exactly as
-    before. All default to None, which leaves legacy manifests and every
-    earlier check unchanged.
+    before. ``require_trust`` (TR-3 production profile) makes
+    ``trust=None`` REFUSE at ``trust_root`` ("production profile requires
+    --trust (no silent TOFU)") instead of the legacy TOFU path; a supplied
+    trust file is enforced exactly as before. All default to None/False,
+    which leaves legacy manifests and every earlier check unchanged.
     """
     checks: list[Check] = []
     reasons: list[str] = []
@@ -1210,6 +1228,7 @@ def verify(
                 trust,
                 epoch=witness.get("epoch"),
                 rotation_floor_state=rotation_floor_state,
+                require_trust=require_trust,
             )
             if trust_error:
                 fail("trust_root", trust_error)
@@ -1423,7 +1442,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_parser.add_argument(
         "--trust",
         type=Path,
-        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; min_rotation is the rotation floor (manifests below it REFUSE); miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification",
+        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; min_rotation is the rotation floor (manifests below it REFUSE); miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification. Omit only for legacy/TOFU manifests held over an authenticated channel; pair with --require-trust in production so omitting it REFUSEs",
+    )
+    verify_parser.add_argument(
+        "--require-trust",
+        action="store_true",
+        help="production profile: REFUSE at trust_root when no --trust file is supplied (no silent TOFU; trust=None never ALLOWs). Omit for the legacy TOFU/self-pinned default",
     )
     verify_parser.add_argument(
         "--rotation-floor-state",
@@ -1509,6 +1533,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         trust=args.trust,
         previous_manifest=previous_manifest,
         rotation_floor_state=args.rotation_floor_state,
+        require_trust=args.require_trust,
     )
     if args.json:
         print(json.dumps(verdict.as_dict(), indent=2, sort_keys=True))
