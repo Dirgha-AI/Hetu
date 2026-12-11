@@ -52,6 +52,7 @@ DEFAULT_WEIGHTS_BPS = {
     "cost": 1_500,
 }
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "witness.schema.json"
+POLICY_SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "manifest.schema.json"
 
 _JCS_ESCAPES = {
     '"': '\\"',
@@ -547,9 +548,9 @@ class Verdict:
         }
 
 
-def _schema_error(witness: Any) -> str | None:
+def _schema_error(witness: Any, schema_path: Path = SCHEMA_PATH) -> str | None:
     try:
-        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
         validator = _jsonschema().Draft202012Validator(schema)
         errors = sorted(
             validator.iter_errors(witness),
@@ -565,6 +566,16 @@ def _schema_error(witness: Any) -> str | None:
     if len(errors) > 1:
         detail += " (and %d more)" % (len(errors) - 1)
     return detail
+
+
+def _policy_schema_error(manifest: Any) -> str | None:
+    """TR-8: validate the held ``hetu-policy/1`` against its schema.
+
+    Mirrors ``_schema_error`` exactly (same library, same error detail),
+    so a malformed policy refuses fail-closed at ``policy_schema`` before
+    any binding/trust check reads its fields.
+    """
+    return _schema_error(manifest, POLICY_SCHEMA_PATH)
 
 
 def _manifest_mismatch(manifest: Mapping[str, Any], witness: Mapping[str, Any]) -> str | None:
@@ -941,6 +952,12 @@ def verify(
     ``previous_manifest`` checks the rotation-chain link from the previous
     epoch. Both default to None, which leaves legacy manifests and every
     earlier check unchanged.
+
+    When a held policy (``manifest``) is supplied it is schema-validated
+    against ``manifest.schema.json`` (TR-8) right after the witness schema
+    check and before any binding/trust check reads its fields: a schema
+    violation fails closed as ``REFUSE`` at ``policy_schema``, score 0.
+    With no held policy, the existing ``manifest_binding`` refusal applies.
     """
     checks: list[Check] = []
     reasons: list[str] = []
@@ -981,6 +998,13 @@ def verify(
         fail("schema", schema_error)
         return refuse()
     ok("schema", "conforms to %s" % SCHEMA_PATH.name)
+
+    if manifest is not None:
+        policy_schema_error = _policy_schema_error(manifest)
+        if policy_schema_error:
+            fail("policy_schema", policy_schema_error)
+            return refuse()
+        ok("policy_schema", "conforms to %s" % POLICY_SCHEMA_PATH.name)
 
     if witness.get("spec_version") != SPEC_VERSION:
         fail("spec_version", "expected %s" % SPEC_VERSION)
