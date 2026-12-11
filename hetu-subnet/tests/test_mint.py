@@ -10,6 +10,9 @@ must ALLOW with score > 0 under pinned trust. Negative legs:
 * signed by the wrong miner key while claiming the honest miner pubkey
   -> REFUSE (signature); a mismatched miner key is also refused at mint
   time when an expected miner pubkey is pinned builder-side;
+* fully self-consistent witness from an unexpected miner key -> REFUSE
+  at ``signature`` when the trust file pins ``miner_key`` (TR-5), and
+  ALLOW only on the legacy path when no miner pin is configured;
 * wrong pinned root -> REFUSE at ``trust_root``.
 
 Do-not-mint guard: an unattested family IR (``forbidden_target:*``,
@@ -186,6 +189,17 @@ class TestMintRoundTrip(MintTest):
                         [(c.name, c.detail) for c in verdict.checks])
         self.assertEqual(verdict.components["reproduced"], vw.SCALE)
 
+    def test_mint_verify_allow_when_miner_pinned(self):
+        # Happy path with the TR-5 pin configured: honest miner pubkey in
+        # the trust file, honest witness -> ALLOW, signature checked
+        # under the pinned miner key.
+        trust = dict(self.trust_arg, miner_key=MINER_PUB)
+        verdict = self._verify(trust=trust)
+        self.assertEqual(verdict.decision, "ALLOW", verdict.reasons)
+        self.assertGreater(verdict.score_ppm, 0)
+        self.assertTrue(any(c.name == "signature" and c.passed and "pinned miner key" in c.detail
+                            for c in verdict.checks), verdict.checks)
+
     def test_policy_shape_one_tool_absent_rule_and_trust_root(self):
         policy = self.policy
         self.assertEqual(policy["trust"]["root_key"], ISSUER_PUB)
@@ -259,17 +273,51 @@ class TestNegativeLegs(MintTest):
             mint(miner_private_hex=WRONG_MINER_SEED, expected_miner_pubkey=MINER_PUB)
         self.assertEqual(ctx.exception.code, "miner_key_mismatch")
 
-    def test_self_consistent_wrong_key_witness_is_not_pinned_TR5_residual(self):
-        # Pins the known verifier residual (design TR-5/D9, not in the
-        # CR-H05 patch): vw.verify checks the witness under its embedded
-        # signature.pubkey (verify_witness.py:928-936), so a fully
-        # self-consistent witness from an unexpected miner key ALLOWs.
-        # The builder-side pin above is the v1 mitigation; this test must
-        # be revisited if/when TR-5 lands in the verifier.
+    # Traces to the former
+    # test_self_consistent_wrong_key_witness_is_not_pinned_TR5_residual
+    # (pre-fix), which pinned the residual that vw.verify checked the witness
+    # under its embedded signature.pubkey, so a fully self-consistent witness
+    # from an unexpected miner key ALLOWed even under pinned issuer trust.
+    # TR-5 is now implemented in the verifier via the trust file's optional
+    # miner_key (embedded pubkey = hint only when a pin is present); the
+    # residual is split below into the pinned REFUSE leg (a) and the
+    # legacy no-pin characterization leg (b).
+
+    def test_self_consistent_wrong_key_witness_refused_when_miner_pinned_TR5(self):
+        # (a) Pinned miner present: a self-consistent witness signed by an
+        # unexpected miner key REFUSES at signature with a named reason.
         _, forged, _ = mint(miner_private_hex=WRONG_MINER_SEED)
         self.assertNotEqual(forged["signature"]["pubkey"], MINER_PUB)
-        verdict = self._verify(forged)
+        trust = dict(self.trust_arg, miner_key=MINER_PUB)
+        verdict = self._verify(forged, trust=trust)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(any(c.name == "signature" and not c.passed for c in verdict.checks),
+                        verdict.checks)
+        self.assertTrue(any("pinned miner key" in r for r in verdict.reasons),
+                        verdict.reasons)
+
+    def test_self_consistent_wrong_key_witness_allowed_without_miner_pin_TR5_legacy(self):
+        # (b) CHARACTERIZATION -- legacy path, not a security claim: with
+        # no miner_key in the trust file, current behaviour is preserved
+        # EXACTLY (witness verified under its embedded signature.pubkey),
+        # so the same self-consistent wrong-key witness ALLOWs. Operators
+        # who need TR-5 must configure miner_key; see the split leg (a).
+        _, forged, _ = mint(miner_private_hex=WRONG_MINER_SEED)
+        self.assertNotEqual(forged["signature"]["pubkey"], MINER_PUB)
+        verdict = self._verify(forged)  # default trust_arg: no miner_key
         self.assertEqual(verdict.decision, "ALLOW", verdict.reasons)
+
+    def test_malformed_pinned_miner_key_refused_at_trust_root_TR5(self):
+        # Fail-closed: a present-but-malformed miner_key must not degrade
+        # to the legacy embedded-pubkey path; it refuses at trust_root
+        # even for the honest witness.
+        trust = dict(self.trust_arg, miner_key="not-a-pubkey")
+        verdict = self._verify(trust=trust)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(any(r.startswith("trust_root: ") for r in verdict.reasons),
+                        verdict.reasons)
+        self.assertTrue(any("miner_key" in r for r in verdict.reasons),
+                        verdict.reasons)
 
     def test_wrong_pinned_root_refused_at_trust_root(self):
         verdict = self._verify(trust={"root_key": WRONG_ROOT_PUB, "min_rotation": 0})
