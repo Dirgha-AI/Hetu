@@ -1,0 +1,82 @@
+{
+  "vector_id": "lokahi-valid-unattested-single",
+  "format": "lokahi",
+  "description": "Single FORBIDDEN lokahi entry (forbidden_target:protest_history) lowers to one unattested rule (kind null) and one evidence row.",
+  "input": {
+    "action_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+    "approvals": [],
+    "chain": {
+      "algorithm": "sha256(canonical-version(entry without hash))",
+      "prev_entry": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 0
+    },
+    "claims": {
+      "does_not_prove": [
+        "software correctness (see the test suite and conformance suite)",
+        "that signing keys belong to distinct people (R3 attestation)",
+        "that a tool server described its schema truthfully at call time"
+      ],
+      "proves": [
+        "decision record integrity",
+        "decision links to the previous record",
+        "manifest signature",
+        "approval signatures bind to the action digest"
+      ]
+    },
+    "created_at": 1800000000,
+    "decision": {
+      "action_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+      "declared_by": null,
+      "hash": "9860ca74f792d5afa730d41193a85902945a1a510b643d4a1c471a27493b23d3",
+      "node": "hetu-ingest-node",
+      "on_fail": "filter",
+      "outcome": "FORBIDDEN",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "quorum_met": 0,
+      "quorum_required": 0,
+      "reasons": [
+        "forbidden_target:protest_history"
+      ],
+      "requester": "agent:mcp-client",
+      "seq": 0,
+      "tool": "read_meter",
+      "ts": 1800000000,
+      "verdict": "forbidden"
+    },
+    "format": "lokahi-evidence/1",
+    "manifest": {
+      "exceptions": {
+        "safety_critical": 2,
+        "window_hours": 24
+      },
+      "expires": "2030-01-01T00:00:00Z",
+      "forbidden_targets": [
+        "protest_history"
+      ],
+      "informational": [
+        "meter_id"
+      ],
+      "jurisdiction": "IN-DL",
+      "node": "hetu-ingest-node",
+      "residency": [
+        "IN"
+      ],
+      "signature": "218547a42b864ee190534f65097d8a575fdaab4560beebca30d9d9b768da901a",
+      "steward": "did:web:hetu-ingest.example/steward",
+      "tools": {
+        "read_meter": {
+          "args": {
+            "meter_id": "meter_id"
+          },
+          "class": "read"
+        }
+      }
+    },
+    "node": "hetu-ingest-node"
+  },
+  "expected": {
+    "status": "accept",
+    "digest": "86db70696117200045e680b7ab8a47da131e15b4d1e446bf54e9341ed1a9b4ca"
+  }
+}

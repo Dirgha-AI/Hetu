@@ -7,6 +7,6 @@ standard library and :mod:`ir.model`; they never verify, decrypt or replay.
 
 from __future__ import annotations
 
-from . import hetu, tracekit, vaara
+from . import hetu, lokahi, tracekit, vaara
 
-__all__ = ["hetu", "tracekit", "vaara"]
+__all__ = ["hetu", "lokahi", "tracekit", "vaara"]

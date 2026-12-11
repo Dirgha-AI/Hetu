@@ -24,7 +24,7 @@ from typing import Any, Callable
 
 from verifier.verify_witness import CanonicalisationError, blake3_hex, canonicalise
 
-from .adapters import hetu, tracekit, vaara
+from .adapters import hetu, lokahi, tracekit, vaara
 from .model import Document, IngestError, IRModelError
 
 __all__ = ["Adapter", "IngestError", "parse", "register", "registered"]
@@ -129,5 +129,6 @@ def _sniff(raw: Mapping[str, Any]) -> str:
 
 
 register(hetu.FORMAT, hetu.detect, hetu.parse)
+register(lokahi.FORMAT, lokahi.detect, lokahi.parse)
 register(tracekit.FORMAT, tracekit.detect, tracekit.parse)
 register(vaara.FORMAT, vaara.detect, vaara.parse)
