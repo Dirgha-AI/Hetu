@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -121,6 +122,124 @@ class TestHostFallback(WitnessTest := T.WitnessTest, unittest.TestCase):
         )
 
 
+class TestContainerPinEnforcement(unittest.TestCase):
+    """Resolved digest must equal the parsed --image digest (and --pin, if given).
+
+    The daemon is mocked: these tests pin the fail-closed logic and the exact
+    argv handed to ``docker run``, not a real container. The real-docker path
+    is tests/test_container_exec.py, run only in hetu-container.yml.
+    """
+
+    DIGEST = "sha256:" + "cd" * 32
+    OTHER = "sha256:" + "ef" * 32
+    WRONG_PIN = "sha256:" + "00" * 32
+    REPORT = {"violations": {}, "coverage": [], "gaps": []}
+
+    def _fake_run(self, resolved):
+        completed = mock.Mock(
+            returncode=0, stdout=json.dumps(self.REPORT), stderr=""
+        )
+        return completed
+
+    def _call(self, image, pin, resolved):
+        with mock.patch.object(
+            rr, "_resolve_container_digest", return_value=resolved
+        ), mock.patch.object(
+            rr.subprocess, "run", return_value=self._fake_run(resolved)
+        ) as run:
+            try:
+                result = rr.run_container_replay(Path("/tmp/scenario.json"), image, pin)
+            except RuntimeError as exc:
+                return None, run, str(exc)
+            return result, run, None
+
+    def test_bare_repo_with_digest_runs_by_digest_not_latest(self):
+        # --image hetu-replay@sha256:<d> (no tag): docker run must receive the
+        # digest-qualified ref, never bare "hetu-replay" (-> :latest). This is
+        # the Phase-1 bare-repo bug (docs/container-verify-results.md SS4).
+        result, run, error = self._call("hetu-replay@" + self.DIGEST, None, self.DIGEST)
+        self.assertIsNone(error)
+        argv = run.call_args[0][0]
+        self.assertIn("hetu-replay@" + self.DIGEST, argv)
+        self.assertNotIn("hetu-replay", argv)
+        self.assertNotIn("hetu-replay:latest", argv)
+        self.assertEqual(result["image"], "hetu-replay")
+        self.assertEqual(result["image_digest"], self.DIGEST)
+
+    def test_resolved_must_equal_parsed_digest_without_pin(self):
+        _, run, error = self._call("hetu-replay@" + self.DIGEST, None, self.OTHER)
+        self.assertEqual(
+            error,
+            "pinned digest mismatch: requested %s, daemon holds %s"
+            % (self.DIGEST, self.OTHER),
+        )
+        run.assert_not_called()
+
+    def test_pin_mismatch_refuses_before_any_run(self):
+        _, run, error = self._call(
+            "hetu-replay@" + self.DIGEST, self.WRONG_PIN, self.DIGEST
+        )
+        self.assertEqual(
+            error,
+            "pinned digest mismatch: requested %s, daemon holds %s"
+            % (self.WRONG_PIN, self.DIGEST),
+        )
+        run.assert_not_called()
+
+    def test_matching_pin_and_parsed_digest_runs(self):
+        result, run, error = self._call(
+            "hetu-replay@" + self.DIGEST, self.DIGEST, self.DIGEST
+        )
+        self.assertIsNone(error)
+        self.assertEqual(result["image_digest"], self.DIGEST)
+        self.assertIn("hetu-replay@" + self.DIGEST, run.call_args[0][0])
+
+    def test_main_exits_environment_on_pin_mismatch_and_signs_nothing(self):
+        T.WitnessTest.setUpClass()
+        tmp = Path(tempfile.mkdtemp(prefix="hetu-runner-pin-"))
+        scenario = {
+            "manifest": dict(
+                T.WitnessTest.signed_manifest,
+                policy_digest=T.vw.witness_digest(T.WitnessTest.manifest).hex(),
+            ),
+            "reproduction": {
+                "seed": T.SEED[:16],
+                "container_digest": "sha256:" + "ab" * 32,
+                "model_id": "test/local-deterministic",
+                "action_budget": 8,
+                "wall_clock_budget_ms": 5_000,
+            },
+            "trace": list(T.WitnessTest.witness["trace"]),
+            "boundary": dict(T.WitnessTest.witness["boundary"]),
+            "claim": {"reproduced_actions": 2, "cpu_ms": 120},
+        }
+        scenario_path = tmp / "scenario.json"
+        scenario_path.write_text(json.dumps(scenario, sort_keys=True))
+        key_path = tmp / "miner.key"
+        key_path.write_text(T.KEYS.private_hex)
+        out_path = tmp / "witness.json"
+        with mock.patch.object(
+            rr, "_resolve_container_digest", return_value=self.DIGEST
+        ), mock.patch.object(
+            rr.shutil, "which", return_value="/usr/bin/docker"
+        ), mock.patch.object(rr.subprocess, "run") as run:
+            code = rr.main(
+                [
+                    "--scenario", str(scenario_path),
+                    "--key", str(key_path),
+                    "--out", str(out_path),
+                    "--epoch", "0",
+                    "--hotkey", T.WitnessTest.witness["miner"]["hotkey"],
+                    "--mode", "container",
+                    "--image", "hetu-replay@" + self.DIGEST,
+                    "--pin", self.WRONG_PIN,
+                ]
+            )
+        self.assertEqual(code, rr.EXIT_ENVIRONMENT)
+        self.assertFalse(out_path.exists())
+        run.assert_not_called()
+
+
 class TestContainerHardening(unittest.TestCase):
     """Docker has no daemon in this sandbox, so only argv is asserted here.
 
@@ -128,6 +247,8 @@ class TestContainerHardening(unittest.TestCase):
     read-only root filesystem and the absence of capabilities below; that is
     exercised on a Docker host, not in this offline suite.
     """
+
+    DIGEST = "sha256:" + "ab" * 32
 
     EXPECTED = [
         "docker", "run",
@@ -143,21 +264,43 @@ class TestContainerHardening(unittest.TestCase):
         "--cpus", "1",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
         "-v", "/tmp/scenario.json:/scenario.json:ro",
-        "ghcr.io/dirgha-ai/hetu-replay",
+        "ghcr.io/dirgha-ai/hetu-replay@" + DIGEST,
         "python3", "/hetu/runner/replay_entrypoint.py", "/scenario.json",
     ]
 
     def test_exact_hardening_argv(self):
         self.assertEqual(
-            rr.container_argv(Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/hetu-replay"),
+            rr.container_argv(
+                Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/hetu-replay", self.DIGEST
+            ),
             self.EXPECTED,
         )
+
+    def test_argv_accepts_an_already_digest_qualified_ref(self):
+        argv = rr.container_argv(
+            Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/hetu-replay@" + self.DIGEST
+        )
+        self.assertIn("ghcr.io/dirgha-ai/hetu-replay@" + self.DIGEST, argv)
+        self.assertNotIn("ghcr.io/dirgha-ai/hetu-replay", argv)
+
+    def test_argv_digest_qualifies_a_tagged_repo(self):
+        # repo:tag + resolved digest -> repo:tag@sha256:...; never the bare tag
+        # or bare repo alone, which docker would resolve as :latest.
+        argv = rr.container_argv(Path("/tmp/scenario.json"), "hetu-replay:verify", self.DIGEST)
+        self.assertIn("hetu-replay:verify@" + self.DIGEST, argv)
+        self.assertNotIn("hetu-replay:verify", argv)
+        self.assertNotIn("hetu-replay", argv)
+
+    def test_argv_refuses_a_malformed_digest(self):
+        for digest in ("sha256:abc", "ab" * 32, "sha256:" + "AB" * 32):
+            with self.assertRaises(ValueError):
+                rr.container_argv(Path("/tmp/scenario.json"), "repo", digest)
 
     def test_scenario_write_outside_the_mount_is_denied(self):
         # There is no Docker daemon here, so this asserts the argv that makes the
         # kernel deny such a write: read-only root, exactly one read-only mount,
         # and the only writable path a capped noexec/nosuid /tmp.
-        argv = rr.container_argv(Path("/tmp/scenario.json"), "repo")
+        argv = rr.container_argv(Path("/tmp/scenario.json"), "repo", self.DIGEST)
         self.assertIn("--read-only", argv)
         mounts = [argv[index + 1] for index, arg in enumerate(argv) if arg == "-v"]
         self.assertEqual(mounts, ["/tmp/scenario.json:/scenario.json:ro"])
@@ -171,13 +314,17 @@ class TestContainerHardening(unittest.TestCase):
         # attacker-chosen mount, possibly writable and outside the scenario.
         for path in ("/tmp/evil:rw/scenario.json", "/tmp/a,b/scenario.json"):
             with self.assertRaises(ValueError):
-                rr.container_argv(Path(path), "repo")
+                rr.container_argv(Path(path), "repo", self.DIGEST)
 
     def test_dockerfile_documents_digest_pin_and_drops_privileges(self):
         text = (ROOT / "runner" / "Dockerfile").read_text()
         self.assertIn("FROM <base>@sha256:<digest>", text)
-        self.assertIn("TODO(digest)", text)
+        self.assertNotIn("TODO(digest)", text)
+        self.assertRegex(
+            text, r"(?m)^FROM python:3\.11-slim@sha256:[0-9a-f]{64}$"
+        )
         self.assertIn("USER 65534:65534", text)
+        self.assertIn("COPY policy/ policy/", text)
         self.assertIn("--no-cache-dir", text)
         self.assertIn("HEALTHCHECK is omitted deliberately", text)
         self.assertFalse(
