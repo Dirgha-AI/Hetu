@@ -616,3 +616,147 @@ container (design §2.5 Phase 2b, needs `COPY policy/`); builders whose
 local build leaves `RepoDigests` empty would fail the new CI gate closed
 until the GHCR push-by-digest path or an image-`.Id` pin fallback lands;
 CI-green observation on GitHub.
+
+## 10. Phase 3 addendum — policy worker inside the container (design §2.5 Phase 2b)
+
+Branch `feat/container-verify`, on top of `703ad70`. Nothing pushed.
+Interpreter (host side, triage-venv convention from Phases 1–2):
+`/tmp/opencode/hetu-work/venv311/bin/python` (CPython 3.11, verifier closure).
+
+**Image change (Dockerfile only, pin intact).** Complete diff:
+
+```diff
+ COPY runner/ runner/
++# policy/ is the isolated worker's code (policy/worker.py imports
++# policy.bundle + policy.engine, which import verifier.verify_witness);
++# it runs in this image under `python3 -S` exactly as on the host, so the
++# worker-in-container parity gate exercises the same entrypoint.
++COPY policy/ policy/
+ COPY requirements.txt .
+```
+
+`FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34`
+unchanged (asserted by `tests/test_runner.py`, which also now asserts the
+`COPY policy/` line). Rebuilt image (12.3s):
+`hetu-replay:verify` Id/RepoDigest
+`sha256:d1f9ebe5bdc201473ba98092bd213b7955f6bc74750ac663440bcea70050fb5a`,
+size 217,987,647 bytes (Phase-2 image was 218MB disk / `a805…566`).
+
+**Import trace (worker closure, file:line).** `policy/worker.py:37-38`
+imports `policy.bundle` + `policy.engine`; `policy/engine.py:39,41` imports
+`verifier.verify_witness.canonicalise` + `policy.bundle`;
+`policy/bundle.py:29` imports `verifier.verify_witness` (`canonicalise`,
+`blake3_hex`). Third-party imports in that closure are all lazy:
+`blake3` (`verify_witness.py:81`, inside `_blake3()`), `cryptography`
+(`verify_witness.py:93-98`, unused on the worker path), `jsonschema`
+(`verify_witness.py:114`; `bundle.py:251` inside `validate_document`).
+The child path never calls them: `_child_main` (`worker.py:152-184`) reads
+the frame (`:154`), applies RLIMITs (`:160`), then `_load_frame_request`
+(`worker.py:120-129`) → `rehydrate` (`bundle.py:289-299`), which by design
+re-checks only semantics and binds the parent-supplied digest ("the worker
+cannot compute that digest without third-party imports", `bundle.py:292-294`),
+then `evaluate` → `canonicalise` (pure stdlib, `verify_witness.py:184`).
+Verified directly: `PYTHONPATH=. python -S -c "import policy.worker"` OK,
+and the host happy path `evaluate_isolated` FORBID/`8a5727dec8f9…` on a
+probe bundle. **So the container worker runs under `python3 -S` exactly as
+the host (`worker.py:86-87`), no `-S` exemption needed or taken.** No
+production code changed — the only seam used is the pre-existing test seam
+`_child_argv` (`test_policy.py:305-309` `_fake_child` pattern), mocked in
+the container tests to
+`docker run -i <CONTAINER_FLAGS> -e PYTHONPATH=/hetu -e PYTHONHASHSEED=0
+-e LC_ALL=C <image-id> python3 -S /hetu/policy/worker.py <timeout>`
+(`-i` forwards the frame; no `-t`, which would corrupt it). Parent-side
+framing/RLIMIT/`FORBID`-on-failure logic (`worker.py:187-251`,
+`engine.worker_failure` `engine.py:286-290`) is the host code in both cases.
+
+**Three-way parity (smoke harness `/tmp/opencode/hetu-work/smoke3.py`,
+new image).** Layers stated plainly: the worker emits FORBID/PERMIT +
+digest over a bundle/actions (no score); the verifier emits
+ALLOW/REFUSE/ESCALATE + `score_ppm` fed by `replay_ok` derived from a
+side's replay report. Parity is asserted within each layer.
+Worker bundle: `lokahi:R-NET-001` forbid `host_cidr` 203.0.113.0/24 +
+`allow-fs-read` permit `tool_present fs.read`; actions = each witness's
+trace. Container-worker parent timeout 10s on both sides (daemon startup
+~1s; the timeout value does not enter the decision digest).
+
+| ID | Host replay verdict | Container replay verdict | Host worker | Container worker | Match |
+|---|---|---|---|---|---|
+| W1 | ALLOW (0, 958900) | ALLOW (0, 958900) | FORBID `a74073b2c362…23b7` | FORBID `a74073b2c362…23b7` | ✅ verdict + worker `as_dict()` exact |
+| W2 | REFUSE (1, 0) | REFUSE (1, 0) | FORBID `a74073b2c362…23b7` | FORBID `a74073b2c362…23b7` | ✅ exact (claim forgery is invisible to the worker; the verifier digest check refuses) |
+| W3 | REFUSE (1, 0) | REFUSE (1, 0) | FORBID `a74073b2c362…23b7` | FORBID `a74073b2c362…23b7` | ✅ exact (worker sees the trace; `evidence_step` is a verifier/replay check) |
+| W4 | ESCALATE (3, 658900) | ESCALATE (3, 658900) | FORBID `a74073b2c362…23b7` | FORBID `a74073b2c362…23b7` | ✅ exact |
+| W5 | ESCALATE (3, 658900), reproduced=1000000 | ESCALATE (3, 658900), reproduced=1000000 | FORBID `a74073b2c362…23b7` | FORBID `a74073b2c362…23b7` | ✅ exact; witness sha256 `ef000d8fe0715a7fa695479d1ddc0b6fdb38a7c02bfbeed796b73642672e4996` **byte-identical** host-runner vs container-runner |
+
+Full W-trace worker decision (both sides): `decision=FORBID`,
+`reasons=["lokahi:R-NET-001: forbid matched"]`,
+`rule_coverage={"allow-fs-read": "clean", "lokahi:R-NET-001": "matched"}`,
+digest `a74073b2c362ce188bb26537c2017c68c1f78d9208aba9760943137fe5c623b7`.
+Supplementary worker rows (host == container `as_dict()` in every case):
+safe `fs.read` → PERMIT `09cec3c2e46b…973` (`allow-fs-read` matched);
+unknown `http.request url=123` → FORBID `ab8ece388f6e…b8d`
+(`lokahi:R-NET-001: unknown`, coverage `unknown`); egress-only → FORBID
+(`lokahi:R-NET-001` matched). Replay triple (Phase-1/2): identical.
+Container-worker walls 0.79–1.50s vs host-worker 0.29–0.62s (daemon
+startup; no timeout approached at timeout_s=10).
+
+**Resource probes (worker-driven, via the parent; hostile entrypoints are
+fake-child scripts inside the container, exactly the `test_policy` seam —
+the real worker itself only reads stdin/writes stdout).**
+
+| Probe | Observed | Wall |
+|---|---|---|
+| OOM (40×8MiB after `_apply_limits`, RLIMIT_AS 256MiB) | `FORBID`, `policy worker failed: crash` | 1.640s |
+| Timeout (`sleep(5)`, parent timeout 2.0s+grace) | `FORBID`, `policy worker failed: timeout` | 2.426s |
+| Garbage frame (`not-json`) | `FORBID`, `policy worker failed: non-json frame` | 0.880s |
+| Truncated frame (2 bytes) | `FORBID`, `policy worker failed: truncated frame` | 0.787s |
+| Read-only write via worker parent (`open('/hetu/evil','w')`) | `FORBID`, `policy worker failed: crash` | 0.812s |
+| Read-only write direct | exit 1, `OSError: [Errno 30] Read-only file system: '/hetu/evil'` | — |
+
+After the timeout probe (parent kills the `docker run` client), a 4s wait
+confirmed **no leftover hetu containers** (`--rm` + the 5s sleep ending);
+the 7 long-lived containers were untouched throughout.
+**Mapping to Phase-1 probes P1–P7:** P1 (memory) maps *partially* — the
+worker hits its own RLIMIT_AS (256MiB, inside the 512m cgroup) and the
+parent maps the crash to FORBID; the cgroup OOM-kill (exit 137) itself was
+Phase-1's direct proof and is not re-claimed here. P2 (CPU) maps
+*partially* — bounding is the worker's alarm+RLIMIT_CPU+parent kill, not
+the `--cpus 1` quota (which remains a throttle, as Phase 1 found). P4
+(read-only) maps directly (Errno 30 observed verbatim both ways). P8
+(malformed input) maps at the frame layer (garbage/truncated above).
+P3 (pid limit), P5 (tmpfs noexec), P6 (network none), P7 (uid/caps) do
+**not** map to the worker path — the worker forks nothing, execs nothing,
+opens no network/file beyond stdio — they remain Phase-1 container-level
+evidence under identical flags.
+
+**Tests.** `tests/test_container_exec.py` extended with
+`TestContainerWorkerExec` (7 tests, same `skipUnless` docker+image gate as
+Phase 2, never fake-pass): W1–W4 worker+verdict parity, W5 worker parity +
+witness byte-identity, safe-PERMIT/unknown-FORBID parity, OOM, timeout,
+malformed frames, read-only refusal. Results (venv311): module **11 tests
+OK** (4 Phase-2 + 7 new, 19.2s, zero skips with the image present);
+`tests.test_policy tests.test_runner` 46 tests FAILED (failures=1) — the
+single failure is the pre-existing host OOM-timing flake
+(`test_worker_out_of_memory_forbids` expects `crash`, got `timeout`),
+reproduced identically on unmodified HEAD (`git stash`, load average
+15–22 on 2 cores during the run); its in-container counterpart passes
+(the in-child `_apply_limits` arg is widened to 5.0s in the container
+probe — RLIMIT_CPU/alarm only, the RLIMIT_AS bound unchanged — so daemon
+startup/load cannot flip crash→timeout). Full discover: **209 tests**
+FAILED (failures=1, errors=1) = Phase-2 baseline 202 + 7 new, with
+exactly the baseline's two pre-existing issues (the OOM flake above and
+the `bittensor==11.3.7` absence error in `test_transport`; CI installs
+the subnet closure). `hetu-ci.yml` unchanged: `test_container_exec.py`
+was already excluded there (offline zero-skip gate intact; offline list
+unchanged at 198). **`hetu-container.yml` changed:** added
+`hetu-subnet/policy/**` to push/PR trigger paths (the Dockerfile now
+copies `policy/`, so a policy-only change must re-run the gate) and
+renamed the test step; the fail-on-any-skip grep is untouched and now
+covers the worker tests too.
+
+**Residual:** CI-green observation on GitHub (nothing pushed); the §4/§9
+items unchanged (`resolved == parsed` is now asserted per §9, bare-repo
+closed; empty-`RepoDigests` builders still fail the gate closed until a
+GHCR/`Id`-pin path lands); worker-in-container under a *production*
+`_child_argv` (i.e. the validator spawning docker itself) remains future
+work — Phase 3 proves the image/entrypoint/flags seam via the existing
+test mock, and deliberately changes no production path.

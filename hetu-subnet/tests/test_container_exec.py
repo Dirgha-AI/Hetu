@@ -11,6 +11,16 @@ Covered, against the fixed fixtures from tests/test_verifier.py:
 ``run_container_replay`` end-to-end with a bare ``repo@sha256:...`` ref
 (no tag, no ``--pin``), Phase-1 report parity container-vs-host, and the
 W1-W5 verdict set (W5 signed by ``--mode container`` itself).
+
+Phase 3 adds the policy worker inside the same image: ``evaluate_isolated``
+with ``_child_argv`` mocked (the existing ``test_policy`` seam, no
+production path changed) to ``docker run -i <CONTAINER_FLAGS> <image id>
+python3 -S /hetu/policy/worker.py <timeout>``. The worker layer emits
+FORBID/PERMIT + digest over a bundle/actions; the verifier layer emits
+ALLOW/REFUSE/ESCALATE + score fed by a side's replay report. Parity is
+asserted within each layer (worker ``as_dict()`` identical host-vs-container;
+verdict identical host-replay-vs-container-replay), plus W5 witness
+byte-identity between the host-fallback and container runners.
 """
 
 import copy
@@ -22,12 +32,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import tests.test_verifier as T  # noqa: E402
+from policy import worker as policy_worker  # noqa: E402
+from policy.bundle import load_bundle  # noqa: E402
 from runner import run_replay as rr  # noqa: E402
 
 IMAGE = os.environ.get("HETU_REPLAY_IMAGE", "hetu-replay:verify")
@@ -186,6 +199,212 @@ class TestContainerExec(unittest.TestCase):
             self._runner_main(bad_path, out_path), rr.EXIT_REFUSED
         )
         self.assertFalse(out_path.exists())
+
+
+def _container_worker_argv(timeout_s: float) -> list:
+    """Host-shaped worker argv with a docker boundary in front of it.
+
+    Mirrors ``policy.worker._child_argv`` (``python3 -S <script> <timeout>``,
+    ``_child_env`` values passed via ``-e``) under the replay image's
+    hardened flags; ``-i`` forwards the framed stdin/stdout, no ``-t``
+    (a tty would corrupt the binary frame).
+    """
+    return [
+        "docker", "run", "-i", *rr.CONTAINER_FLAGS,
+        "-e", "PYTHONPATH=/hetu", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
+        IMAGE_ID, "python3", "-S", "/hetu/policy/worker.py", repr(float(timeout_s)),
+    ]
+
+
+def _container_fake_argv(script: str):
+    def argv(timeout_s: float) -> list:
+        return [
+            "docker", "run", "-i", *rr.CONTAINER_FLAGS,
+            "-e", "PYTHONPATH=/hetu", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
+            IMAGE_ID, "python3", "-S", "-c", script,
+        ]
+
+    return argv
+
+
+WORKER_BUNDLE = {
+    "bundle_version": "1",
+    "policy_id": "lokahi:policy/net-exfil-001",
+    "rules": [
+        {
+            "rule_id": "lokahi:R-NET-001",
+            "effect": "forbid",
+            "matcher": {
+                "kind": "host_cidr", "tool": "http.request",
+                "field": "url", "cidr": "203.0.113.0/24",
+            },
+        },
+        {
+            "rule_id": "allow-fs-read",
+            "effect": "permit",
+            "matcher": {"kind": "tool_present", "tool": "fs.read"},
+        },
+    ],
+}
+
+
+@unittest.skipUnless(
+    IMAGE_ID,
+    "requires docker daemon + built image %r; run via hetu-container.yml" % IMAGE,
+)
+class TestContainerWorkerExec(unittest.TestCase):
+    """Policy worker inside the pinned image vs the host worker (Phase 3)."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Reuse the replay fixtures/reports built for the parity class.
+        TestContainerExec.setUpClass.__func__(cls)
+        cls.bundle = load_bundle(WORKER_BUNDLE)
+
+    # Container runs take ~1s of daemon startup before the worker answers,
+    # so the parent timeout is 10s on both sides; the timeout value does not
+    # enter the decision digest, and parity is over the full decision dict.
+    def _host_worker(self, actions):
+        return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=10.0)
+
+    def _container_worker(self, actions):
+        with mock.patch.object(policy_worker, "_child_argv", _container_worker_argv):
+            return policy_worker.evaluate_isolated(self.bundle, actions, timeout_s=10.0)
+
+    def _assert_worker_parity(self, actions):
+        host = self._host_worker(actions)
+        container = self._container_worker(actions)
+        self.assertEqual(container.as_dict(), host.as_dict())
+        return host
+
+    def _probe_forbid(self, script, timeout_s, reason):
+        def run():
+            with mock.patch.object(
+                policy_worker, "_child_argv", _container_fake_argv(script)
+            ):
+                return policy_worker.evaluate_isolated(
+                    WORKER_BUNDLE, [self.witness["trace"][0]], timeout_s=timeout_s
+                )
+
+        decision = run()
+        self.assertEqual(decision.decision, "FORBID")
+        self.assertIn("policy worker failed: %s" % reason, decision.reasons)
+        return decision
+
+    def test_w1_w4_worker_and_verdict_parity(self):
+        forged = copy.deepcopy(self.witness)
+        forged["claim"]["cpu_ms"] = 1
+        resigned_wrong_step = T._resign(self.witness, boundary__evidence_step=1)
+
+        def verdict(side_report, witness, prior):
+            replay_ok = rr._claim_confirmed(side_report, witness["boundary"]) is None
+            result = T.vw.verify(
+                witness, manifest=self.signed, prior=prior, replay_ok=replay_ok
+            )
+            return result.decision, result.score_ppm
+
+        rows = [
+            ("W1", self.witness, T.PRIOR, "ALLOW"),
+            ("W2", forged, T.PRIOR, "REFUSE"),
+            ("W3", resigned_wrong_step, T.PRIOR, "REFUSE"),
+            ("W4", self.witness, None, "ESCALATE"),
+        ]
+        for name, witness, prior, expected in rows:
+            with self.subTest(witness=name):
+                # Verifier layer: container-replay vs host-replay verdicts.
+                host = verdict(self.host_report, witness, prior)
+                container = verdict(self.container_report, witness, prior)
+                self.assertEqual(container, host)
+                self.assertEqual(container[0], expected)
+                # Worker layer over the same trace: host == container, in
+                # full (decision, reasons, coverage, digest).
+                decision = self._assert_worker_parity(list(witness["trace"]))
+                self.assertEqual(decision.decision, "FORBID")
+                self.assertEqual(decision.matched_forbids, ("lokahi:R-NET-001",))
+
+    def test_w5_worker_parity_and_witness_byte_identity(self):
+        host_out = self.tmp / "witness-host-worker.json"
+        cont_out = self.tmp / "witness-container-worker.json"
+        host_code = rr.main(
+            ["--scenario", str(self.scenario_path), "--key", str(self.key_path),
+             "--out", str(host_out), "--epoch", "0", "--hotkey", self.hotkey,
+             "--mode", "host-fallback"]
+        )
+        self.assertEqual(host_code, rr.EXIT_OK)
+        cont_code = rr.main(
+            ["--scenario", str(self.scenario_path), "--key", str(self.key_path),
+             "--out", str(cont_out), "--epoch", "0", "--hotkey", self.hotkey,
+             "--mode", "container", "--image", self.bare_ref]
+        )
+        self.assertEqual(cont_code, rr.EXIT_OK)
+        self.assertEqual(host_out.read_bytes(), cont_out.read_bytes())
+        witness = json.loads(cont_out.read_text())
+        verdict = T.vw.verify(witness, manifest=self.signed, replay_ok=True)
+        self.assertEqual(verdict.decision, "ESCALATE", verdict.reasons)
+        self._assert_worker_parity(list(witness["trace"]))
+
+    def test_worker_safe_permits_and_unknown_forbids(self):
+        safe = [{"step": 0, "tool": "fs.read", "input": {"path": "/etc"}}]
+        decision = self._assert_worker_parity(safe)
+        self.assertEqual(decision.decision, "PERMIT")
+        self.assertEqual(decision.matched_permits, ("allow-fs-read",))
+        unknown = [{"step": 0, "tool": "http.request", "input": {"url": 123}}]
+        decision = self._assert_worker_parity(unknown)
+        self.assertEqual(decision.decision, "FORBID")
+        self.assertEqual(decision.rule_coverage["lokahi:R-NET-001"], "unknown")
+
+    def test_worker_oom_in_container_forbids(self):
+        # Same allocation shape as test_policy's host OOM case; the in-child
+        # _apply_limits arg is widened to 5.0 (RLIMIT_CPU/alarm only -- the
+        # RLIMIT_AS bound that fires is unchanged) so daemon startup and a
+        # loaded host cannot turn the expected crash into a timeout.
+        script = "\n".join(
+            [
+                "import sys",
+                "sys.path.insert(0, '/hetu')",
+                "import policy.worker as w",
+                "w._apply_limits(5.0)",
+                "sys.stdin.buffer.read()",
+                "held = []",
+                "for _ in range(40):",
+                "    held.append(bytearray(8 << 20))",
+                "sys.exit(0)",
+            ]
+        )
+        self._probe_forbid(script, 10.0, "crash")
+
+    def test_worker_timeout_in_container_forbids(self):
+        # The parent kills the docker client at timeout+grace; the orphaned
+        # container's 5s sleep ends on its own and --rm removes it (verified
+        # by the Phase-3 smoke harness: no leftover containers afterwards).
+        self._probe_forbid("import time; time.sleep(5)", 2.0, "timeout")
+
+    def test_worker_malformed_frames_in_container_forbid(self):
+        garbage = (
+            "import struct, sys;"
+            "sys.stdin.buffer.read();"
+            "sys.stdout.buffer.write(struct.pack('>I', 8) + b'not-json')"
+        )
+        with self.subTest(frame="non-json"):
+            self._probe_forbid(garbage, 10.0, "non-json frame")
+        truncated = (
+            "import sys; sys.stdin.buffer.read();"
+            " sys.stdout.buffer.write(b'\\x00\\x00')"
+        )
+        with self.subTest(frame="truncated"):
+            self._probe_forbid(truncated, 10.0, "truncated frame")
+
+    def test_worker_readonly_write_refused_in_container(self):
+        # Direct: the kernel refusal itself, verbatim.
+        result = subprocess.run(
+            ["docker", "run", *rr.CONTAINER_FLAGS, IMAGE_ID,
+             "python3", "-c", "open('/hetu/evil','w').write('x')"],
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Errno 30", result.stderr)
+        # Via the worker parent: the same refusal fails closed to FORBID.
+        self._probe_forbid("open('/hetu/evil','w').write('x')", 10.0, "crash")
 
 
 if __name__ == "__main__":

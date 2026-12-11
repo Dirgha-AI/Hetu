@@ -324,6 +324,7 @@ class TestContainerHardening(unittest.TestCase):
             text, r"(?m)^FROM python:3\.11-slim@sha256:[0-9a-f]{64}$"
         )
         self.assertIn("USER 65534:65534", text)
+        self.assertIn("COPY policy/ policy/", text)
         self.assertIn("--no-cache-dir", text)
         self.assertIn("HEALTHCHECK is omitted deliberately", text)
         self.assertFalse(

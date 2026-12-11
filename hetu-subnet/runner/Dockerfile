@@ -20,6 +20,11 @@ WORKDIR /hetu
 COPY verifier/ verifier/
 COPY schemas/ schemas/
 COPY runner/ runner/
+# policy/ is the isolated worker's code (policy/worker.py imports
+# policy.bundle + policy.engine, which import verifier.verify_witness);
+# it runs in this image under `python3 -S` exactly as on the host, so the
+# worker-in-container parity gate exercises the same entrypoint.
+COPY policy/ policy/
 COPY requirements.txt .
 
 # --no-cache-dir keeps no wheel cache in the image; the import check fails the

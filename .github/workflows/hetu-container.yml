@@ -2,9 +2,9 @@ name: hetu-container
 
 on:
   push:
-    paths: ["hetu-subnet/runner/**", "hetu-subnet/verifier/**", "hetu-subnet/schemas/**", "hetu-subnet/requirements.txt", "hetu-subnet/tests/test_container_exec.py", "hetu-subnet/tests/test_runner.py", ".github/workflows/hetu-container.yml"]
+    paths: ["hetu-subnet/runner/**", "hetu-subnet/policy/**", "hetu-subnet/verifier/**", "hetu-subnet/schemas/**", "hetu-subnet/requirements.txt", "hetu-subnet/tests/test_container_exec.py", "hetu-subnet/tests/test_runner.py", ".github/workflows/hetu-container.yml"]
   pull_request:
-    paths: ["hetu-subnet/runner/**", "hetu-subnet/verifier/**", "hetu-subnet/schemas/**", "hetu-subnet/requirements.txt", "hetu-subnet/tests/test_container_exec.py", "hetu-subnet/tests/test_runner.py", ".github/workflows/hetu-container.yml"]
+    paths: ["hetu-subnet/runner/**", "hetu-subnet/policy/**", "hetu-subnet/verifier/**", "hetu-subnet/schemas/**", "hetu-subnet/requirements.txt", "hetu-subnet/tests/test_container_exec.py", "hetu-subnet/tests/test_runner.py", ".github/workflows/hetu-container.yml"]
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
             echo "::error::built image has no RepoDigests; run_replay.py refuses it (pull/build by digest)"
             exit 1
           fi
-      - name: Container-exec tests, W1-W5 container-vs-host parity
+      - name: Container-exec tests, W1-W5 + worker-in-container parity
         working-directory: hetu-subnet
         shell: bash
         env:
