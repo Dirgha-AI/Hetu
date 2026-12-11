@@ -76,7 +76,12 @@ as code — only as data, or as a pinned, isolated process.**
 
 - No chain was contacted: the anchor is built, parsed and verified offline; nothing is
   broadcast.
-- No Docker daemon exists in this environment: the container-hardening flags and the
-  digest-pin refusal are asserted at the argv level; a container has not executed.
+- Container replay has executed on a Docker host (2026-12-11, Docker 29.10.1;
+  `docs/container-verify-results.md`): hardening denied writes, network, excess
+  pids/memory in-kernel, and the container report matched host-fallback exactly.
+  The digest pin is enforced end-to-end (`resolved == parsed`, and `docker run`
+  receives the digest-qualified ref). The authoritative parity gate is
+  `.github/workflows/hetu-container.yml`; it has not yet been observed green on
+  GitHub from this branch.
 - The serve path is tested against a stub SDK mirroring the captured `bittensor` 11 API
   surface, and against the real SDK only when importable.

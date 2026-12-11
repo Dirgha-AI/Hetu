@@ -125,8 +125,12 @@ class TestCiGate(unittest.TestCase):
         return steps[0]
 
     def test_unit_test_step_fails_when_the_suite_fails(self):
-        step = self._step("python -m unittest discover tests")
+        step = self._step("python -m unittest $modules")
         self.assertIn("set -o pipefail", step)
+        # $modules is every tests/test_*.py except the docker-gated module,
+        # which runs (fail-on-skip) in hetu-container.yml. The exclusion must
+        # stay explicit here, never a silent filename trick.
+        self.assertIn("tests/test_container_exec.py", step)
 
     def test_no_step_pipes_on_a_single_line_run(self):
         block_markers = {"|", ">", "|-", ">-", "|+", ">+"}

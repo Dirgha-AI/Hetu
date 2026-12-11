@@ -540,3 +540,79 @@ out["post_probe_good_run_stdout_match"] = (json.loads(r2.stdout) == host_report)
 print(json.dumps(out, indent=2, sort_keys=True))
 (WORK / "smoke-summary.json").write_text(json.dumps(out, indent=2, sort_keys=True))
 ```
+
+## 9. Phase 2 addendum — bare-repo + pin enforcement + CI gate (2026-12-11)
+
+Branch `feat/container-verify`, on top of `1f11ce5`. Nothing pushed.
+
+**Code fixes (`hetu-subnet/runner/run_replay.py`):**
+
+1. Bare-repo bug closed. `container_argv(path, repo, digest=None)` now
+   builds the `docker run` image ref digest-qualified whenever a digest is
+   known (explicit `digest` arg, validated `sha256:<64 lowercase hex>`, or an
+   already-qualified `repo@sha256:...` ref), stripping any existing `@...`
+   from the repo part. `run_container_replay` always passes the
+   daemon-resolved digest, so `--image hetu-replay@sha256:<d>` (no tag) runs
+   that digest — previously it stripped the digest and docker resolved
+   absent `hetu-replay:latest` (§4, exit 4).
+2. Pin enforcement unconditional. `resolved != parsed(--image digest)` →
+   `RuntimeError("pinned digest mismatch: requested <parsed>, daemon holds
+   <resolved>")` before any run, with or without `--pin`; if `--pin` is
+   given, `resolved != pin` → same message shape with
+   `requested <pin>`. `main` maps both to exit 4 (§4 message shape kept).
+
+**Tests (TDD: written first, red: 12 tests, failures=3 errors=5):**
+
+- `tests/test_runner.py` `TestContainerHardening` UPDATED (not deleted):
+  `EXPECTED` now carries `ghcr.io/dirgha-ai/hetu-replay@sha256:ab…`;
+  new argv tests for already-qualified refs, tagged-repo qualification,
+  malformed-digest refusal. New `TestContainerPinEnforcement` (daemon
+  mocked): bare-repo argv, resolved≠parsed refusal without `--pin`,
+  `--pin` mismatch refusal (run never called), matching pin runs, and
+  `main` exit 4 + no witness on pin mismatch.
+- `tests/test_container_exec.py` NEW (real docker, `skipUnless` daemon +
+  image via `HETU_REPLAY_IMAGE`, default `hetu-replay:verify`; never
+  fake-passes): bare `repo@sha256:<id>` end-to-end with no `--pin`,
+  Phase-1 triple parity, W1–W4 container-vs-host, W5 container-signed,
+  W3 runner refusal. 4 tests OK on this host against both the Phase-1
+  image (`096a…e01`) and the rebuilt Phase-2 image (`a805…566`, below).
+
+**CI (`/.github/workflows/hetu-container.yml`, new):** checkout →
+setup-python 3.11 → hash-enforced verifier closure → `docker build`
+(pinned `runner/Dockerfile`, RepoDigests asserted non-empty) →
+`tests.test_container_exec` (W1–W5 parity) with a fail-on-any-skip grep
+mirroring `hetu-ci.yml` → evidence artifact. Actions pinned to SHAs
+resolved via `gh api` at write time: `actions/checkout@11d5960a…` (v4),
+`actions/setup-python@a26af69b…` (v5), `actions/upload-artifact@ea165f8d…`
+(v4). Triggers on `hetu-subnet/runner/**` (+ verifier/schemas/
+requirements and the container tests, which the Dockerfile copies).
+`hetu-ci.yml` now excludes `test_container_exec.py` explicitly (offline
+suite, zero-skip gate intact; `test_supply_chain.TestCiGate` locator
+updated to match, pipefail assertion kept). The workflow has **not** been
+observed on GitHub from this branch (nothing pushed).
+
+**Re-verification:** image rebuilt 19.2s,
+`hetu-replay:verify` Id/RepoDigest
+`sha256:a8051f32a4e09bf4e9c2d2dbbb0ace4a7118972f5cf8ba1b86925103e1a35566`.
+Phase-1 smoke harness re-run against it: W1 ALLOW/958900, W2 REFUSE/0,
+W3 REFUSE/0, W4 ESCALATE/658900, W5 ESCALATE/658900 reproduced=1000000 —
+container == host in every row, probes P1–P7 and malformed handling
+identical to §6. CLI proof of the §4 fix:
+`run_replay.py --mode container --image hetu-replay@sha256:a805…566`
+(no tag, no `--pin`) → exit 0, witness written (was exit 4).
+
+**Suite delta vs Phase-1 baseline** (`python3.11` venv, verifier closure
+only): `tests.test_runner tests.test_verifier` 40 OK → **48 OK**.
+Full discover: 190 tests FAILED (failures=1, errors=1) → **202 tests
+FAILED (errors=1)** — the 1 error is the same pre-existing
+`bittensor==11.3.7` absence (CI installs the subnet closure). The Phase-1
+failure (`test_worker_out_of_memory_forbids`, loaded-host timing artefact,
+reproduces on unmodified HEAD) passed in both Phase-2 full runs; not
+claimed fixed. The hetu-ci offline module list (198 tests, excl.
+container-exec) verified locally: no skips.
+
+**Residual (Phase 3, not in this commit):** policy worker inside the
+container (design §2.5 Phase 2b, needs `COPY policy/`); builders whose
+local build leaves `RepoDigests` empty would fail the new CI gate closed
+until the GHCR push-by-digest path or an image-`.Id` pin fallback lands;
+CI-green observation on GitHub.

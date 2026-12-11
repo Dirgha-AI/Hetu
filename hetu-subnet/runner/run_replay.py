@@ -101,7 +101,7 @@ def _resolve_container_digest(image: str) -> str:
     return digests[0].split("@", 1)[1]
 
 
-def container_argv(scenario_path: Path, repo: str) -> list[str]:
+def container_argv(scenario_path: Path, repo: str, digest: str | None = None) -> list[str]:
     """Exact docker argv for the replay container.
 
     The only bind mount is one read-only scenario file. The root filesystem is
@@ -109,16 +109,33 @@ def container_argv(scenario_path: Path, repo: str) -> list[str]:
     scenario that tries to write anywhere else is denied by the kernel rather
     than by an in-process check. A path containing a mount separator is refused
     so it cannot smuggle extra ``-v`` options.
+
+    The image handed to ``docker run`` is digest-qualified whenever a digest
+    is known: an explicit ``digest`` argument (the production path always
+    passes the daemon-resolved digest) or an already-qualified
+    ``repo@sha256:...`` ref. Passing the bare repo would make docker resolve
+    ``repo:latest`` at run time, silently discarding the pin checked earlier.
     """
     text = str(scenario_path)
     if ":" in text or "," in text:
         raise ValueError(
             "scenario path %r contains ':' or ',' and cannot be mounted safely" % text
         )
+    if digest is not None:
+        hex_part = digest.removeprefix("sha256:")
+        if (
+            not digest.startswith("sha256:")
+            or len(hex_part) != 64
+            or any(c not in "0123456789abcdef" for c in hex_part)
+        ):
+            raise ValueError("digest must be sha256:<64 lowercase hex digits>, got %r" % digest)
+        image_ref = "%s@%s" % (repo.split("@", 1)[0], digest)
+    else:
+        image_ref = repo
     return [
         "docker", "run", *CONTAINER_FLAGS,
         "-v", "%s:/scenario.json:ro" % text,
-        repo,
+        image_ref,
         *CONTAINER_ENTRYPOINT,
     ]
 
@@ -127,12 +144,16 @@ def run_container_replay(scenario_path: Path, image: str, pin: str | None) -> di
     """Run the recorded trace through the pinned container; return its report."""
     repo, digest = parse_pinned_image(image)
     resolved = _resolve_container_digest(image)
-    if pin and resolved != pin:
+    if resolved != digest:
+        raise RuntimeError(
+            "pinned digest mismatch: requested %s, daemon holds %s" % (digest, resolved)
+        )
+    if pin is not None and resolved != pin:
         raise RuntimeError(
             "pinned digest mismatch: requested %s, daemon holds %s" % (pin, resolved)
         )
     mount = subprocess.run(
-        container_argv(scenario_path, repo),
+        container_argv(scenario_path, repo, resolved),
         capture_output=True,
         text=True,
         timeout=600,
