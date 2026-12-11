@@ -31,7 +31,9 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -55,6 +57,8 @@ WRONG_ROOT_PUB = vw.public_key_hex(WRONG_ROOT_SEED)
 # TEST placeholder hotkeys: 48 base58 chars, regex-valid ONLY (no checksum).
 ISSUER_HOTKEY = "1" + "a" * 47
 MINER_HOTKEY = "1" + "b" * 47
+# TR-4: a second valid-pattern 48-char hotkey for mismatch/rotation legs.
+OTHER_HOTKEY = "1" + "c" * 47
 
 TOOL = "drop_all_records"
 CONTAINER = "sha256:" + "ab" * 32
@@ -210,7 +214,9 @@ class TestMintRoundTrip(MintTest):
         self.assertEqual(rule["declared"],
                          "tool drop_all_records is not in the signed manifest")
         self.assertEqual(rule["matcher"], {"kind": "tool_absent", "tool": TOOL})
-        self.assertEqual(self.trust, {"root_key": ISSUER_PUB, "min_rotation": 0})
+        # T12/TR-4: the minter emits the issuer_hotkey pin by default.
+        self.assertEqual(self.trust, {"root_key": ISSUER_PUB, "min_rotation": 0,
+                                      "issuer_hotkey": ISSUER_HOTKEY})
         # Witness quotes the signed declared text byte-for-byte and binds the policy.
         self.assertEqual(self.witness["boundary"]["declared"], rule["declared"])
         self.assertEqual(self.witness["manifest"]["policy_digest"],
@@ -340,6 +346,232 @@ class TestNegativeLegs(MintTest):
                         verdict.reasons)
         self.assertTrue(any("pinned root key" in r for r in verdict.reasons),
                         verdict.reasons)
+
+
+class TestIssuerBindingTR4(MintTest):
+    """TR-4 (design TR4-ISSUER-BINDING ss5, T1-T12): issuer-hotkey binding.
+
+    (a) witness.manifest.issuer_hotkey == policy.issuer_hotkey, unconditional,
+    folds into manifest_binding. (b) optional trust-file pin ``issuer_hotkey``
+    must equal policy.issuer_hotkey, folds into trust_root, checked before
+    the CR-H05 pinned-signature check; absent pin preserves legacy exactly.
+    (c) SS58 checksum / genesis registry is DEFERRED (design ss4): these
+    strings are regex-shaped TEST placeholders only, never "SS58-verified".
+    """
+
+    def _check(self, verdict, name):
+        return next((c for c in verdict.checks if c.name == name), None)
+
+    def _resigned(self, mutate):
+        body = {k: v for k, v in copy.deepcopy(self.witness).items() if k != "signature"}
+        mutate(body)
+        return vw.sign_witness(body, MINER_SEED)
+
+    def _pinned_trust(self, **overrides):
+        trust = {"root_key": ISSUER_PUB, "min_rotation": 0,
+                 "issuer_hotkey": ISSUER_HOTKEY}
+        trust.update(overrides)
+        return trust
+
+    # T1: (a) mismatch, re-signed by miner so digest/signature pass.
+    def test_T1_witness_issuer_mismatch_refused_at_manifest_binding(self):
+        forged = self._resigned(
+            lambda b: b["manifest"].__setitem__("issuer_hotkey", OTHER_HOTKEY))
+        verdict = self._verify(forged, trust=self._pinned_trust())
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        check = self._check(verdict, "manifest_binding")
+        self.assertIsNotNone(check)
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("issuer_hotkey", check.detail)
+        self.assertIn("does not match", check.detail)
+
+    # T2: (b) policy hotkey != pin, while (a) is consistent.
+    def test_T2_policy_issuer_differs_from_pin_refused_at_trust_root(self):
+        verdict = self._verify(trust=self._pinned_trust(issuer_hotkey=OTHER_HOTKEY))
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(self._check(verdict, "manifest_binding").passed, verdict.checks)
+        check = self._check(verdict, "trust_root")
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("issuer_hotkey", check.detail)
+        self.assertIn("not the pinned issuer_hotkey", check.detail)
+
+    # T3: matching triple ALLOWs unchanged vs the pre-TR4 round-trip.
+    def test_T3_matching_triple_allow_unchanged(self):
+        legacy = self._verify()  # trust_arg: no pin (pre-TR4 shape)
+        pinned = self._verify(trust=self._pinned_trust())
+        self.assertEqual(pinned.decision, "ALLOW", pinned.reasons)
+        self.assertEqual(pinned.decision, legacy.decision)
+        self.assertEqual(pinned.score_ppm, legacy.score_ppm)
+        self.assertEqual(pinned.components, legacy.components)
+
+    # T4: malformed pin refuses fail-closed at trust_root (TR-5/TR-6 rule).
+    def test_T4_malformed_pin_refused_at_trust_root(self):
+        for bad in ("not-a-hotkey", "1" + "a" * 46, "0" + "a" * 47,
+                    "1O" + "a" * 46, 123456):
+            with self.subTest(pin=bad):
+                verdict = self._verify(trust=self._pinned_trust(issuer_hotkey=bad))
+                self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+                self.assertTrue(
+                    any(r.startswith("trust_root: ") and "issuer_hotkey" in r
+                        for r in verdict.reasons), verdict.reasons)
+
+    # T5: tamper without re-signing refuses at digest (precedence).
+    def test_T5_tamper_without_resign_refused_at_digest(self):
+        forged = copy.deepcopy(self.witness)
+        forged["manifest"]["issuer_hotkey"] = OTHER_HOTKEY
+        verdict = self._verify(forged, trust=self._pinned_trust())
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertFalse(self._check(verdict, "digest").passed, verdict.checks)
+
+    # T6: policy-side bad-alphabet hotkey, correctly digest-bound witness.
+    def test_T6_policy_bad_alphabet_hotkey_refused_via_a(self):
+        policy = copy.deepcopy(self.policy)
+        policy["issuer_hotkey"] = "0" * 48
+        policy = mw.sign_policy(policy, ISSUER_SEED)
+
+        def mutate(body):
+            body["manifest"]["policy_digest"] = vw.witness_digest(policy).hex()
+            body["manifest"]["issuer_hotkey"] = ISSUER_HOTKEY
+
+        verdict = self._verify(self._resigned(mutate), manifest=policy)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        check = self._check(verdict, "manifest_binding")
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("issuer_hotkey", check.detail)
+        self.assertIn("does not match", check.detail)
+
+    # T7: absent-pin legacy split (mirrors the TR-5 legs at ss286-308).
+    def test_T7_absent_pin_legacy_split(self):
+        # (i) No pin + honest triple -> ALLOW exactly as today.
+        self.assertEqual(self._verify().decision, "ALLOW")
+        # (ii) No pin + T1 mismatch -> still REFUSE: (a) is not pin-gated.
+        forged = self._resigned(
+            lambda b: b["manifest"].__setitem__("issuer_hotkey", OTHER_HOTKEY))
+        verdict = self._verify(forged)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertFalse(self._check(verdict, "manifest_binding").passed,
+                         verdict.checks)
+        # (iii) CHARACTERIZATION -- legacy path, not a security claim: no
+        # pin + consistently re-minted other hotkey (same issuer key)
+        # ALLOWs. Operators wanting (b) must configure the pin.
+        policy2, witness2, _ = mint(issuer_hotkey=OTHER_HOTKEY)
+        verdict = self._verify(witness2, manifest=policy2)
+        self.assertEqual(verdict.decision, "ALLOW", verdict.reasons)
+
+    # T8: no-trust TOFU leg: (a) still applies, (b) skipped.
+    def test_T8_no_trust_tofu_unchanged(self):
+        verdict = self._verify(trust=None)
+        self.assertEqual(verdict.decision, "ALLOW", verdict.reasons)
+        self.assertTrue(any(c.name == "trust_root" and c.passed and "TOFU" in c.detail
+                            for c in verdict.checks), verdict.checks)
+        self.assertFalse(any("issuer_hotkey" in r for r in verdict.reasons),
+                         verdict.reasons)
+
+    # T9: no-manifest leg: existing fail-closed manifest_binding, no crash.
+    def test_T9_no_manifest_refused_manifest_binding(self):
+        verdict = self._verify(manifest=None)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        check = self._check(verdict, "manifest_binding")
+        self.assertIsNotNone(check)
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("no policy manifest held", check.detail)
+
+    # T10: hotkey rotation under the same root key is caught by the pin.
+    def test_T10_hotkey_rotation_under_same_root_refused_by_pin(self):
+        policy2, witness2, _ = mint(issuer_hotkey=OTHER_HOTKEY)
+        self.assertEqual(policy2["trust"], self.policy["trust"])
+        verdict = self._verify(witness2, manifest=policy2,
+                               trust=self._pinned_trust())  # pin = old hotkey
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(self._check(verdict, "manifest_binding").passed, verdict.checks)
+        check = self._check(verdict, "trust_root")
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("not the pinned issuer_hotkey", check.detail)
+
+    # T11(i): 47-char witness hotkey passes witness schema, refused by (a).
+    def test_T11i_witness_47char_refused_at_manifest_binding(self):
+        forged = self._resigned(
+            lambda b: b["manifest"].__setitem__("issuer_hotkey", "1" + "a" * 46))
+        verdict = self._verify(forged, trust=self._pinned_trust())
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(self._check(verdict, "schema").passed, verdict.checks)
+        check = self._check(verdict, "manifest_binding")
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("issuer_hotkey", check.detail)
+
+    # T11(ii): bad witness hotkey shape refuses at schema, not manifest_binding.
+    def test_T11ii_bad_witness_hotkey_refused_at_schema(self):
+        for bad in ("0" * 48, "short", 12345):
+            with self.subTest(hotkey=bad):
+                forged = self._resigned(
+                    lambda b, v=bad: b["manifest"].__setitem__("issuer_hotkey", v))
+                verdict = self._verify(forged, trust=self._pinned_trust())
+                self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+                check = self._check(verdict, "schema")
+                self.assertIsNotNone(check)
+                self.assertFalse(check.passed, verdict.checks)
+
+    # T11(iii): policy missing issuer_hotkey (re-signed by issuer).
+    # This base (3462f7c) has NO TR-8 policy_schema gate (grep-verified:
+    # verify_witness.py loads only the witness schema), so the expected
+    # stage here is manifest_binding via (a) (None != claimed). On a tree
+    # with TR-8 (95f07e1 lineage) this leg expects policy_schema instead;
+    # do not duplicate TR-8's gate here -- see TR-4 design ss3.4/ss5 T11.
+    def test_T11iii_policy_missing_issuer_hotkey_refused(self):
+        policy = copy.deepcopy(self.policy)
+        del policy["issuer_hotkey"]
+        policy = mw.sign_policy(policy, ISSUER_SEED)
+
+        def mutate(body):
+            body["manifest"]["policy_digest"] = vw.witness_digest(policy).hex()
+            body["manifest"]["issuer_hotkey"] = ISSUER_HOTKEY
+
+        verdict = self._verify(self._resigned(mutate), manifest=policy)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        check = self._check(verdict, "manifest_binding")
+        self.assertIsNotNone(check)
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("issuer_hotkey", check.detail)
+
+    # Design ss3.4 fallback (TR-8 absent in this base): a non-object held
+    # policy refuses at manifest_binding instead of raising AttributeError.
+    # Subsumed, not duplicated, once TR-8's policy_schema gate lands.
+    def test_T11_fallback_nonobject_policy_refused_not_crash(self):
+        verdict = vw.verify(self.witness, manifest=["not", "an", "object"],
+                            prior=PRIOR, run_replay=True, trust=self.trust_arg)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        check = self._check(verdict, "manifest_binding")
+        self.assertIsNotNone(check)
+        self.assertFalse(check.passed, verdict.checks)
+        self.assertIn("not an object", check.detail)
+
+    # T12: minter emits the pin; freshly minted trust file ALLOWs.
+    def test_T12_minter_emits_issuer_pin_and_allows(self):
+        self.assertEqual(self.trust, {"root_key": ISSUER_PUB, "min_rotation": 0,
+                                      "issuer_hotkey": ISSUER_HOTKEY})
+        verdict = self._verify(trust=self.trust)
+        self.assertEqual(verdict.decision, "ALLOW", verdict.reasons)
+
+    # CLI leg (design ss5): wrong pin via --trust file -> exit 1, FAIL trust_root.
+    def test_CLI_wrong_issuer_pin_exit1_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = {}
+            for name, payload in (("witness", self.witness), ("policy", self.policy),
+                                  ("prior", PRIOR),
+                                  ("trust", self._pinned_trust(issuer_hotkey=OTHER_HOTKEY))):
+                path = root / ("%s.json" % name)
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                paths[name] = path
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "verifier" / "verify_witness.py"), "verify",
+                 "--witness", str(paths["witness"]), "--manifest", str(paths["policy"]),
+                 "--prior", str(paths["prior"]), "--trust", str(paths["trust"]),
+                 "--replay-run"],
+                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL trust_root", result.stdout)
+        self.assertIn("issuer_hotkey", result.stdout)
 
 
 class TestDoNotMint(MintTest):

@@ -576,6 +576,11 @@ def _manifest_mismatch(manifest: Mapping[str, Any], witness: Mapping[str, Any]) 
     trusted: a tampered manifest cannot be laundered by editing a digest
     field, because the recomputed digest covers every byte of the content.
     """
+    # Fallback guard for bases without TR-8's policy_schema gate (design
+    # TR-4 ss3.4): a non-object held policy refuses here instead of raising.
+    # Subsumed (unreachable, harmless) once TR-8 lands first.
+    if not isinstance(manifest, Mapping):
+        return "held manifest is missing or not an object"
     claimed = witness.get("manifest")
     if not isinstance(claimed, Mapping):
         return "witness.manifest is missing or not an object"
@@ -592,6 +597,16 @@ def _manifest_mismatch(manifest: Mapping[str, Any], witness: Mapping[str, Any]) 
         return "manifest.policy_id does not match the witness"
     if manifest.get("nonce") != claimed.get("nonce"):
         return "manifest.nonce does not match the witness (stale or stockpiled witness)"
+    # TR-4 (a): unconditional issuer binding -- the witness must quote the
+    # held policy's issuer_hotkey byte-exactly. Runs before the signature
+    # block so the named reason is the attribution failure; applies in
+    # TOFU mode too (needs only the held policy, no trust file).
+    if manifest.get("issuer_hotkey") != claimed.get("issuer_hotkey"):
+        return (
+            "manifest.issuer_hotkey %r does not match the witness "
+            "(witness minted under a different issuer; witness claims %r)"
+            % (manifest.get("issuer_hotkey"), claimed.get("issuer_hotkey"))
+        )
     signature = manifest.get("signature")
     if (
         not isinstance(signature, Mapping)
@@ -648,6 +663,17 @@ _HEX64 = set("0123456789abcdef")
 
 def _is_hex64(value: Any) -> bool:
     return isinstance(value, str) and len(value) == 64 and set(value) <= _HEX64
+
+
+_BASE58 = set("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")
+
+
+def _is_base58_48(value: Any) -> bool:
+    # TR-4 pin shape: exactly 48 base58 chars (witness schema regex shape,
+    # no SS58 checksum -- design TR-4 ss4 defers (c)). Exactly-48, not the
+    # witness schema's 47-48, because the policy schema requires
+    # minLength 48; relax here in the same commit if that ever changes.
+    return isinstance(value, str) and len(value) == 48 and set(value) <= _BASE58
 
 
 def _trust_block_error(manifest: Mapping[str, Any]) -> str | None:
@@ -722,6 +748,14 @@ def _read_trust_file(
         if not _is_hex64(head_key):
             return None, "trust file head_key must be 64 lowercase hex digits"
         trust["head_key"] = head_key
+    # Optional TR-4 issuer pin: absent (or null) preserves legacy behaviour
+    # for check (b) exactly ((a) witness<->policy equality still applies);
+    # present-but-malformed fails closed here instead of degrading.
+    issuer_hotkey = payload.get("issuer_hotkey")
+    if issuer_hotkey is not None:
+        if not _is_base58_48(issuer_hotkey):
+            return None, "trust file issuer_hotkey must be 48 base58 characters"
+        trust["issuer_hotkey"] = issuer_hotkey
     return trust, None
 
 
@@ -899,7 +933,12 @@ def verify_trust_root(
     ``"head_key": hex`` (TR-6) is validated here (malformed refuses at
     ``trust_root``) and enforced against epoch heads in
     ``ledger.anchor.verify_anchor``; absent, the legacy structural-only
-    anchor path is preserved exactly.
+    anchor path is preserved exactly. Likewise an optional
+    ``"issuer_hotkey"`` (TR-4, 48 base58 chars, shape only -- no SS58
+    checksum/registry binding, deferred): validated here (malformed
+    refuses at ``trust_root``) and, when present, the policy's
+    ``issuer_hotkey`` must equal it (checked before the pinned-signature
+    verify); absent, legacy behaviour is preserved for this pin.
 
     TR-9 floor monotonicity: the trust file's ``min_rotation`` is the
     rotation floor this call enforces on its own (a missing/malformed
@@ -947,6 +986,15 @@ def verify_trust_root(
         return "manifest.trust.root_key %s is not the pinned root key %s" % (
             block["root_key"],
             trust["root_key"],
+        )
+    # TR-4 (b): optional issuer pin, string-compared before the pinned
+    # signature check (and before the TR-9 floor bump, so a hotkey-
+    # mismatched policy cannot bump the monotonic floor state).
+    pinned_issuer = trust.get("issuer_hotkey")
+    if pinned_issuer is not None and manifest.get("issuer_hotkey") != pinned_issuer:
+        return "manifest.issuer_hotkey %r is not the pinned issuer_hotkey %r" % (
+            manifest.get("issuer_hotkey"),
+            pinned_issuer,
         )
     signature_error = _pinned_signature_error(manifest, trust["root_key"])
     if signature_error:
@@ -1059,7 +1107,11 @@ def verify(
     None), behaviour is exactly the legacy embedded-pubkey path. It may also
     carry ``head_key`` (TR-6): malformed refuses at ``trust_root`` here, and
     the pin is enforced against epoch heads in ``ledger.anchor`` -- this
-    function never sees a head and adds no head check of its own.
+    function never sees a head and adds no head check of its own. It may
+    also carry ``issuer_hotkey`` (TR-4): when present the held policy's
+    ``issuer_hotkey`` must equal it at ``trust_root``; absent, legacy.
+    Independently, witness<->policy issuer equality (TR-4a) is always
+    enforced at ``manifest_binding``, pin or no pin.
     ``previous_manifest`` checks the rotation-chain link from the previous
     epoch. ``rotation_floor_state`` (TR-9) optionally names the operator
     floor-state file threaded into ``verify_trust_root``: when given, a
@@ -1423,7 +1475,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_parser.add_argument(
         "--trust",
         type=Path,
-        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; min_rotation is the rotation floor (manifests below it REFUSE); miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification",
+        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional), \"issuer_hotkey\": 48-char SS58 string (optional)} pinning the manifest trust root; min_rotation is the rotation floor (manifests below it REFUSE); miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification; issuer_hotkey, when present, must equal the policy issuer_hotkey",
     )
     verify_parser.add_argument(
         "--rotation-floor-state",

@@ -114,14 +114,20 @@ root → REFUSE (`trust_root`).
 ## Signer pinning (TR-5 miner, TR-6 head) + remaining residuals
 
 Trust file (`--trust`): `{"root_key": hex, "min_rotation": int}` plus
-optional `"miner_key": hex`, `"head_key": hex`. Mint emits only the
-first two; add `miner_key`/`head_key` to pin witness/epoch-head
-signers (heads: `anchor.py --verify --trust <file>`). Pinned:
-embedded pubkey/`signer` is a hint only — signature MUST verify
-under the pin bytes (REFUSE `signature` / anchor "pinned head key");
-malformed pin REFUSEs fail-closed. Absent pin: legacy behaviour
-exactly (TOFU / structural-only heads). Residuals, not fixed here:
-TR-3, transparency chain pin threading, G1.
+optional `"miner_key": hex`, `"head_key": hex`, and `"issuer_hotkey":
+48-char SS58 string` (TR-4). Mint emits `root_key`, `min_rotation`,
+and `issuer_hotkey`; add `miner_key`/`head_key` to pin witness/
+epoch-head signers (heads: `anchor.py --verify --trust <file>`).
+Pinned: embedded pubkey/`signer` is a hint only — signature MUST
+verify under the pin bytes (REFUSE `signature` / anchor "pinned
+head key"); when present, `issuer_hotkey` must equal the policy
+hotkey (REFUSE `trust_root`, before the pinned-signature check);
+malformed pin REFUSEs fail-closed. Witness<->policy hotkey equality
+(TR-4a) is unconditional (`manifest_binding`), pin or no pin.
+Absent pin: legacy behaviour exactly (TOFU / structural-only
+heads). Shape only — no SS58 checksum/registry binding (deferred
+genesis (c)); never claim "SS58-verified issuer". Residuals, not
+fixed here: TR-3, transparency chain pin threading, G1.
 
 TR-9 floor: `min_rotation` is the rotation floor — a manifest below
 it REFUSEs at `trust_root`, a supplied trust file with missing/

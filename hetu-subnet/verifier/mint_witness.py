@@ -10,12 +10,12 @@ Minimal minting path on top of the shipped Layer-1 adapter
   matcher ``tool_absent`` for the attested tool;
 * a signed ``hetu-witness/1`` citing that rule, signed by a separate miner
   Ed25519 key;
-* a trust file ``{"root_key": <issuer pub>, "min_rotation": 0}`` for the
-  patched verifier's pinned-root check (CR-H05/H06 fix). Operators may add
-  ``"miner_key": <miner pub hex>`` to pin the witness signer (TR-5) and
-  ``"head_key": <validator pub hex>`` to pin the epoch-head signer (TR-6,
-  enforced in ``ledger.anchor``); the minter emits neither, so existing
-  trust files are unchanged.
+* a trust file ``{"root_key": <issuer pub>, "min_rotation": 0,
+  "issuer_hotkey": <issuer hotkey>}`` for the patched verifier's
+  pinned-root check (CR-H05/H06 fix) and TR-4 issuer pin. Operators may
+  add ``"miner_key": <miner pub hex>`` to pin the witness signer (TR-5)
+  and ``"head_key": <validator pub hex>`` to pin the epoch-head signer
+  (TR-6, enforced in ``ledger.anchor``); the minter emits neither.
 
 v1 mintable scope is exactly one family (design
 ``NATIVE-WITNESS-DESIGN-2026-12-11.md`` ss1-2, ss8 defaults): lokahi
@@ -349,10 +349,17 @@ def build_policy(
 
 
 def trust_file(policy: Mapping[str, Any]) -> dict:
-    """Validator trust file pinning the minted policy's root (design ss4 TR-1)."""
+    """Validator trust file pinning the minted policy's root (design ss4 TR-1).
+
+    Emits the TR-4 ``issuer_hotkey`` pin by default so freshly minted
+    artefacts are issuer-string-pinned (shape only; no SS58 checksum or
+    registry binding -- design TR-4 ss4 defers (c)). Old verifiers ignore
+    the unknown field (``_read_trust_file`` reads named keys only).
+    """
     return {
         "root_key": policy["trust"]["root_key"],
         "min_rotation": policy["trust"]["rotation_counter"],
+        "issuer_hotkey": policy["issuer_hotkey"],
     }
 
 
