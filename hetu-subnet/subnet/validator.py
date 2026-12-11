@@ -122,6 +122,7 @@ def grade_witness(
     weights: Mapping[str, int] | None = None,
     run_replay: bool = False,
     trust: Any = None,
+    rotation_floor_state: Any = None,
 ) -> Verdict:
     """Run the full cascade. The hotkey cross-check is fail-closed: if the
     hotkey that signed the request differs from the hotkey inside the
@@ -143,6 +144,7 @@ def grade_witness(
         run_replay=run_replay,
         weights=weights,
         trust=trust,
+        rotation_floor_state=rotation_floor_state,
     )
 
 
@@ -215,6 +217,7 @@ def serve(args: argparse.Namespace) -> int:
             prior=prior,
             run_replay=args.replay_run,
             trust=args.trust,
+            rotation_floor_state=args.rotation_floor_state,
             netuid=args.netuid,
             epoch=args.epoch,
             max_age_s=args.max_request_age,
@@ -271,7 +274,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wallet-hotkey", default="default")
     parser.add_argument("--host", default="0.0.0.0", help="serve mode: bind address (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8092)
-    parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest root key; the manifest signature must verify under that key, and miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification. Omit only for legacy/TOFU manifests held over an authenticated channel.")
+    parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest root key; min_rotation is the rotation floor (manifests below it REFUSE); the manifest signature must verify under that key, and miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification. Omit only for legacy/TOFU manifests held over an authenticated channel.")
+    parser.add_argument("--rotation-floor-state", type=Path, default=None, help="TR-9 operator rotation floor state file {\"highest_trust_floor\": int, \"highest_rotation_seen\": int}; when given, trust files/manifests below the previously seen floor REFUSE across files/restarts and accepted rotations bump it. Absent: only --trust min_rotation applies")
     parser.add_argument("--trusted-senders", type=Path, help="JSON {hotkey: scheme} registry; default: every registered hotkey as sr25519")
     parser.add_argument("--max-request-age", type=float, default=service.DEFAULT_MAX_AGE_S, help="seconds a signed request stays fresh (default: 10)")
     parser.add_argument("--max-clock-skew", type=float, default=service.DEFAULT_MAX_CLOCK_SKEW_S, help="seconds of forward clock drift tolerated (default: 2)")
@@ -292,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         prior=prior,
         run_replay=args.replay_run,
         trust=args.trust,
+        rotation_floor_state=args.rotation_floor_state,
     )
     print(json.dumps(verdict.as_dict(), indent=2, sort_keys=True))
     return 0 if verdict.decision == "ALLOW" else 1

@@ -121,7 +121,14 @@ embedded pubkey/`signer` is a hint only — signature MUST verify
 under the pin bytes (REFUSE `signature` / anchor "pinned head key");
 malformed pin REFUSEs fail-closed. Absent pin: legacy behaviour
 exactly (TOFU / structural-only heads). Residuals, not fixed here:
-TR-3/TR-9, transparency chain pin threading, G1.
+TR-3, transparency chain pin threading, G1.
+
+TR-9 floor: `min_rotation` is the rotation floor — a manifest below
+it REFUSEs at `trust_root`, a supplied trust file with missing/
+malformed `min_rotation` REFUSEs, and no trust file at all is the
+legacy TOFU path. `--rotation-floor-state <state.json>` (verifier CLI
+and subnet validator `--help`) makes the floor monotonic across
+trust files/restarts; absent it, only the presented file's floor applies.
 
 ## Policy schema validation (TR-8)
 

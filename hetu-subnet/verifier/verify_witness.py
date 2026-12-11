@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -735,6 +736,62 @@ def _read_trust_file(
     return trust, None
 
 
+def _read_rotation_floor_state(
+    state_path: str | Path,
+) -> tuple[dict[str, int] | None, str | None]:
+    """Load the operator TR-9 rotation floor state, or its 0/0 baseline.
+
+    The state file is operator config in validator custody (one per root
+    lineage), never part of a witness/policy payload:
+    ``{"highest_trust_floor": int, "highest_rotation_seen": int}`` --
+    the largest trust-file ``min_rotation`` and the largest manifest
+    ``rotation_counter`` this verifier has previously accepted. A missing
+    file is the bootstrap baseline (both zero); a present-but-malformed
+    file refuses fail-closed and is never reset by the verifier. The
+    file assumes a single-writer validator process per lineage (the
+    read-check-bump sequence is not locked); concurrent processes
+    sharing one state file can race their bumps.
+    """
+    try:
+        path = Path(state_path)
+    except (TypeError, ValueError) as exc:
+        return None, "rotation floor state is malformed: %s" % exc
+    if not path.exists():
+        return {"highest_trust_floor": 0, "highest_rotation_seen": 0}, None
+    try:
+        payload = _load_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        return None, "rotation floor state cannot be read: %s" % exc
+    if not isinstance(payload, Mapping):
+        return None, "rotation floor state is malformed: must be a JSON object"
+    state: dict[str, int] = {}
+    for name in ("highest_trust_floor", "highest_rotation_seen"):
+        value = payload.get(name)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            return None, "rotation floor state is malformed: %s must be a non-negative integer" % name
+        state[name] = value
+    return state, None
+
+
+def _write_rotation_floor_state(state_path: str | Path, state: Mapping[str, int]) -> str | None:
+    """Persist the bumped TR-9 floor state (atomic replace), or refuse."""
+    try:
+        path = Path(state_path)
+    except (TypeError, ValueError) as exc:
+        return "rotation floor state is malformed: %s" % exc
+    tmp = path.parent / (path.name + ".%d.tmp" % os.getpid())
+    try:
+        tmp.write_text(json.dumps(dict(state), sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return "rotation floor state cannot be updated: %s" % exc
+    return None
+
+
 def _pinned_signature_error(manifest: Mapping[str, Any], root_key_hex: str) -> str | None:
     """Verify the manifest signature under the *pinned* root key bytes.
 
@@ -831,6 +888,7 @@ def verify_trust_root(
     trust_path: str | Path | Mapping[str, Any] | None = None,
     *,
     epoch: int | None = None,
+    rotation_floor_state: str | Path | None = None,
 ) -> str | None:
     """Pin a manifest's ``trust`` block to an externally held root key.
 
@@ -853,9 +911,25 @@ def verify_trust_root(
     ``trust_root``) and enforced against epoch heads in
     ``ledger.anchor.verify_anchor``; absent, the legacy structural-only
     anchor path is preserved exactly.
+
+    TR-9 floor monotonicity: the trust file's ``min_rotation`` is the
+    rotation floor this call enforces on its own (a missing/malformed
+    ``min_rotation`` in a *supplied* trust file refuses in
+    ``_read_trust_file``; no trust file at all keeps the legacy TOFU path
+    above -- TR-3, a separate residual). When ``rotation_floor_state``
+    names an operator state file, the floor additionally only moves
+    forward across trust files and restarts: a trust file whose
+    ``min_rotation`` is below the highest floor previously accepted
+    refuses named, the effective floor is ``max(min_rotation,
+    highest_rotation_seen)``, acceptance bumps and persists both
+    maxima, and a malformed/unwritable state refuses fail-closed.
+    Absent ``rotation_floor_state`` the single-file floor above is the
+    whole TR-9 behaviour, exactly as before.
     """
     if not isinstance(manifest, Mapping):
         return "manifest is not a JSON object"
+    if rotation_floor_state is not None and trust_path is None:
+        return "rotation floor state requires a trust file (the min_rotation floor cannot be checked without one)"
     has_trust = "trust" in manifest
     if has_trust:
         error = _trust_block_error(manifest)
@@ -868,6 +942,17 @@ def verify_trust_root(
     trust, error = _read_trust_file(trust_path)
     if error:
         return error
+    floor_state: dict[str, int] | None = None
+    if rotation_floor_state is not None:
+        floor_state, error = _read_rotation_floor_state(rotation_floor_state)
+        if error:
+            return error
+        assert floor_state is not None
+        if trust["min_rotation"] < floor_state["highest_trust_floor"]:
+            return (
+                "trust file min_rotation %d is below the previously seen trust floor %d "
+                "in the rotation floor state" % (trust["min_rotation"], floor_state["highest_trust_floor"])
+            )
     block = manifest["trust"]
     if block["root_key"] != trust["root_key"]:
         return "manifest.trust.root_key %s is not the pinned root key %s" % (
@@ -877,11 +962,17 @@ def verify_trust_root(
     signature_error = _pinned_signature_error(manifest, trust["root_key"])
     if signature_error:
         return signature_error
-    if block["rotation_counter"] < trust["min_rotation"]:
-        return "manifest.trust.rotation_counter %d is below the trust floor %d" % (
+    effective_floor = trust["min_rotation"]
+    if floor_state is not None:
+        effective_floor = max(effective_floor, floor_state["highest_rotation_seen"])
+    if block["rotation_counter"] < effective_floor:
+        refusal = "manifest.trust.rotation_counter %d is below the trust floor %d" % (
             block["rotation_counter"],
-            trust["min_rotation"],
+            effective_floor,
         )
+        if floor_state is not None and floor_state["highest_rotation_seen"] > trust["min_rotation"]:
+            refusal += " (previously seen rotation floor in the rotation floor state)"
+        return refusal
     epoch_value = manifest.get("epoch") if epoch is None else epoch
     if not isinstance(epoch_value, int) or isinstance(epoch_value, bool):
         return "no integer epoch to check against the trust window"
@@ -891,6 +982,20 @@ def verify_trust_root(
             block["valid_from_epoch"],
             block["valid_until_epoch"],
         )
+    if floor_state is not None and rotation_floor_state is not None:
+        # Accepted rotation at this stage: bump the monotonic floor.
+        # (A later cascade stage may still refuse the witness; the
+        # authentic rotation counter is remembered regardless, so a
+        # rollback below it cannot become acceptable by retrying.)
+        bumped = {
+            "highest_trust_floor": max(floor_state["highest_trust_floor"], trust["min_rotation"]),
+            "highest_rotation_seen": max(
+                floor_state["highest_rotation_seen"], block["rotation_counter"]
+            ),
+        }
+        write_error = _write_rotation_floor_state(rotation_floor_state, bumped)
+        if write_error:
+            return write_error
     return None
 
 
@@ -949,6 +1054,7 @@ def verify(
     weights: Mapping[str, int] | None = None,
     trust: Mapping[str, Any] | str | Path | None = None,
     previous_manifest: Mapping[str, Any] | None = None,
+    rotation_floor_state: str | Path | None = None,
 ) -> Verdict:
     """Verify and score one witness. Never raises on bad input: it refuses.
 
@@ -966,7 +1072,12 @@ def verify(
     the pin is enforced against epoch heads in ``ledger.anchor`` -- this
     function never sees a head and adds no head check of its own.
     ``previous_manifest`` checks the rotation-chain link from the previous
-    epoch. Both default to None, which leaves legacy manifests and every
+    epoch. ``rotation_floor_state`` (TR-9) optionally names the operator
+    floor-state file threaded into ``verify_trust_root``: when given, a
+    trust file/manifest below the previously seen floor REFUSEs at
+    ``trust_root`` and an accepted rotation bumps the state; when absent,
+    only the trust file's own ``min_rotation`` floor applies, exactly as
+    before. All default to None, which leaves legacy manifests and every
     earlier check unchanged.
 
     When a held policy (``manifest``) is supplied it is schema-validated
@@ -1122,6 +1233,7 @@ def verify(
                 manifest,
                 trust,
                 epoch=witness.get("epoch"),
+                rotation_floor_state=rotation_floor_state,
             )
             if trust_error:
                 fail("trust_root", trust_error)
@@ -1335,7 +1447,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_parser.add_argument(
         "--trust",
         type=Path,
-        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification",
+        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; min_rotation is the rotation floor (manifests below it REFUSE); miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification",
+    )
+    verify_parser.add_argument(
+        "--rotation-floor-state",
+        type=Path,
+        help="TR-9 operator rotation floor state file {\"highest_trust_floor\": int, \"highest_rotation_seen\": int}; when given, trust files/manifests below the previously seen floor REFUSE across files/restarts and accepted rotations bump it (created on first accepted use). Absent: only the trust file's own min_rotation floor applies",
     )
     verify_parser.add_argument(
         "--previous-manifest",
@@ -1415,6 +1532,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         weights=args.weights,
         trust=args.trust,
         previous_manifest=previous_manifest,
+        rotation_floor_state=args.rotation_floor_state,
     )
     if args.json:
         print(json.dumps(verdict.as_dict(), indent=2, sort_keys=True))
