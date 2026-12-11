@@ -886,3 +886,88 @@ running client subprocess may print); the host OOM-timing flake and
 load-induced startup variance remain (30s mitigates, does not
 eliminate); builders with empty `RepoDigests` still fail the
 container gate closed (§9).
+
+## 12. Build-time import check now covers `policy.worker` (2026-12-11)
+
+Closes the residual named in §11. Before: `hetu-subnet/runner/Dockerfile`
+at `fd2b397` lines 30-33 ran only
+`python3 -c "import blake3, cryptography, jsonschema"` after pip install, so
+a broken `policy/` import (missing `COPY policy/ policy/`, bad relative
+import) passed the image build and failed only at runtime. After (lines
+43-45, comment lines 30-42):
+
+```
+RUN pip install --no-cache-dir --requirement requirements.txt \
+    && python3 -c "import blake3, cryptography, jsonschema" \
+    && PYTHONPATH=/hetu python3 -S -c "import policy.worker"
+```
+
+The third-party check is unchanged (it needs site-packages, so no `-S`);
+the new check mirrors the worker's exact run conditions — `python3 -S`
+(no site-packages) with `PYTHONPATH=<project root>`, per
+`policy/worker.py:86-87` (`_child_argv`) and `:90-95` (`_child_env`). The
+import is transitive over the whole worker chain: `worker.py:37-38` →
+`policy.bundle`/`policy.engine`; `engine.py:39,41` and `bundle.py:29` →
+`verifier.verify_witness`. That chain is stdlib-only at import time (the
+Phase-3 finding, re-verified): `verify_witness` loads blake3/cryptography/
+jsonschema lazily (`_blake3`/`_crypto`/`_jsonschema`, lines 78-125) and
+`canonicalise` is pure stdlib; `bundle.rehydrate` (lines 289-299) binds the
+parent-supplied digest after a semantic check and never needs BLAKE3 in
+the child. Import-time side effects audited, none worked around silently:
+the only one is `worker.py:33-35` resolving the project root and inserting
+it into `sys.path` (guarded, idempotent); there are no environment reads,
+no stdin reads and no signal/rlimit setup at import (those live in
+`_child_main`, lines 152-166, behind the `__main__` guard at 254-255).
+Cost: host `-S` import ~0.9s wall / ~0.08s CPU on the loaded host;
+in-image 1.479s wall; build RUN step 6.2s total, pip-dominated — well
+under 10s, fully offline. `tests/test_runner.py`'s Dockerfile hardening
+assertions gained both import-check substrings (nothing deleted).
+
+**Negative proof** (scratch copy of the build context under
+`/tmp/opencode/`, real tree never touched; scratch deleted afterwards,
+real `policy/worker.py` verified plant-free): a planted
+`import policy.nonexistent_xyz` at scratch `policy/worker.py:37` passed
+pip install and the third-party import, then failed the build at the new
+check — verbatim:
+
+```
+#12 6.693 Traceback (most recent call last):
+#12 6.694   File "<string>", line 1, in <module>
+#12 6.694   File "/hetu/policy/worker.py", line 37, in <module>
+#12 6.694     import policy.nonexistent_xyz  # PLANT (scratch copy only)
+#12 6.694     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#12 6.694 ModuleNotFoundError: No module named 'policy.nonexistent_xyz'
+#12 ERROR: process "/bin/sh -c pip install --no-cache-dir --requirement requirements.txt     && python3 -c \"import blake3, cryptography, jsonschema\"     && PYTHONPATH=/hetu python3 -S -c \"import policy.worker\"" did not complete successfully: exit code: 1
+ERROR: failed to build: failed to solve: process "/bin/sh -c pip install --no-cache-dir --requirement requirements.txt     && python3 -c \"import blake3, cryptography, jsonschema\"     && PYTHONPATH=/hetu python3 -S -c \"import policy.worker\"" did not complete successfully: exit code: 1
+docker build exit=1
+```
+
+**Images rebuilt** (disk 2.8G free before, above the <2G abort threshold;
+2.7G after; tests reference `:verify` —
+`tests/test_container_exec.py:46` default, `HETU_REPLAY_IMAGE` override —
+so both tags were rebuilt): `hetu-replay:verify2` Id
+`sha256:cc869025db2c566c96a773ea63b1e1bdee196874ce9057ccd7dfb599920da133`,
+size 218,058,933; `hetu-replay:verify` Id
+`sha256:404f74dec38ed6dcc4bdcde91c105a927d0d88e52a9f57ecf850c8ad98eff52d`,
+size 218,058,933 (shared manifest
+`sha256:b567bef9e1153bed5c266f353f8840468dbe45c7e6426f90fbf53abfbb907b3d`;
+the `:verify` build reused the `:verify2` RUN layer from cache, so the
+check executed once in the `:verify2` build and CI's fresh build will
+re-execute it). Supersedes the §11 image
+`sha256:d1f9ebe5bdc201473ba98092bd213b7955f6bc74750ac663440bcea70050fb5a`.
+
+**Tests** (host python `/tmp/opencode/hetu-work/venv311/bin/python`,
+CPython 3.11.14): `tests.test_runner` — `Ran 19 tests in 0.427s — OK`
+(including the updated Dockerfile assertions);
+`tests.test_container_exec` against the rebuilt `:verify` —
+`Ran 11 tests in 25.977s — OK`, zero skips (11 baseline preserved);
+full discover — `Ran 209 tests in 60.487s — FAILED (failures=1,
+errors=1)`, identical to the §11 baseline (failure = pre-existing host
+OOM flake `expected crash, got timeout`; error = pre-existing
+`bittensor==11.3.7` absence in `test_transport`). The 7 long-lived
+containers were untouched (`Up 9 days` before and after). Nothing pushed.
+
+**Residual gaps:** the check proves import-time health only, not frame/
+logic correctness (the container-exec suite covers that); production
+`_child_argv` still spawns the host python (unchanged, §11); CI-green
+observation on GitHub remains outstanding (nothing pushed).

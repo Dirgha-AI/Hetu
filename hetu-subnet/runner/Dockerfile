@@ -27,10 +27,22 @@ COPY runner/ runner/
 COPY policy/ policy/
 COPY requirements.txt .
 
-# --no-cache-dir keeps no wheel cache in the image; the import check fails the
-# build early if a dependency is missing at runtime.
+# --no-cache-dir keeps no wheel cache in the image; the import checks fail
+# the build early if a dependency is missing at runtime. The second check
+# imports the isolated worker under the exact conditions it runs — `python3 -S`
+# (no site-packages) with PYTHONPATH=/hetu, mirroring policy.worker's
+# _child_argv/_child_env — so a missing COPY or a bad relative import in
+# policy/ fails the build instead of only failing at runtime. The worker
+# chain (policy.worker -> policy.bundle/policy.engine ->
+# verifier.verify_witness.canonicalise) is stdlib-only at import time:
+# verifier's third-party loaders are lazy and bundle.rehydrate binds the
+# parent-supplied digest, so no third-party package is needed under -S.
+# Importing policy.worker has one benign side effect: worker.py inserts the
+# project root into sys.path (guarded, idempotent); it reads no environment
+# and no stdin at import (the child entrypoint is __main__-guarded).
 RUN pip install --no-cache-dir --requirement requirements.txt \
-    && python3 -c "import blake3, cryptography, jsonschema"
+    && python3 -c "import blake3, cryptography, jsonschema" \
+    && PYTHONPATH=/hetu python3 -S -c "import policy.worker"
 
 # Drop to the unprivileged nobody UID/GID; run_replay.py passes the same IDs.
 USER 65534:65534
