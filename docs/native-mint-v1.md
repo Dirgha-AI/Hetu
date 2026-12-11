@@ -124,3 +124,17 @@ exactly (embedded-pubkey/TOFU for miner identity; `--expected-miner-pub`
 stays builder-side). Preserved as known residuals, not fixed here:
 TR-6 head-signer pinning, TR-3/TR-9 production-profile/floor policy,
 and G1 (lokahi bundle re-verification stays the caller's duty).
+
+## Policy schema validation (TR-8)
+
+`verify()` now schema-validates the held `hetu-policy/1` against
+`schemas/manifest.schema.json` (check `policy_schema`, mirroring the
+witness `schema` check) immediately after the witness schema check and
+before any manifest-binding/trust check reads policy fields, so a
+malformed held policy — missing required fields (including `signature`),
+wrong field types, unknown matcher kinds, or a bad `trust` block shape —
+REFUSEs fail-closed at score 0 with a named `policy_schema: …` reason
+instead of crashing or ALLOWing; well-formed policies (mint-v1 output
+and the `test_verifier` fixture) record `policy_schema` PASS and verify
+exactly as before, with no held policy still refusing at
+`manifest_binding`.
