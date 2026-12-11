@@ -107,20 +107,18 @@ Negative legs (automated in `test_mint.py`): tampered
 `boundary.declared` → REFUSE (`digest`, or `boundary_binding` when
 re-signed); wrong miner key claiming the honest pubkey → REFUSE
 (`signature`); self-consistent wrong-key witness → REFUSE
-(`signature`, when `miner_key` is pinned — see below); wrong pinned
+(`signature`, when `miner_key` is pinned — see below); forged epoch
+head → REFUSE (anchor, when `head_key` is pinned); wrong pinned
 root → REFUSE (`trust_root`).
 
-## Miner pinning (TR-5) + remaining residuals
+## Signer pinning (TR-5 miner, TR-6 head) + remaining residuals
 
 Trust file (`--trust`): `{"root_key": hex, "min_rotation": int}` plus
-optional `"miner_key": hex` (miner pubkey). Mint emits the first two
-keys; add `miner_key` (e.g. the `--expected-miner-pub` value) to pin
-the witness signer. When present, witness `signature.pubkey` bytes
-MUST equal the pinned `miner_key` and verify under those bytes —
-embedded pubkey is a hint only — else REFUSE at `signature`
-("is not the pinned miner key"); a malformed `miner_key` REFUSEs at
-`trust_root` (fail-closed). When absent, legacy behaviour is preserved
-exactly (embedded-pubkey/TOFU for miner identity; `--expected-miner-pub`
-stays builder-side). Preserved as known residuals, not fixed here:
-TR-6 head-signer pinning, TR-3/TR-9 production-profile/floor policy,
-and G1 (lokahi bundle re-verification stays the caller's duty).
+optional `"miner_key": hex`, `"head_key": hex`. Mint emits only the
+first two; add `miner_key`/`head_key` to pin witness/epoch-head
+signers (heads: `anchor.py --verify --trust <file>`). Pinned:
+embedded pubkey/`signer` is a hint only — signature MUST verify
+under the pin bytes (REFUSE `signature` / anchor "pinned head key");
+malformed pin REFUSEs fail-closed. Absent pin: legacy behaviour
+exactly (TOFU / structural-only heads). Residuals, not fixed here:
+TR-3/TR-9, transparency chain pin threading, G1.

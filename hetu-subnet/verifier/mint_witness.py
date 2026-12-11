@@ -12,8 +12,10 @@ Minimal minting path on top of the shipped Layer-1 adapter
   Ed25519 key;
 * a trust file ``{"root_key": <issuer pub>, "min_rotation": 0}`` for the
   patched verifier's pinned-root check (CR-H05/H06 fix). Operators may add
-  ``"miner_key": <miner pub hex>`` to pin the witness signer (TR-5); the
-  minter does not emit it, so existing trust files are unchanged.
+  ``"miner_key": <miner pub hex>`` to pin the witness signer (TR-5) and
+  ``"head_key": <validator pub hex>`` to pin the epoch-head signer (TR-6,
+  enforced in ``ledger.anchor``); the minter emits neither, so existing
+  trust files are unchanged.
 
 v1 mintable scope is exactly one family (design
 ``NATIVE-WITNESS-DESIGN-2026-12-11.md`` ss1-2, ss8 defaults): lokahi

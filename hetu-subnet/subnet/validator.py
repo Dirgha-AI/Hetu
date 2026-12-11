@@ -271,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wallet-hotkey", default="default")
     parser.add_argument("--host", default="0.0.0.0", help="serve mode: bind address (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8092)
-    parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional)} pinning the manifest root key; the manifest signature must verify under that key, and miner_key, when present, must equal the witness signature.pubkey. Omit only for legacy/TOFU manifests held over an authenticated channel.")
+    parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest root key; the manifest signature must verify under that key, and miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification. Omit only for legacy/TOFU manifests held over an authenticated channel.")
     parser.add_argument("--trusted-senders", type=Path, help="JSON {hotkey: scheme} registry; default: every registered hotkey as sr25519")
     parser.add_argument("--max-request-age", type=float, default=service.DEFAULT_MAX_AGE_S, help="seconds a signed request stays fresh (default: 10)")
     parser.add_argument("--max-clock-skew", type=float, default=service.DEFAULT_MAX_CLOCK_SKEW_S, help="seconds of forward clock drift tolerated (default: 2)")

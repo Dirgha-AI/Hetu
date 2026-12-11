@@ -319,6 +319,20 @@ class TestNegativeLegs(MintTest):
         self.assertTrue(any("miner_key" in r for r in verdict.reasons),
                         verdict.reasons)
 
+    def test_malformed_pinned_head_key_refused_at_trust_root_TR6(self):
+        # Fail-closed (TR-6 mirror of the TR-5 leg above): a
+        # present-but-malformed head_key in the trust file refuses at
+        # trust_root even for the honest witness, instead of degrading
+        # to the legacy path. Head-signature enforcement itself lives in
+        # ledger.anchor.verify_anchor (tests/test_ledger.py).
+        trust = dict(self.trust_arg, head_key="not-a-pubkey")
+        verdict = self._verify(trust=trust)
+        self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
+        self.assertTrue(any(r.startswith("trust_root: ") for r in verdict.reasons),
+                        verdict.reasons)
+        self.assertTrue(any("head_key" in r for r in verdict.reasons),
+                        verdict.reasons)
+
     def test_wrong_pinned_root_refused_at_trust_root(self):
         verdict = self._verify(trust={"root_key": WRONG_ROOT_PUB, "min_rotation": 0})
         self.assertEqual(verdict.decision, "REFUSE")
