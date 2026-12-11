@@ -723,6 +723,15 @@ def _read_trust_file(
         if not _is_hex64(miner_key):
             return None, "trust file miner_key must be 64 lowercase hex digits"
         trust["miner_key"] = miner_key
+    # Optional TR-6 head-signer pin: absent (or null) preserves the legacy
+    # structural-only anchor path exactly; present-but-malformed fails
+    # closed here instead of degrading to that legacy path. Enforced
+    # against epoch heads in ledger.anchor.verify_anchor.
+    head_key = payload.get("head_key")
+    if head_key is not None:
+        if not _is_hex64(head_key):
+            return None, "trust file head_key must be 64 lowercase hex digits"
+        trust["head_key"] = head_key
     return trust, None
 
 
@@ -839,7 +848,11 @@ def verify_trust_root(
     The trust file may also carry an optional ``"miner_key": hex`` (TR-5):
     validated here as 64 lowercase hex (malformed refuses), and enforced
     against the witness in ``verify`` at the signature check. Absent, the
-    legacy embedded-pubkey path is preserved exactly.
+    legacy embedded-pubkey path is preserved exactly. Likewise an optional
+    ``"head_key": hex`` (TR-6) is validated here (malformed refuses at
+    ``trust_root``) and enforced against epoch heads in
+    ``ledger.anchor.verify_anchor``; absent, the legacy structural-only
+    anchor path is preserved exactly.
     """
     if not isinstance(manifest, Mapping):
         return "manifest is not a JSON object"
@@ -948,7 +961,10 @@ def verify(
     carry ``miner_key`` (TR-5): when present the witness ``signature.pubkey``
     bytes must equal it and the signature must verify under the pinned miner
     key -- the embedded pubkey is then a hint only. When absent (or trust is
-    None), behaviour is exactly the legacy embedded-pubkey path.
+    None), behaviour is exactly the legacy embedded-pubkey path. It may also
+    carry ``head_key`` (TR-6): malformed refuses at ``trust_root`` here, and
+    the pin is enforced against epoch heads in ``ledger.anchor`` -- this
+    function never sees a head and adds no head check of its own.
     ``previous_manifest`` checks the rotation-chain link from the previous
     epoch. Both default to None, which leaves legacy manifests and every
     earlier check unchanged.
@@ -1319,7 +1335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     verify_parser.add_argument(
         "--trust",
         type=Path,
-        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional)} pinning the manifest trust root; miner_key, when present, must equal the witness signature.pubkey",
+        help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest trust root; miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification",
     )
     verify_parser.add_argument(
         "--previous-manifest",

@@ -32,7 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ledger.head import HeadError, head_digest, validate_head  # noqa: E402
+from ledger.head import HeadError, head_digest, validate_head, verify_head  # noqa: E402
+from verifier.verify_witness import _is_hex64, _read_trust_file  # noqa: E402
 
 ANCHOR_VERSION = 1
 ANCHOR_MAGIC = b"H1"
@@ -136,8 +137,52 @@ def parse_anchor(payload: bytes) -> dict:
     return anchor
 
 
-def verify_anchor(anchor: Mapping[str, Any], head: Mapping[str, Any]) -> None:
-    """Recompute the binding and raise ``AnchorError`` on any mismatch."""
+def _pinned_head_key(
+    trust: Mapping[str, Any] | str | Path | None,
+    head_key: str | None,
+) -> str | None:
+    """Resolve the TR-6 head-signer pin, or None for the legacy path.
+
+    An explicit ``head_key`` pin wins; otherwise the pin is read from the
+    operator trust file/mapping (``_read_trust_file`` validates it as 64
+    lowercase hex). Absent pin (no trust, or no ``head_key`` in it) returns
+    None and the caller keeps the legacy structural-only behaviour exactly.
+    A supplied-but-malformed pin raises ``AnchorError`` (fail-closed): it
+    must never silently degrade to that legacy path.
+    """
+    if head_key is not None:
+        if not _is_hex64(head_key):
+            raise AnchorError(
+                "pinned head key must be 64 lowercase hex digits, got %r" % (head_key,)
+            )
+        return head_key
+    if trust is None:
+        return None
+    loaded, error = _read_trust_file(trust)
+    if error or loaded is None:
+        raise AnchorError(error or "trust file head_key cannot be read")
+    return loaded.get("head_key")
+
+
+def verify_anchor(
+    anchor: Mapping[str, Any],
+    head: Mapping[str, Any],
+    trust: Mapping[str, Any] | str | Path | None = None,
+    *,
+    head_key: str | None = None,
+) -> None:
+    """Recompute the binding and raise ``AnchorError`` on any mismatch.
+
+    TR-6: when a head-signer pin is configured -- ``head_key`` directly, or
+    ``head_key`` inside the operator trust file given as ``trust`` -- the
+    head signature must additionally verify under the PINNED key bytes
+    (``verify_head(head, pin)``); the embedded ``signer`` /
+    ``signature.pubkey`` are then hints only. Structural ``validate_head``
+    alone (the legacy behaviour, preserved exactly when no pin is
+    configured) is NOT signature verification: a self-consistent head
+    signed by the wrong key anchors cleanly without a pin and REFUSEs
+    under one, as ``AnchorError`` naming the pinned head key.
+    """
     validate_head(head)
     if not isinstance(anchor, Mapping):
         raise AnchorError("anchor must be a mapping, got %s" % type(anchor).__name__)
@@ -147,6 +192,19 @@ def verify_anchor(anchor: Mapping[str, Any], head: Mapping[str, Any]) -> None:
             raise AnchorError(
                 "anchor %s does not bind this head: %r != %r"
                 % (field, anchor.get(field), expected[field])
+            )
+    pin = _pinned_head_key(trust, head_key)
+    if pin is not None:
+        try:
+            verified = verify_head(head, pin)
+        except HeadError as exc:
+            raise AnchorError(
+                "head signature is not the pinned head key: %s" % exc
+            ) from exc
+        if not verified:
+            raise AnchorError(
+                "head signature does not verify under the pinned head key %s "
+                "(embedded signer is not trusted)" % pin
             )
     anchor_payload_bytes(anchor)
 
@@ -171,14 +229,26 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="also verify the anchor against the head after building",
     )
+    parser.add_argument(
+        "--trust",
+        type=Path,
+        default=None,
+        help=(
+            "operator trust file {\"root_key\": hex, \"min_rotation\": int, "
+            "\"head_key\": hex (optional)}; given, also verify (TR-6): when "
+            "head_key is present the head signature must verify under that "
+            "pinned key (embedded signer is a hint only); absent, the legacy "
+            "structural-only check runs"
+        ),
+    )
     args = parser.parse_args(argv)
 
     try:
         head = json.loads(args.head.read_text(encoding="utf-8"))
         anchor = build_anchor(head)
         payload = anchor_payload_bytes(anchor)
-        if args.verify:
-            verify_anchor(anchor, head)
+        if args.verify or args.trust is not None:
+            verify_anchor(anchor, head, trust=args.trust)
     except AnchorError as exc:
         print("anchor refused: %s" % exc, file=sys.stderr)
         return 3

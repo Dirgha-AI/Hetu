@@ -17,7 +17,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -475,6 +475,103 @@ class TestAnchor(unittest.TestCase):
         self.assertEqual(lines["length"], str(len(payload)))
         self.assertEqual(len(payload), anchor_mod.ANCHOR_PAYLOAD_BYTES)
         self.assertEqual(anchor_mod.parse_anchor(payload)["epoch"], 7)
+
+
+class TestHeadSignerPinning(unittest.TestCase):
+    """TR-6: epoch-head signature must verify under the pinned head key.
+
+    Mirrors the TR-5 miner-pinning discipline (test_mint.py): the trust
+    file's optional ``head_key`` pins the validator epoch-head signer and
+    embedded ``signer``/``signature.pubkey`` are hints only when a pin is
+    configured. Pre-TR-6, ``verify_anchor`` never looked at a signature
+    at all (structural ``validate_head`` + binding only), so a forged
+    head over valid epoch data anchored cleanly.
+    """
+
+    def _trust(self, head_key: str) -> dict:
+        # root_key only needs to be valid hex64 for the trust-file loader;
+        # the anchor path reads just the optional head_key pin from it.
+        return {"root_key": _pubkey(KEY), "min_rotation": 0, "head_key": head_key}
+
+    def test_forged_head_refused_under_pinned_head_key_TR6(self):
+        forged = _head(7, _verdicts(4), None, private_hex=KEY_OTHER)
+        # Self-consistent: valid signature under its OWN embedded key.
+        self.assertTrue(verify_head(forged))
+        anchor = anchor_mod.build_anchor(forged)
+        for pin_kwargs in (
+            {"trust": self._trust(_pubkey(KEY))},
+            {"head_key": _pubkey(KEY)},
+        ):
+            with self.subTest(pin=pin_kwargs):
+                with self.assertRaises(anchor_mod.AnchorError) as caught:
+                    anchor_mod.verify_anchor(anchor, forged, **pin_kwargs)
+                self.assertIn("pinned head key", str(caught.exception))
+        # Signer field claims the honest pin, signature made by wrong key.
+        claiming = _head(7, _verdicts(4), None)
+        attacker = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(KEY_OTHER))
+        claiming["signature"] = dict(
+            claiming["signature"],
+            pubkey=_pubkey(KEY_OTHER),
+            sig=attacker.sign(bytes.fromhex(head_digest(claiming))).hex(),
+        )
+        claiming_anchor = anchor_mod.build_anchor(claiming)
+        with self.assertRaises(anchor_mod.AnchorError) as caught:
+            anchor_mod.verify_anchor(claiming_anchor, claiming, head_key=_pubkey(KEY))
+        self.assertIn("pinned head key", str(caught.exception))
+        # No signature at all under a pin also refuses (never degrades).
+        unsigned = copy.deepcopy(_head(7, _verdicts(4), None))
+        del unsigned["signature"]
+        unsigned_anchor = anchor_mod.build_anchor(unsigned)
+        with self.assertRaises(anchor_mod.AnchorError) as caught:
+            anchor_mod.verify_anchor(unsigned_anchor, unsigned, head_key=_pubkey(KEY))
+        self.assertIn("pinned head key", str(caught.exception))
+
+    def test_honest_head_accepted_under_pinned_head_key_TR6(self):
+        head = _head(7, _verdicts(4), None)
+        anchor = anchor_mod.build_anchor(head)
+        anchor_mod.verify_anchor(anchor, head, trust=self._trust(_pubkey(KEY)))
+        anchor_mod.verify_anchor(anchor, head, head_key=_pubkey(KEY))
+
+    def test_forged_head_accepted_without_head_pin_TR6_legacy(self):
+        # CHARACTERIZATION -- legacy path, not a security claim: with no
+        # head_key configured anywhere, verify_anchor keeps its exact
+        # pre-TR-6 behaviour (structural binding only, no signature
+        # check), so the same forged-but-self-consistent head anchors.
+        # Operators who need TR-6 must configure head_key; see leg (a).
+        forged = _head(7, _verdicts(4), None, private_hex=KEY_OTHER)
+        anchor = anchor_mod.build_anchor(forged)
+        anchor_mod.verify_anchor(anchor, forged)
+        anchor_mod.verify_anchor(
+            anchor, forged, trust={"root_key": _pubkey(KEY), "min_rotation": 0}
+        )
+
+    def test_malformed_head_key_refused_TR6(self):
+        # Fail-closed: present-but-malformed head_key must not degrade to
+        # the legacy structural-only path, via trust file or direct pin.
+        head = _head(7, _verdicts(4), None)
+        anchor = anchor_mod.build_anchor(head)
+        with self.assertRaises(anchor_mod.AnchorError) as caught:
+            anchor_mod.verify_anchor(anchor, head, trust=self._trust("not-a-pubkey"))
+        self.assertIn("head_key", str(caught.exception))
+        with self.assertRaises(anchor_mod.AnchorError) as caught:
+            anchor_mod.verify_anchor(anchor, head, head_key="not-a-pubkey")
+        self.assertIn("head key", str(caught.exception))
+
+    def test_anchor_cli_refuses_forged_head_under_trust_TR6(self):
+        forged = _head(7, _verdicts(4), None, private_hex=KEY_OTHER)
+        with tempfile.TemporaryDirectory() as tmp:
+            head_path = Path(tmp) / "7.head.json"
+            head_path.write_text(json.dumps(forged), encoding="utf-8")
+            trust_path = Path(tmp) / "trust.json"
+            trust_path.write_text(json.dumps(self._trust(_pubkey(KEY))), encoding="utf-8")
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = anchor_mod.main(
+                    ["--head", str(head_path), "--trust", str(trust_path)]
+                )
+        self.assertEqual(code, 3)
+        self.assertIn("anchor refused", err.getvalue())
+        self.assertIn("pinned head key", err.getvalue())
 
 
 class TestTransparency(unittest.TestCase):
