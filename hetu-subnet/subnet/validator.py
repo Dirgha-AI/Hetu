@@ -121,6 +121,7 @@ def grade_witness(
     sender_hotkey: str | None = None,
     weights: Mapping[str, int] | None = None,
     run_replay: bool = False,
+    trust: Any = None,
 ) -> Verdict:
     """Run the full cascade. The hotkey cross-check is fail-closed: if the
     hotkey that signed the request differs from the hotkey inside the
@@ -141,6 +142,7 @@ def grade_witness(
         replay_ok=replay_ok,
         run_replay=run_replay,
         weights=weights,
+        trust=trust,
     )
 
 
@@ -212,6 +214,7 @@ def serve(args: argparse.Namespace) -> int:
             replay_ok=args.replay_ok,
             prior=prior,
             run_replay=args.replay_run,
+            trust=args.trust,
             netuid=args.netuid,
             epoch=args.epoch,
             max_age_s=args.max_request_age,
@@ -268,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wallet-hotkey", default="default")
     parser.add_argument("--host", default="0.0.0.0", help="serve mode: bind address (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8092)
+    parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int} pinning the manifest root key; the manifest signature must verify under that key. Omit only for legacy/TOFU manifests held over an authenticated channel.")
     parser.add_argument("--trusted-senders", type=Path, help="JSON {hotkey: scheme} registry; default: every registered hotkey as sr25519")
     parser.add_argument("--max-request-age", type=float, default=service.DEFAULT_MAX_AGE_S, help="seconds a signed request stays fresh (default: 10)")
     parser.add_argument("--max-clock-skew", type=float, default=service.DEFAULT_MAX_CLOCK_SKEW_S, help="seconds of forward clock drift tolerated (default: 2)")
@@ -287,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         replay_ok=args.replay_ok,
         prior=prior,
         run_replay=args.replay_run,
+        trust=args.trust,
     )
     print(json.dumps(verdict.as_dict(), indent=2, sort_keys=True))
     return 0 if verdict.decision == "ALLOW" else 1
