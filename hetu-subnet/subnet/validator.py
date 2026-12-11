@@ -124,6 +124,7 @@ def grade_witness(
     trust: Any = None,
     rotation_floor_state: Any = None,
     require_trust: bool = False,
+    rotation_ceremonies: Any = None,
 ) -> Verdict:
     """Run the full cascade. The hotkey cross-check is fail-closed: if the
     hotkey that signed the request differs from the hotkey inside the
@@ -147,6 +148,7 @@ def grade_witness(
         trust=trust,
         rotation_floor_state=rotation_floor_state,
         require_trust=require_trust,
+        rotation_ceremonies=rotation_ceremonies,
     )
 
 
@@ -186,6 +188,12 @@ def serve(args: argparse.Namespace) -> int:
         hotkey = transport.wallet_hotkey(wallet)
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         prior = json.loads(args.prior.read_text(encoding="utf-8")) if args.prior else None
+        ceremonies = (
+            json.loads(args.ceremonies.read_text(encoding="utf-8"))
+            if getattr(args, "ceremonies", None) else None
+        )
+        if ceremonies is not None and not isinstance(ceremonies, list):
+            raise ValueError("ceremonies file must be a JSON array of records")
         registered = transport.registered_senders(args.network, args.netuid)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print("cannot start validator: %s" % exc, file=sys.stderr)
@@ -221,6 +229,7 @@ def serve(args: argparse.Namespace) -> int:
             trust=args.trust,
             rotation_floor_state=args.rotation_floor_state,
             require_trust=args.require_trust,
+            rotation_ceremonies=ceremonies,
             netuid=args.netuid,
             epoch=args.epoch,
             max_age_s=args.max_request_age,
@@ -280,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--trust", type=Path, default=None, help="trust file {\"root_key\": hex, \"min_rotation\": int, \"miner_key\": hex (optional), \"head_key\": hex (optional)} pinning the manifest root key; min_rotation is the rotation floor (manifests below it REFUSE); the manifest signature must verify under that key, and miner_key, when present, must equal the witness signature.pubkey; head_key pins the epoch-head signer for ledger.anchor verification. Omit only for legacy/TOFU manifests held over an authenticated channel; pair with --require-trust in production so omitting it REFUSEs.")
     parser.add_argument("--require-trust", action="store_true", help="production profile: REFUSE at trust_root when no --trust file is supplied (no silent TOFU; trust=None never ALLOWs). Omit for the legacy TOFU/self-pinned default")
     parser.add_argument("--rotation-floor-state", type=Path, default=None, help="TR-9 operator rotation floor state file {\"highest_trust_floor\": int, \"highest_rotation_seen\": int}; when given, trust files/manifests below the previously seen floor REFUSE across files/restarts and accepted rotations bump it. Absent: only --trust min_rotation applies")
+    parser.add_argument("--ceremonies", type=Path, default=None, help="TR-7 validator-held rotation ceremony records: JSON array of hetu-rotation-ceremony/1 records beside the trust file (never miner-supplied). Required when --trust pins genesis_root_key (Tier A walk after trust_root; TR-9 bump deferred until it passes); malformed/missing file is a usage error (exit 2 in serve)")
     parser.add_argument("--trusted-senders", type=Path, help="JSON {hotkey: scheme} registry; default: every registered hotkey as sr25519")
     parser.add_argument("--max-request-age", type=float, default=service.DEFAULT_MAX_AGE_S, help="seconds a signed request stays fresh (default: 10)")
     parser.add_argument("--max-clock-skew", type=float, default=service.DEFAULT_MAX_CLOCK_SKEW_S, help="seconds of forward clock drift tolerated (default: 2)")
@@ -293,6 +303,16 @@ def main(argv: list[str] | None = None) -> int:
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     witness = json.loads(args.witness.read_text(encoding="utf-8"))
     prior = json.loads(args.prior.read_text(encoding="utf-8")) if args.prior else None
+    try:
+        ceremonies = (
+            json.loads(args.ceremonies.read_text(encoding="utf-8"))
+            if args.ceremonies else None
+        )
+        if ceremonies is not None and not isinstance(ceremonies, list):
+            raise ValueError("ceremonies file must be a JSON array of records")
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print("cannot read ceremonies: %s" % exc, file=sys.stderr)
+        return 2
     verdict = grade_witness(
         witness,
         manifest=manifest,
@@ -302,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         trust=args.trust,
         rotation_floor_state=args.rotation_floor_state,
         require_trust=args.require_trust,
+        rotation_ceremonies=ceremonies,
     )
     print(json.dumps(verdict.as_dict(), indent=2, sort_keys=True))
     return 0 if verdict.decision == "ALLOW" else 1

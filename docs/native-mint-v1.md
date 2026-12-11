@@ -130,6 +130,23 @@ legacy TOFU path. `--rotation-floor-state <state.json>` (verifier CLI
 and subnet validator `--help`) makes the floor monotonic across
 trust files/restarts; absent it, only the presented file's floor applies.
 
+TR-7 authenticated rotation: trust file may add v2 pins `genesis_root_key`,
+`genesis_ceremony_digest`, `ceremony_tip_digest`, `recovery_root_key` (single
+standby, Q1(b); differs from `root_key`/`genesis_root_key`), `steward_keys[]`,
+`trust_version` 1|2; present-but-malformed REFUSEs at `trust_root`, absent = legacy.
+Validator-held sidecar `rotation-ceremonies.json` (JSON array of
+`hetu-rotation-ceremony/1`, schema `schemas/rotation-ceremony.schema.json`; never
+in the manifest, never miner-supplied) is passed `--ceremonies <path>` (verifier
+and subnet validator; missing/malformed file = exit 2). With `genesis_root_key`
+pinned (Tier A) `verify` walks genesis→current after `trust_root`, before
+structural `rotation_chain`: `previous_record_digest` linkage, old-root
+cross-signature under previous chain bytes + new-root countersignature,
+head-witness mandatory when `head_key` pinned (Q2(a), genesis excepted), recovery
+needs recovery+new (+head when pinned) and no old-root sig (no standby pin ⇒
+REFUSE), floor after signatures, final root = pinned root, TR-9 bump deferred
+until the ceremony passes. No genesis pin ⇒ legacy "rotation not authenticated"
+(Tier B: "chain-internal only; genesis unpinned") — never authenticated.
+
 ## Production profile (TR-3): `--require-trust`
 
 Production verify/grade passes `--require-trust` with `--trust`
