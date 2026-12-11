@@ -1,0 +1,120 @@
+# Native witness minting v1 — runbook (E10 Layer 2)
+
+Minimal Layer-2 minting path: lokahi bundle → IR (Layer-1 adapter) →
+native `hetu-witness/1` + `hetu-policy/1` for the ONE attested family
+(`tool_not_in_manifest:<tool>` → `tool_absent`), verified ALLOW under
+pinned trust by the patched verifier (branch `fix/cr-h05-trust-root`,
+CR-H05/H06: manifest signature verified under the pinned root key).
+Everything else is do-not-mint, explicitly. Design:
+`/root/NATIVE-WITNESS-DESIGN-2026-12-11.md` (§1 field spec, §4 TR-1..TR-9,
+§8 defaults). Code: `hetu-subnet/verifier/mint_witness.py`; tests:
+`hetu-subnet/tests/test_mint.py`.
+
+## Scope (v1 limits)
+
+- Single org Ed25519 issuer (= `trust.root_key`), separate miner key.
+  No FROST as policy signer. No backfill of declared texts.
+- Mintable: exactly one `tool_absent` rule for the attested tool, and
+  only when the tool is absent from the lokahi manifest tool table
+  (closed-world premise). Declared text (authored one-liner):
+  `tool <tool> is not in the signed manifest`.
+- Signing recipe mirrors the verifier exactly: digest = BLAKE3-256 over
+  RFC 8785 canonical body minus `signature`
+  (`hetu-subnet/verifier/verify_witness.py:193-196` `witness_digest`),
+  sig = Ed25519 over the digest bytes (`sign_witness` :242-260; policy
+  signer is the production form of `tests/test_verifier.py:94-110`).
+- Epoch 0, single-epoch trust window [0,0], rotation_counter 0,
+  netuid 0 = offline dev label (design §8 Q2 default a).
+
+## SS58 handling (decision)
+
+Schema fields exist (`witness.schema.json:264-268` pattern
+`^[1-9A-HJ-NP-Za-km-z]{47,48}$`; policy `issuer_hotkey` minLength 48,
+`manifest.schema.json:32-36`) but no SS58 library is in
+`requirements.txt` and the verifier validates the regex only (design
+D8). Per the v1 design placeholder policy: **hotkeys are caller-supplied
+TEST regex-shaped placeholders, checksum is NOT validated and no checksum
+logic is invented.** The minter enforces the regex (48 chars for the
+issuer so one value satisfies both schemas) and ships no default hotkey.
+Real sr25519 ↔ Ed25519 registry binding (design §3.2) is out of scope.
+
+## Reviewer commands (all outputs to scratch, keys never in repo)
+
+```bash
+# from repo root, deps: pip install -r hetu-subnet/requirements.txt
+PY=python3
+mkdir -p /tmp/mint-keys /tmp/mint-out
+
+# 1. TEST-ONLY throwaway keys (cryptography; chmod 600; never commit)
+$PY - <<'EOF'
+import os
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+for name in ("issuer", "miner"):
+    priv = Ed25519PrivateKey.generate()
+    raw = priv.private_bytes(serialization.Encoding.Raw,
+                             serialization.PrivateFormat.Raw,
+                             serialization.NoEncryption())
+    pub = priv.public_key().public_bytes(serialization.Encoding.Raw,
+                                         serialization.PublicFormat.Raw)
+    p = "/tmp/mint-keys/%s.key" % name
+    open(p, "w").write(raw.hex() + "\n"); os.chmod(p, 0o600)
+    open("/tmp/mint-keys/%s.pub" % name, "w").write(pub.hex() + "\n")
+EOF
+
+# 2. Regenerate ONE attested bundle -> IR via the Layer-1 adapter
+#    (lokahi-adapter checkout, branch feat/hetu-adapter; uses its shipped
+#    test fixture forbidden_tool_absent_bundle, drop_all_records pattern)
+(cd /path/to/lokahi-adapter && $PY -c "
+import json, sys
+sys.path.insert(0, 'tests')
+from test_hetu_ingest import forbidden_tool_absent_bundle
+json.dump(forbidden_tool_absent_bundle(),
+          open('/tmp/mint-out/bundle-attested.json', 'w'), indent=2, sort_keys=True)
+" && $PY -m tools.hetu_ingest \
+    /tmp/mint-out/bundle-attested.json --out /tmp/mint-out/ir-attested.json)
+
+# 3. Mint policy + witness + trust (exit 1 + refuse[code] = do-not-mint)
+$PY hetu-subnet/verifier/mint_witness.py mint \
+  --ir /tmp/mint-out/ir-attested.json \
+  --issuer-key /tmp/mint-keys/issuer.key --miner-key /tmp/mint-keys/miner.key \
+  --expected-miner-pub "$(cat /tmp/mint-keys/miner.pub)" \
+  --issuer-hotkey "1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" \
+  --miner-hotkey "1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" \
+  --model-id "test/lokahi-mint-v1" \
+  --container-digest "sha256:abababababababababababababababababababababababababababababababab" \
+  --epoch 0 --nonce 7 --netuid 0 \
+  --out-policy /tmp/mint-out/policy.json \
+  --out-witness /tmp/mint-out/witness.json \
+  --out-trust /tmp/mint-out/trust.json
+
+# 4. Verify ALLOW under pinned trust (needs a disjoint prior corpus)
+printf '[[{"tool":"read_meter","input":{}}]]' > /tmp/mint-out/prior.json
+$PY hetu-subnet/verifier/verify_witness.py verify \
+  --witness /tmp/mint-out/witness.json \
+  --manifest /tmp/mint-out/policy.json \
+  --prior /tmp/mint-out/prior.json \
+  --trust /tmp/mint-out/trust.json --replay-run
+# expect: decision: ALLOW, exit 0, trust_root PASS (pinned)
+
+# 5. Tests
+$PY hetu-subnet/tests/test_mint.py
+$PY hetu-subnet/tests/test_verifier.py
+$PY hetu-subnet/tests/test_rotation.py
+```
+
+Negative legs (automated in `test_mint.py`): tampered
+`boundary.declared` → REFUSE (`digest`, or `boundary_binding` when
+re-signed); wrong miner key claiming the honest pubkey → REFUSE
+(`signature`); wrong pinned root → REFUSE (`trust_root`).
+
+## Known residual (honest)
+
+The patched verifier pins the **issuer** root (TR-1/TR-2) but has no
+miner-pubkey pinning (TR-5, design D9): a fully self-consistent witness
+signed by an unexpected miner key still ALLOWs via the embedded
+`signature.pubkey` (`verify_witness.py:928-936`). v1 mitigates
+builder-side with `--expected-miner-pub`; `test_mint.py` pins the
+residual explicitly so it cannot silently change. Likewise G1 (lokahi
+bundle re-verification with lokahi tooling) remains the caller's duty —
+IR provenance is marked unverified by the Layer-1 adapter.
