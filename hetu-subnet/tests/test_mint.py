@@ -528,10 +528,10 @@ class TestIssuerBindingTR4(MintTest):
 
         verdict = self._verify(self._resigned(mutate), manifest=policy)
         self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
-        check = self._check(verdict, "manifest_binding")
+        check = self._check(verdict, "policy_schema")
         self.assertIsNotNone(check)
         self.assertFalse(check.passed, verdict.checks)
-        self.assertIn("issuer_hotkey", check.detail)
+        self.assertIn("'issuer_hotkey' is a required property", check.detail)
 
     # Design ss3.4 fallback (TR-8 absent in this base): a non-object held
     # policy refuses at manifest_binding instead of raising AttributeError.
@@ -540,10 +540,10 @@ class TestIssuerBindingTR4(MintTest):
         verdict = vw.verify(self.witness, manifest=["not", "an", "object"],
                             prior=PRIOR, run_replay=True, trust=self.trust_arg)
         self.assertEqual(verdict.decision, "REFUSE", verdict.reasons)
-        check = self._check(verdict, "manifest_binding")
+        check = self._check(verdict, "policy_schema")
         self.assertIsNotNone(check)
         self.assertFalse(check.passed, verdict.checks)
-        self.assertIn("not an object", check.detail)
+        self.assertIn("is not of type 'object'", check.detail)
 
     # T12: minter emits the pin; freshly minted trust file ALLOWs.
     def test_T12_minter_emits_issuer_pin_and_allows(self):
