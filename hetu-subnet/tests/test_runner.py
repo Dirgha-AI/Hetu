@@ -326,6 +326,13 @@ class TestContainerHardening(unittest.TestCase):
         self.assertIn("USER 65534:65534", text)
         self.assertIn("COPY policy/ policy/", text)
         self.assertIn("--no-cache-dir", text)
+        # Build-time import check must cover the isolated worker itself,
+        # under the -S/PYTHONPATH conditions it runs in, transitively
+        # importing policy.bundle/policy.engine/verifier.verify_witness.
+        self.assertIn('python3 -c "import blake3, cryptography, jsonschema"', text)
+        self.assertIn(
+            'PYTHONPATH=/hetu python3 -S -c "import policy.worker"', text
+        )
         self.assertIn("HEALTHCHECK is omitted deliberately", text)
         self.assertFalse(
             any(line.strip().startswith("HEALTHCHECK ") for line in text.splitlines())
