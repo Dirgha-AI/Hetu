@@ -53,7 +53,7 @@
           <span class="skeleton-line" aria-hidden="true"></span>
         </p>
         <dl class="specimen-meta">
-          <div><dt>Leaves</dt><dd><span data-tree-size>12</span> verdicts</dd></div>
+          <div><dt>Leaves</dt><dd><span data-tree-size>16</span> verdicts</dd></div>
           <div><dt>Hash</dt><dd>BLAKE3-256</dd></div>
           <div><dt>Status</dt><dd>Built offline · not anchored</dd></div>
         </dl>
@@ -63,12 +63,11 @@
 
     <div class="wrap">
       <div class="meta-strip" role="list" aria-label="Repository facts">
-        <div class="meta-item" role="listitem"><span class="meta-figure" id="meta-passed">12/12</span><span class="meta-label">conformance vectors</span></div>
-        <div class="meta-item" role="listitem"><span class="meta-figure">198</span><span class="meta-label">tests · 0 skipped</span></div>
-        <div class="meta-item" role="listitem"><span class="meta-figure">3</span><span class="meta-label">receipt formats</span></div>
+        <div class="meta-item" role="listitem"><span class="meta-figure" id="meta-passed">16/16</span><span class="meta-label">conformance vectors</span></div>
+        <div class="meta-item" role="listitem"><span class="meta-figure">4</span><span class="meta-label">receipt formats</span></div>
         <div class="meta-item" role="listitem"><span class="meta-figure">0</span><span class="meta-label">floats in scoring</span></div>
       </div>
-      <p class="adapter-note">Registered adapters: <code>hetu</code> (native), <code>tracekit</code> <code>.tkb</code>, <code>vaara</code> <code>receipt/v1</code>. lokahi, OAR and verified-runs are mapped in the IR, not yet registered as ingest formats.</p>
+      <p class="adapter-note">Registered adapters: <code>hetu</code> (native), <code>lokahi</code> <code>lokahi-evidence/1</code> / <code>lokahi-evidence-range/2</code>, <code>tracekit</code> <code>.tkb</code>, <code>vaara</code> <code>receipt/v1</code>. OAR and verified-runs are mapped in the IR, not yet registered as ingest formats.</p>
     </div>
   </section>
 
@@ -143,7 +142,7 @@
           <h2 id="conformance-title">The pass table is the product.</h2>
         </div>
         <div class="section-intro">
-          <p>A vector is data, never code: a receipt in a foreign format, the verdict it must produce, and the digest or refusal fragment that proves it. Any implementation can be scored against the same twelve files — including one that is not ours.</p>
+          <p>A vector is data, never code: a receipt in a foreign format, the verdict it must produce, and the digest or refusal fragment that proves it. Any implementation can be scored against the same sixteen files — including one that is not ours.</p>
           <p class="intro-fine">Refusal vectors name a <code>reason_contains</code> fragment instead of a digest, so an implementation has to fail for the right reason.</p>
         </div>
       </div>
@@ -166,7 +165,7 @@
         <div class="spec-facts">
           <div class="fact"><span class="fact-key">Run the gate</span><code>python3 conformance/run.py --vectors conformance/vectors</code></div>
           <div class="fact"><span class="fact-key">Exit codes</span><span>0 allow · 1 refuse · 3 escalate</span></div>
-          <div class="fact"><span class="fact-key">Formats</span><span>hetu · tracekit · vaara, four vectors each</span></div>
+          <div class="fact"><span class="fact-key">Formats</span><span>hetu · lokahi · tracekit · vaara, four vectors each</span></div>
           <div class="fact"><span class="fact-key">Failure shape</span><span>a vector passes only when status and digest or reason both match</span></div>
         </div>
       </div>
@@ -180,8 +179,9 @@
         <div class="table-panel">
           <div class="table-toolbar">
             <div class="chips" role="group" aria-label="Filter vectors by format">
-              <button type="button" class="chip" data-format="all" aria-pressed="true">All <span class="chip-count">12</span></button>
+              <button type="button" class="chip" data-format="all" aria-pressed="true">All <span class="chip-count">16</span></button>
               <button type="button" class="chip" data-format="hetu" aria-pressed="false">hetu <span class="chip-count">4</span></button>
+              <button type="button" class="chip" data-format="lokahi" aria-pressed="false">lokahi <span class="chip-count">4</span></button>
               <button type="button" class="chip" data-format="tracekit" aria-pressed="false">tracekit <span class="chip-count">4</span></button>
               <button type="button" class="chip" data-format="vaara" aria-pressed="false">vaara <span class="chip-count">4</span></button>
             </div>
@@ -213,7 +213,7 @@
             <button type="button" class="button button-ghost" id="retry-load">Retry</button>
           </div>
 
-          <p class="table-note">Generated <span id="report-date">2026-12-02</span> by <code>python3 conformance/run.py --json</code>. Regenerate the artifact with <code>python3 tools/build_site_data.py</code>.</p>
+          <p class="table-note">Generated <span id="report-date">2026-12-11</span> by <code>python3 conformance/run.py --json</code>. Regenerate the artifact with <code>python3 tools/build_site_data.py</code>.</p>
         </div>
       </div>
     </div>
@@ -239,7 +239,7 @@
           <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
         </div>
         <dl class="specimen-meta">
-          <div><dt>Tree size</dt><dd><span data-tree-size>12</span> leaves</dd></div>
+          <div><dt>Tree size</dt><dd><span data-tree-size>16</span> leaves</dd></div>
           <div><dt>Leaves digest</dt><dd class="mono-wrap" id="leaves-digest">…</dd></div>
           <div><dt>Anchor status</dt><dd>Offline artifact · not broadcast</dd></div>
         </dl>
@@ -258,9 +258,9 @@
       <figure class="code-figure">
 <pre class="code-block"><code><span class="c-comment"># from the repository root</span>
 cd hetu-subnet
-python3 -m unittest discover tests        <span class="c-comment"># 198 tests, 0 skipped</span>
+python3 -m unittest discover tests
 python3 conformance/run.py --vectors conformance/vectors
-<span class="c-comment"># 12/12 vectors · exit 0</span></code></pre>
+<span class="c-comment"># 16/16 vectors · exit 0</span></code></pre>
         <figcaption>Requires Python 3.11 and the hash-locked set in <code>requirements.txt</code>.</figcaption>
       </figure>
     </div>
@@ -272,7 +272,7 @@ python3 conformance/run.py --vectors conformance/vectors
     <div class="footer-brand">
       <p class="footer-wordmark">Hetu</p>
       <p class="footer-line">The adjudication and settlement layer of the Dirgha AI verification stack.</p>
-      <p class="footer-line footer-mono">198 tests · 12/12 conformance · Apache-2.0</p>
+      <p class="footer-line footer-mono">16/16 conformance · Apache-2.0</p>
     </div>
     <nav class="footer-nav" aria-label="Repository documents">
       <div>
