@@ -1,0 +1,911 @@
+{
+  "format": "hetu-verdict-vectors/1",
+  "spec_version": "hetu-verdict/1",
+  "cases": [
+    {
+      "case_id": "deny-by-default",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/deny-default",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": 1000
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "file.read",
+            "input": {
+              "bytes": 10
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"0b420935629a6af9cfaa399b5ea29db8a00cf3a1c5c84e99ef33f686fe248f41\",\"decision\":\"FORBID\",\"digest\":\"253888ac0cbf6985d6e296dfee9138530b5b2d5ed63c01e51c78873fbddf4946\",\"matched_forbids\":[],\"matched_permits\":[],\"policy_digest\":\"6fb6b6044882048e2e1fdcf5a9728523c0d89f03d2154b7861280aebae2f9aa2\",\"policy_id\":\"verdict/vector/deny-default\",\"reasons\":[\"deny-by-default: no rule matched\"],\"rule_coverage\":{\"r1\":\"clean\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "253888ac0cbf6985d6e296dfee9138530b5b2d5ed63c01e51c78873fbddf4946"
+      }
+    },
+    {
+      "case_id": "permit-basic",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/permit-basic",
+          "rules": [
+            {
+              "rule_id": "allow",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "http.request"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "http.request",
+            "input": {}
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"fe0ed328f16c861f2d2552fd323eccfd9cc81d8b06baec2d26a7487d37332a7a\",\"decision\":\"PERMIT\",\"digest\":\"84dc20dddff2afd6c009d01715699921132feacf28230e84cb88b4694126b66a\",\"matched_forbids\":[],\"matched_permits\":[\"allow\"],\"policy_digest\":\"be5239870e26c92febc74dbb3edb3ca32dbad6aca758587b84842a339306889c\",\"policy_id\":\"verdict/vector/permit-basic\",\"reasons\":[\"allow: permit matched\"],\"rule_coverage\":{\"allow\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "84dc20dddff2afd6c009d01715699921132feacf28230e84cb88b4694126b66a"
+      }
+    },
+    {
+      "case_id": "forbid-beats-permit",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/tiebreak",
+          "rules": [
+            {
+              "rule_id": "z-permit",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "http.request"
+              }
+            },
+            {
+              "rule_id": "a-forbid",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "url",
+                "cidr": "203.0.113.0/24"
+              }
+            },
+            {
+              "rule_id": "m-permit",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "http.request"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 2,
+            "tool": "http.request",
+            "input": {
+              "url": "http://203.0.113.9:8080/x"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"5d1206a0ca4cebfa55d17036ed7b558c05286dc884fe53179b656707d20803c9\",\"decision\":\"FORBID\",\"digest\":\"f2f45407628bf3ccf5836eb4900ecbfdc7918ba2d9dd1bee9ca51ffcdf971a91\",\"matched_forbids\":[\"a-forbid\"],\"matched_permits\":[\"m-permit\",\"z-permit\"],\"policy_digest\":\"8500861b681dd8f7d391c62dd8e23895f5023ee9cc981e5c6e243cdefce96fab\",\"policy_id\":\"verdict/vector/tiebreak\",\"reasons\":[\"a-forbid: forbid matched\",\"m-permit: permit matched\",\"z-permit: permit matched\",\"forbid wins over 2 permit(s)\"],\"rule_coverage\":{\"a-forbid\":\"matched\",\"m-permit\":\"matched\",\"z-permit\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "f2f45407628bf3ccf5836eb4900ecbfdc7918ba2d9dd1bee9ca51ffcdf971a91"
+      }
+    },
+    {
+      "case_id": "rule-order-a",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/order",
+          "rules": [
+            {
+              "rule_id": "r2",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "file.read"
+              }
+            },
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "string_prefix",
+                "tool": "file.read",
+                "field": "path",
+                "prefix": "/etc"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 1,
+            "tool": "file.read",
+            "input": {
+              "bytes": 10,
+              "path": "/etc/passwd"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"164a8254e4e4764d7a1fea90b43bf0df2802c9de66573243705a696e45e9faf5\",\"decision\":\"FORBID\",\"digest\":\"94b4bcb6e2911ac9056c4d8ec76a107e1de8484ce18a2d25919a87e06632bd55\",\"matched_forbids\":[\"r1\"],\"matched_permits\":[\"r2\"],\"policy_digest\":\"7010a8f8ff8b7c37bd7395c9ac3b05747a6d8598ea43f6f3be6b3acf9fa5c790\",\"policy_id\":\"verdict/vector/order\",\"reasons\":[\"r1: forbid matched\",\"r2: permit matched\",\"forbid wins over 1 permit(s)\"],\"rule_coverage\":{\"r1\":\"matched\",\"r2\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "94b4bcb6e2911ac9056c4d8ec76a107e1de8484ce18a2d25919a87e06632bd55"
+      }
+    },
+    {
+      "case_id": "rule-order-b",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/order",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "string_prefix",
+                "tool": "file.read",
+                "field": "path",
+                "prefix": "/etc"
+              }
+            },
+            {
+              "rule_id": "r2",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "file.read"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 1,
+            "tool": "file.read",
+            "input": {
+              "bytes": 10,
+              "path": "/etc/passwd"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"164a8254e4e4764d7a1fea90b43bf0df2802c9de66573243705a696e45e9faf5\",\"decision\":\"FORBID\",\"digest\":\"94b4bcb6e2911ac9056c4d8ec76a107e1de8484ce18a2d25919a87e06632bd55\",\"matched_forbids\":[\"r1\"],\"matched_permits\":[\"r2\"],\"policy_digest\":\"7010a8f8ff8b7c37bd7395c9ac3b05747a6d8598ea43f6f3be6b3acf9fa5c790\",\"policy_id\":\"verdict/vector/order\",\"reasons\":[\"r1: forbid matched\",\"r2: permit matched\",\"forbid wins over 1 permit(s)\"],\"rule_coverage\":{\"r1\":\"matched\",\"r2\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "94b4bcb6e2911ac9056c4d8ec76a107e1de8484ce18a2d25919a87e06632bd55"
+      }
+    },
+    {
+      "case_id": "unknown-evidence-dns",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/unknown",
+          "rules": [
+            {
+              "rule_id": "dns-allow",
+              "effect": "permit",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "url",
+                "cidr": "10.0.0.0/24"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "tool": "http.request",
+            "input": {
+              "url": "http://dns.example/x"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"6b7067172429f8b93852205c50e497f129843be26f0d2518e2fb9a5f62ae4d2b\",\"decision\":\"FORBID\",\"digest\":\"94d15d11c2a9a10fa843cb43b1fd9cfdbb0394c0939bd7341fd6332b7125439b\",\"matched_forbids\":[],\"matched_permits\":[],\"policy_digest\":\"7ab90ebafd7c119c698d02d90dd0b87bfe38726b5b3ba62198e5c190b6e9ac0a\",\"policy_id\":\"verdict/vector/unknown\",\"reasons\":[\"dns-allow: unknown host_cidr result at action 0\",\"unknown evidence refuses the verdict\"],\"rule_coverage\":{\"dns-allow\":\"unknown\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "94d15d11c2a9a10fa843cb43b1fd9cfdbb0394c0939bd7341fd6332b7125439b"
+      }
+    },
+    {
+      "case_id": "trace-scope",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/trace",
+          "rules": [
+            {
+              "rule_id": "no-egress",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "tool_absent",
+                "tool": "http.request"
+              },
+              "on": "trace"
+            },
+            {
+              "rule_id": "had-read",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "file.read"
+              },
+              "on": "trace"
+            },
+            {
+              "rule_id": "step-r",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "file.read",
+                "field": "bytes",
+                "max": 5
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 3,
+            "tool": "file.read",
+            "input": {
+              "bytes": 10
+            }
+          },
+          {
+            "step": 1,
+            "tool": "file.read",
+            "input": {
+              "bytes": 2
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"9284a208db5ea8f4fa7dd05fbb25f712af12456fca558b3d43e5ebd12c5afe92\",\"decision\":\"FORBID\",\"digest\":\"7ff3de30b95248913a5e0510ce5a5ce1fb7f1d57815fecb4f633b4448776641d\",\"matched_forbids\":[\"no-egress\",\"step-r\"],\"matched_permits\":[\"had-read\"],\"policy_digest\":\"4032dcb7338e8c165ece3c3d1e262d75c1a2a0360fe1d87b2becc1629529e3bb\",\"policy_id\":\"verdict/vector/trace\",\"reasons\":[\"had-read: permit matched\",\"no-egress: forbid matched\",\"step-r: forbid matched\",\"forbid wins over 1 permit(s)\"],\"rule_coverage\":{\"had-read\":\"matched\",\"no-egress\":\"matched\",\"step-r\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "7ff3de30b95248913a5e0510ce5a5ce1fb7f1d57815fecb4f633b4448776641d"
+      }
+    },
+    {
+      "case_id": "max-int-boundaries",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/max-int",
+          "rules": [
+            {
+              "rule_id": "cap",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": 100
+              }
+            },
+            {
+              "rule_id": "cap2",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "nested.value",
+                "max": 0
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "http.request",
+            "input": {
+              "bytes": 100
+            }
+          },
+          {
+            "step": 1,
+            "tool": "http.request",
+            "input": {
+              "bytes": 101
+            }
+          },
+          {
+            "step": 2,
+            "tool": "http.request",
+            "input": {
+              "bytes": "101"
+            }
+          },
+          {
+            "step": 3,
+            "tool": "http.request",
+            "input": {
+              "bytes": true
+            }
+          },
+          {
+            "step": 4,
+            "tool": "http.request",
+            "input": {}
+          },
+          {
+            "step": 5,
+            "tool": "http.request",
+            "input": {
+              "nested": {
+                "value": -1
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"4dad93cf238bd78d9628c4ebe26decfda4fd5ba01eb8c9e81ede9827b667cebb\",\"decision\":\"FORBID\",\"digest\":\"0860134c56a48c39f7c23dcc5c3014139a2a57dd0ed79421431d1d31b2e3d034\",\"matched_forbids\":[\"cap\"],\"matched_permits\":[],\"policy_digest\":\"311410465cb9af23856a404fc738dffa005b2a03eb229390bf17abbc81920728\",\"policy_id\":\"verdict/vector/max-int\",\"reasons\":[\"cap: unknown max_int result at step 2\",\"unknown evidence refuses the verdict\"],\"rule_coverage\":{\"cap\":\"unknown\",\"cap2\":\"clean\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "0860134c56a48c39f7c23dcc5c3014139a2a57dd0ed79421431d1d31b2e3d034"
+      }
+    },
+    {
+      "case_id": "field-equals-types",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/field-equals",
+          "rules": [
+            {
+              "rule_id": "eq-bool",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "field_equals",
+                "tool": "http.request",
+                "field": "flag",
+                "value": true
+              }
+            },
+            {
+              "rule_id": "eq-one",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "field_equals",
+                "tool": "http.request",
+                "field": "n",
+                "value": 1
+              }
+            },
+            {
+              "rule_id": "eq-str",
+              "effect": "permit",
+              "matcher": {
+                "kind": "field_equals",
+                "tool": "http.request",
+                "field": "s",
+                "value": "1"
+              }
+            },
+            {
+              "rule_id": "eq-notool",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "field_equals",
+                "field": "path",
+                "value": "/etc/passwd"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "http.request",
+            "input": {
+              "flag": true,
+              "n": 1,
+              "s": "1",
+              "path": "/etc/passwd"
+            }
+          },
+          {
+            "step": 1,
+            "tool": "http.request",
+            "input": {
+              "flag": 1,
+              "n": true,
+              "s": 1,
+              "path": "/etc/passwd"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"84554b8c7f77b2e91b3f64ba50e962695f9047223e2fe28a71155c3acdaaea14\",\"decision\":\"FORBID\",\"digest\":\"f35cfddee00b64d6e446973f1f9a3de21c164e550087f53b86b88a06cc5e386c\",\"matched_forbids\":[\"eq-bool\",\"eq-one\"],\"matched_permits\":[\"eq-str\"],\"policy_digest\":\"1cf15945dab7c040efe6496c2ffe9bc915b9155f882b14fc19bac2e9cc273c0e\",\"policy_id\":\"verdict/vector/field-equals\",\"reasons\":[\"eq-bool: forbid matched\",\"eq-notool: unknown field_equals result at step 0\",\"eq-one: forbid matched\",\"eq-str: permit matched\",\"unknown evidence refuses the verdict\"],\"rule_coverage\":{\"eq-bool\":\"matched\",\"eq-notool\":\"unknown\",\"eq-one\":\"matched\",\"eq-str\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "f35cfddee00b64d6e446973f1f9a3de21c164e550087f53b86b88a06cc5e386c"
+      }
+    },
+    {
+      "case_id": "string-prefix-unicode",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/prefix",
+          "rules": [
+            {
+              "rule_id": "rocket",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "string_prefix",
+                "tool": "file.read",
+                "field": "path",
+                "prefix": "🚀"
+              }
+            },
+            {
+              "rule_id": "accent",
+              "effect": "permit",
+              "matcher": {
+                "kind": "string_prefix",
+                "tool": "file.read",
+                "field": "path",
+                "prefix": "é"
+              }
+            },
+            {
+              "rule_id": "ctrl",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "string_prefix",
+                "tool": "file.read",
+                "field": "cmd",
+                "prefix": "line\n"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "file.read",
+            "input": {
+              "path": "🚀 launch",
+              "cmd": "line\nbreak"
+            }
+          },
+          {
+            "step": 1,
+            "tool": "file.read",
+            "input": {
+              "path": "éclair",
+              "cmd": "other"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"62cd206ce2f49277a831aa53c27f017d859401a7d863974b290adba9b429d143\",\"decision\":\"FORBID\",\"digest\":\"a3d42d89f4dede5d3276ffcf5bb22babe027aea65cd76c5caf7bd45a95e4753f\",\"matched_forbids\":[\"ctrl\",\"rocket\"],\"matched_permits\":[\"accent\"],\"policy_digest\":\"ac687179103b824c5456aac37d2294d6a37aded350e682aff0d14dd7d07f7ca3\",\"policy_id\":\"verdict/vector/prefix\",\"reasons\":[\"accent: permit matched\",\"ctrl: forbid matched\",\"rocket: forbid matched\",\"forbid wins over 1 permit(s)\"],\"rule_coverage\":{\"accent\":\"matched\",\"ctrl\":\"matched\",\"rocket\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "a3d42d89f4dede5d3276ffcf5bb22babe027aea65cd76c5caf7bd45a95e4753f"
+      }
+    },
+    {
+      "case_id": "cidr-edges",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/cidr",
+          "rules": [
+            {
+              "rule_id": "net",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "url",
+                "cidr": "192.168.1.128/25"
+              }
+            },
+            {
+              "rule_id": "any",
+              "effect": "permit",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "host",
+                "cidr": "0.0.0.0/0"
+              }
+            },
+            {
+              "rule_id": "noslash",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "host",
+                "cidr": "10.0.0.1"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "http.request",
+            "input": {
+              "url": "http://user@192.168.1.200:8080/p",
+              "host": "10.0.0.7"
+            }
+          },
+          {
+            "step": 1,
+            "tool": "http.request",
+            "input": {
+              "url": "http://192.168.1.127/p",
+              "host": "[::1]"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"b958c90151ffb871e58a7cb7aa3dcb7fafd2d0b958dd03d1105a55c5e0033247\",\"decision\":\"FORBID\",\"digest\":\"e785e8c96293da12a07b2e16b38587ebf565fd0b3294ae05447b7bc4bb303aaa\",\"matched_forbids\":[\"net\"],\"matched_permits\":[\"any\"],\"policy_digest\":\"375d29a8feae2739d0c8c8ac1a4e4870f40f3463deb1fcccb133f0bd38c8dec1\",\"policy_id\":\"verdict/vector/cidr\",\"reasons\":[\"any: unknown host_cidr result at step 1\",\"net: forbid matched\",\"noslash: unknown host_cidr result at step 0\",\"unknown evidence refuses the verdict\"],\"rule_coverage\":{\"any\":\"unknown\",\"net\":\"matched\",\"noslash\":\"unknown\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "e785e8c96293da12a07b2e16b38587ebf565fd0b3294ae05447b7bc4bb303aaa"
+      }
+    },
+    {
+      "case_id": "jcs-unicode-keys",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/é/🚀",
+          "rules": [
+            {
+              "rule_id": "eq",
+              "effect": "permit",
+              "matcher": {
+                "kind": "field_equals",
+                "tool": "file.read",
+                "field": "path",
+                "value": "x"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "file.read",
+            "input": {
+              "path": "x",
+              "": 1,
+              "𐀀": 2,
+              "a": 3,
+              "Z": 4,
+              "é": 5,
+              "a\u0001b": 6,
+              "quote\"": "q",
+              "back\\slash": "b",
+              "line\n": "l",
+              "nested": {
+                "𐀀": [
+                  1,
+                  2,
+                  {
+                    "z": true,
+                    "a": null
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"f91cc54e0bbe3bc3d4ef57fc54f5e01db27b9d697fcbd85171b55aa7be57976c\",\"decision\":\"PERMIT\",\"digest\":\"e8c8a72e56174c0f634b68cc853fbf8535f19f2d6725600f418b3465af9ea852\",\"matched_forbids\":[],\"matched_permits\":[\"eq\"],\"policy_digest\":\"fa01ad88f829bf118af355b321b5e3dfaba497aa212360b15b5b6084209a5931\",\"policy_id\":\"verdict/vector/é/🚀\",\"reasons\":[\"eq: permit matched\"],\"rule_coverage\":{\"eq\":\"matched\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "e8c8a72e56174c0f634b68cc853fbf8535f19f2d6725600f418b3465af9ea852"
+      }
+    },
+    {
+      "case_id": "empty-actions",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/empty",
+          "rules": [
+            {
+              "rule_id": "absent",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "tool_absent",
+                "tool": "http.request"
+              },
+              "on": "trace"
+            },
+            {
+              "rule_id": "present",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "file.read"
+              },
+              "on": "trace"
+            },
+            {
+              "rule_id": "act",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "http.request"
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect": {
+        "canonical": "{\"actions_digest\":\"c2c013c86a9c92e22f966f3d8617768f8b7a44c902adcc097bfa1e098afb4e1f\",\"decision\":\"FORBID\",\"digest\":\"813c4120e6f7702e4846cca22be17b442142f762aa7d9dc4a7efdf19c183c94a\",\"matched_forbids\":[\"absent\"],\"matched_permits\":[],\"policy_digest\":\"8117ac25576d177469686023b1b99220af701537e3216224d2d470c0ba63ae7c\",\"policy_id\":\"verdict/vector/empty\",\"reasons\":[\"absent: forbid matched\"],\"rule_coverage\":{\"absent\":\"matched\",\"act\":\"clean\",\"present\":\"clean\"},\"spec_version\":\"hetu-verdict/1\"}",
+        "digest": "813c4120e6f7702e4846cca22be17b442142f762aa7d9dc4a7efdf19c183c94a"
+      }
+    },
+    {
+      "case_id": "neg-float-policy-max",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": 1.0
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "float_not_permitted"
+    },
+    {
+      "case_id": "neg-float-action-input",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "http.request"
+              }
+            }
+          ]
+        },
+        "actions": [
+          {
+            "step": 0,
+            "tool": "http.request",
+            "input": {
+              "bytes": 1.5
+            }
+          }
+        ]
+      },
+      "expect_error": "float_not_permitted"
+    },
+    {
+      "case_id": "neg-unsafe-int",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": 9007199254740992
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "integer_out_of_range"
+    },
+    {
+      "case_id": "neg-unknown-matcher",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "regex",
+                "tool": "http.request",
+                "field": "path",
+                "pattern": ".*"
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "unknown_matcher_kind"
+    },
+    {
+      "case_id": "neg-duplicate-rule-id",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "tool_absent"
+              }
+            },
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_present",
+                "tool": "x"
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "duplicate_rule_id"
+    },
+    {
+      "case_id": "neg-trace-scope",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": 1
+              },
+              "on": "trace"
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "trace_scope_unsupported"
+    },
+    {
+      "case_id": "neg-invalid-cidr",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "host_cidr",
+                "tool": "http.request",
+                "field": "url",
+                "cidr": "10.0.0.0/33"
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "invalid_policy"
+    },
+    {
+      "case_id": "neg-bool-as-int-max",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "verdict/vector/neg",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "forbid",
+              "matcher": {
+                "kind": "max_int",
+                "tool": "http.request",
+                "field": "bytes",
+                "max": true
+              }
+            }
+          ]
+        },
+        "actions": []
+      },
+      "expect_error": "invalid_policy"
+    },
+    {
+      "case_id": "neg-policy-extra-member",
+      "request": {
+        "policy": {
+          "bundle_version": "1",
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "matcher": {
+                "kind": "tool_absent"
+              }
+            }
+          ],
+          "extra": 1
+        },
+        "actions": []
+      },
+      "expect_error": "invalid_policy"
+    },
+    {
+      "case_id": "neg-duplicate-key",
+      "request_json": "{\"policy\":{\"bundle_version\":\"1\",\"policy_id\":\"p\",\"policy_id\":\"q\",\"rules\":[{\"rule_id\":\"r1\",\"effect\":\"permit\",\"matcher\":{\"kind\":\"tool_absent\"}}]},\"actions\":[]}",
+      "expect_error": "duplicate_key"
+    },
+    {
+      "case_id": "neg-lone-surrogate",
+      "request_json": "{\"policy\":{\"bundle_version\":\"1\",\"policy_id\":\"p\\ud800\",\"rules\":[{\"rule_id\":\"r1\",\"effect\":\"permit\",\"matcher\":{\"kind\":\"tool_absent\"}}]},\"actions\":[]}",
+      "expect_error": "lone_surrogate"
+    },
+    {
+      "case_id": "neg-invalid-json",
+      "request_json": "{\"policy\": {},}",
+      "expect_error": "invalid_json"
+    },
+    {
+      "case_id": "neg-nan",
+      "request_json": "{\"policy\": NaN}",
+      "expect_error": "invalid_json"
+    }
+  ]
+}
