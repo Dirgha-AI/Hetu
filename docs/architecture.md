@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Settlement | `ledger/` (merkle, head, anchor, challenge, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor, bonded challenge window + deterministic bisection + supersession anchoring |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format
@@ -57,7 +57,13 @@ as code — only as data, or as a pinned, isolated process.**
 4. `ledger` builds an RFC 6962 tree over the epoch's verdicts, signs the head,
    hash-chains it to the previous head, and emits a 76-byte anchor payload for the
    subtensor extrinsic.
-5. `transparency` renders the epoch history as a static, script-free page: heads,
+5. `challenge` accepts a bonded challenge only inside the verdict's deterministic
+   window (injected clock), bisects a multi-rule dispute to one rule within
+   `ceil(log2(n))` steps with order-independent tie-breaking, settles the bond
+   (returned when overturned, slashed when upheld), and commits the replacement
+   verdict's `supersedes` reference into the signed epoch head (`supersessions`)
+   for offline chain verification; see `docs/challenge.md`.
+6. `transparency` renders the epoch history as a static, script-free page: heads,
    roots, verdict distribution, chain-verification result.
 
 ## Supply chain
