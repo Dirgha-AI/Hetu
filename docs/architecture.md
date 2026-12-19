@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Settlement | `ledger/` (merkle, head, anchor, transparency, settlement) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor, deterministic settlement state machine with hash-chained receipts |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format
@@ -59,6 +59,11 @@ as code — only as data, or as a pinned, isolated process.**
    subtensor extrinsic.
 5. `transparency` renders the epoch history as a static, script-free page: heads,
    roots, verdict distribution, chain-verification result.
+6. `settlement` runs the deterministic job lifecycle (`created`, `funded`,
+   `delivered`, `settled`, `disputed`, `resolved`, `expired`, `refunded`,
+   `cancelled`) over a persisted document with role-bound guards, idempotency
+   keys, hash-chained audit receipts, and a permissionless expiry refund that a
+   counterparty cannot block. See [`docs/settlement.md`](settlement.md).
 
 ## Supply chain
 
