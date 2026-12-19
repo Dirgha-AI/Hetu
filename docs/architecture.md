@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Settlement | `ledger/` (merkle, head, anchor, transparency, receipts) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor, revocable-trust receipt ingestion |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format
@@ -59,6 +59,10 @@ as code — only as data, or as a pinned, isolated process.**
    subtensor extrinsic.
 5. `transparency` renders the epoch history as a static, script-free page: heads,
    roots, verdict distribution, chain-verification result.
+6. `receipts` ingests signed receipts against a trust store with expiry and
+   revocation, rejecting malformed, bad-signature, unknown-key, stale-replay and
+   same-id/different-content receipts with named reasons while applying exact
+   duplicates idempotently (see [`docs/receipt-ingestion.md`](receipt-ingestion.md)).
 
 ## Supply chain
 

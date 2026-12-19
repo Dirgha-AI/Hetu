@@ -73,7 +73,7 @@ hetu-subnet/
 ├── ir/             IR v0 and ingest-only adapters (hetu, lokahi, tracekit, vaara)
 ├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
-├── ledger/         RFC 6962 Merkle tree, signed epoch head, 76-byte anchor, transparency page
+├── ledger/         RFC 6962 Merkle tree, signed epoch head, 76-byte anchor, transparency page, receipt ingestion
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
@@ -96,6 +96,9 @@ python3 conformance/run.py --vectors conformance/vectors
 
 # Hash-pinned dependency lock check (10 + 33 pins)
 python3 tools/lock_requirements.py --check
+
+# Receipt ingestion (H4): deterministic vectors, trust revocation, idempotency
+python3 -m unittest tests.test_receipts -v
 ```
 
 ---

@@ -1,0 +1,420 @@
+{
+  "description": "Deterministic H4 receipt-ingestion vectors: fixed test-only Ed25519 seeds, fixed clock; every case is a receipt plus its named expected outcome.",
+  "expectations": {
+    "bad_signature": {
+      "outcome": "rejected",
+      "reason": "bad_signature"
+    },
+    "bad_signature_digest": {
+      "outcome": "rejected",
+      "reason": "bad_signature"
+    },
+    "conflict_same_id": {
+      "after": "valid",
+      "content_digest": "254a8903e3bec00b1fe6d03a3c12e3fa8c44bfb36c2485f35785a76209cfd1f8",
+      "outcome": "rejected",
+      "reason": "conflict"
+    },
+    "duplicate": {
+      "applied": false,
+      "content_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+      "outcome": "duplicate",
+      "sequence": 1
+    },
+    "expired_key": {
+      "outcome": "rejected",
+      "reason": "key_expired"
+    },
+    "malformed_float": {
+      "outcome": "rejected",
+      "reason": "malformed"
+    },
+    "malformed_missing_signature": {
+      "outcome": "rejected",
+      "reason": "malformed"
+    },
+    "malformed_unknown_field": {
+      "outcome": "rejected",
+      "reason": "malformed"
+    },
+    "not_yet_valid_key": {
+      "outcome": "rejected",
+      "reason": "key_not_yet_valid"
+    },
+    "replay_future": {
+      "outcome": "rejected",
+      "reason": "replay"
+    },
+    "replay_stale": {
+      "outcome": "rejected",
+      "reason": "replay"
+    },
+    "revoked_key": {
+      "outcome": "rejected",
+      "reason": "key_revoked"
+    },
+    "unknown_key": {
+      "outcome": "rejected",
+      "reason": "unknown_key"
+    },
+    "valid": {
+      "content_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+      "outcome": "accepted",
+      "sequence": 1
+    }
+  },
+  "max_age_s": 3600,
+  "max_skew_s": 0,
+  "now": 1700000200,
+  "receipts": {
+    "bad_signature": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "ALLOW",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+        "sig": "371701eb2c37e176b8b0e4aa7267b11339ef5f389683878bd8f1688950ee0a1cf52763d2126fb3fb7e4bc97ca636f7635ed6279540c74155dd4a928d2896ba08"
+      }
+    },
+    "bad_signature_digest": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "00f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+        "sig": "371701eb2c37e176b8b0e4aa7267b11339ef5f389683878bd8f1688950ee0a1cf52763d2126fb3fb7e4bc97ca636f7635ed6279540c74155dd4a928d2896ba08"
+      }
+    },
+    "conflict_same_id": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "ALLOW",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 120000
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "254a8903e3bec00b1fe6d03a3c12e3fa8c44bfb36c2485f35785a76209cfd1f8",
+        "sig": "8e8325f8e429dc10bfecbd0f0fe1b4eb4063d06a712c604dd889180aa0faffc06c12963701ebcbe91b8b28fb4ed15d50a72826a3c95aaf7448c119f6559ceb02"
+      }
+    },
+    "expired_key": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "89cd8eb4b87f20a894280dc7288e89ab7ab30c35074bdde93652b9b460099078",
+      "receipt_id": "urn:uuid:4c3d5e6f-7a8b-4c9d-0e1f-234567890abc",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "89cd8eb4b87f20a894280dc7288e89ab7ab30c35074bdde93652b9b460099078",
+        "receipt_digest": "767581f4327618bcb52278fa1f97b400ee70423692047df76d378d49526085de",
+        "sig": "3d152c976db5f89b2a9a298d93ed4e97d0bf9539320b4e9be307ef40d43d1ed17c5f3c5feb6c5fb9804675a3f9cf82d2ca4b4a970547af2b72227c8cd3b07508"
+      }
+    },
+    "malformed_float": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 1.5
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+        "sig": "371701eb2c37e176b8b0e4aa7267b11339ef5f389683878bd8f1688950ee0a1cf52763d2126fb3fb7e4bc97ca636f7635ed6279540c74155dd4a928d2896ba08"
+      }
+    },
+    "malformed_missing_signature": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1"
+    },
+    "malformed_unknown_field": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "extra": "nope",
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+        "sig": "371701eb2c37e176b8b0e4aa7267b11339ef5f389683878bd8f1688950ee0a1cf52763d2126fb3fb7e4bc97ca636f7635ed6279540c74155dd4a928d2896ba08"
+      }
+    },
+    "not_yet_valid_key": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "e63f1fe75b50b77999b3c43de34f699161f223a1397a1f5f72d314b9fc047a27",
+      "receipt_id": "urn:uuid:5d4e6f7a-8b9c-4d0e-1f2a-345678901abc",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "e63f1fe75b50b77999b3c43de34f699161f223a1397a1f5f72d314b9fc047a27",
+        "receipt_digest": "1baa8c7592a8f05d97f7f7c828a3662a94fdde376f7df613f852e3282d621bcd",
+        "sig": "401049bca73809c1602d2f0ea62f7690e09f8006fd8f7aab536c72c8504b94d5a367030f02c8d57a4055af4a48344c55f0f7105e874c4ef985e2273b551fa107"
+      }
+    },
+    "replay_future": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000300,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:7f6a8b9c-0d1e-4f2a-3b4c-567890123abc",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "48f73cd924677ea655937972eff5e2b1e558d0bcc87781adca7956c75b0eff84",
+        "sig": "10244c86dee1f5a497438dcd38bef2c29ef4458fa2b74edea7b0a29b7187069b85243d30e08573acee922d04e5acd16a5c09c960373f2bc12c19296f5fca9d05"
+      }
+    },
+    "replay_stale": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1699990200,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:6e5f7a8b-9c0d-4e1f-2a3b-456789012abc",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "2ac6bae7a1765eaf70de13ea48e6d589cceab71d0de739e1b554d074b6a44b7d",
+        "sig": "018ef247b0f5c6445eae24739ef5657b3df9a342319dea9e9c3a6dd950dff16a2cd4b72971d7e159b3b4acd1cd9ab08e7a6bee8740c6085169aef9f8733e3008"
+      }
+    },
+    "revoked_key": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "511148693e1a798c8f3d9daaf40a7a7878cb564353bcf2212d713ffb8b48036a",
+      "receipt_id": "urn:uuid:3b2c4d5e-6f7a-4b8c-9d0e-123456789abc",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "511148693e1a798c8f3d9daaf40a7a7878cb564353bcf2212d713ffb8b48036a",
+        "receipt_digest": "db8859886b03e04ce399620a2eab417009f52c9144c8f4211c96a06d7b80e753",
+        "sig": "8603c261cf0d22e4042e0f665ce1aad7bc93d5789cc49fc295a76d78b2e95433a9be16eb6e9005bc7f1117f2146a86959383dec6fff31f7f089b114b42c75403"
+      }
+    },
+    "unknown_key": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "87990339c91085c88bbcc2f0e96976853b19d1e8f37e19ff1a7ef7707b459b90",
+      "receipt_id": "urn:uuid:2a1b3c4d-5e6f-4a7b-8c9d-0123456789ab",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "87990339c91085c88bbcc2f0e96976853b19d1e8f37e19ff1a7ef7707b459b90",
+        "receipt_digest": "73cc4b60312197c358f2503203a91bded801696f6b2681e0439a687fb8835032",
+        "sig": "951c1155bf0ca834c8ae8dcdd7aa4b4aeb8b99c19ad0736736405d354a60b357e1944f1e071a3eacb885b77b67a34f3aac9bb9cfcdad67d5edf49c687cb3210f"
+      }
+    },
+    "valid": {
+      "body": {
+        "action": {
+          "input": {
+            "url": "http://203.0.113.9/health"
+          },
+          "tool": "http.request"
+        },
+        "decision": "REFUSE",
+        "reason": "rule R-NET-001 crossed",
+        "score_ppm": 0
+      },
+      "issued_at": 1700000000,
+      "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "receipt_id": "urn:uuid:1f0e2a34-5b6c-4d7e-8f90-abcdefabcdef",
+      "schema": "hetu-receipt/1",
+      "signature": {
+        "alg": "ed25519",
+        "canonicalisation": "RFC8785",
+        "hash": "blake3",
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "receipt_digest": "80f8b3e6af297abc3ab4939db92defc66a873e2d09946a3fd1533aecfe82c421",
+        "sig": "371701eb2c37e176b8b0e4aa7267b11339ef5f389683878bd8f1688950ee0a1cf52763d2126fb3fb7e4bc97ca636f7635ed6279540c74155dd4a928d2896ba08"
+      }
+    }
+  },
+  "schema": "hetu-receipt-vectors/1",
+  "trust": {
+    "keys": [
+      {
+        "expires_at": 1700005000,
+        "label": "active-a",
+        "not_before": 1699990000,
+        "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      },
+      {
+        "expires_at": 1700005000,
+        "label": "revoked-b",
+        "not_before": 1699990000,
+        "pubkey": "511148693e1a798c8f3d9daaf40a7a7878cb564353bcf2212d713ffb8b48036a",
+        "revoked_at": 1700000100
+      },
+      {
+        "expires_at": 1700000100,
+        "label": "expired-d",
+        "not_before": 1699990000,
+        "pubkey": "89cd8eb4b87f20a894280dc7288e89ab7ab30c35074bdde93652b9b460099078"
+      },
+      {
+        "expires_at": 1700005000,
+        "label": "future-e",
+        "not_before": 1700000300,
+        "pubkey": "e63f1fe75b50b77999b3c43de34f699161f223a1397a1f5f72d314b9fc047a27"
+      }
+    ],
+    "schema": "hetu-key-trust/1"
+  }
+}

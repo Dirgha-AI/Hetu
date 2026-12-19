@@ -7,6 +7,8 @@ Public surface:
 * ``ledger.head`` — signed epoch heads and the ``prev_head_digest`` chain.
 * ``ledger.anchor`` — the 76-byte ``H1`` anchor payload for subtensor calls.
 * ``ledger.transparency`` — static HTML/JSON transparency report.
+* ``ledger.receipts`` — signed receipt ingestion, revocable trust store,
+  idempotent application log and replay/conflict rejection.
 
 Nothing in this package contacts a chain; broadcasting belongs to ``subnet``.
 """
@@ -42,6 +44,25 @@ from ledger.merkle import (
     verify_consistency,
     verify_inclusion,
 )
+from ledger.receipts import (
+    RECEIPT_SCHEMA,
+    REASONS,
+    STORE_SCHEMA,
+    TRUST_SCHEMA,
+    IngestResult,
+    ReceiptError,
+    ReceiptStore,
+    TrustStore,
+    TrustedKey,
+    ingest_receipt,
+    load_trust_store,
+    parse_receipt,
+    receipt_digest,
+    sign_receipt,
+    validate_receipt,
+    verify_receipt,
+    verify_receipt_document,
+)
 from ledger.transparency import (
     TransparencyError,
     build_report,
@@ -56,11 +77,20 @@ __all__ = [
     "AnchorError",
     "ChainError",
     "HeadError",
+    "IngestResult",
     "MerkleError",
     "MerkleIndexError",
     "MerkleTree",
     "ProofError",
+    "REASONS",
+    "RECEIPT_SCHEMA",
+    "ReceiptError",
+    "ReceiptStore",
+    "STORE_SCHEMA",
+    "TRUST_SCHEMA",
     "TransparencyError",
+    "TrustStore",
+    "TrustedKey",
     "anchor_payload_bytes",
     "anchor_payload_hex",
     "build_anchor",
@@ -68,15 +98,23 @@ __all__ = [
     "chain_heads",
     "consistency_proof",
     "head_digest",
+    "ingest_receipt",
+    "load_trust_store",
     "parse_anchor",
+    "parse_receipt",
+    "receipt_digest",
     "render_html",
     "sign_head",
+    "sign_receipt",
     "validate_head",
+    "validate_receipt",
     "validate_report",
     "verdicts_digest",
     "verify_anchor",
     "verify_consistency",
     "verify_head",
     "verify_inclusion",
+    "verify_receipt",
+    "verify_receipt_document",
     "write_transparency",
 ]
