@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree with inclusion/consistency proofs, Ed25519 head, 76-byte on-chain anchor |
+| Settlement | `ledger/` (merkle, head, checkpoint, anchor, transparency) | RFC 6962 tree with inclusion/consistency proofs, Ed25519 head, threshold witness checkpoint, 76-byte on-chain anchor |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format
@@ -59,7 +59,12 @@ as code — only as data, or as a pinned, isolated process.**
    subtensor extrinsic, and exposes inclusion/consistency proof generation and
    verification through `ledger.merkle` and `python3 -m ledger.merkle`
    (see `docs/merkle-proofs.md`).
-5. `transparency` renders the epoch history as a static, script-free page: heads,
+5. `checkpoint` signs the head as a checkpoint and collects domain-separated
+   Ed25519 cosignatures from the witness policy era active at that epoch; a
+   publish gate refuses forged checkpoints, unknown or duplicate witnesses and
+   anything below the distinct-witness threshold. Policy eras rotate with a
+   quorum signature chain from the previous era, and verification is offline.
+6. `transparency` renders the epoch history as a static, script-free page: heads,
    roots, verdict distribution, chain-verification result.
 
 ## Supply chain
