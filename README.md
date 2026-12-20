@@ -77,12 +77,12 @@ hetu-subnet/
 ├── ir/             IR v0 and ingest-only adapters (hetu, lokahi, tracekit, vaara)
 ├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
-├── ledger/         RFC 6962 Merkle tree, signed epoch head, checkpoint + threshold witness policy,
-│                   76-byte anchor, transparency page
+├── ledger/         RFC 6962 Merkle tree + inclusion/consistency proofs, signed epoch head,
+│                   checkpoint + threshold witness policy, 76-byte anchor, transparency page
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
-└── tests/          10 test modules
+└── tests/          unit and integration test modules
 ```
 
 For the design rationale — the three rings, the comparison against upstream projects, and the
@@ -95,6 +95,12 @@ supply-chain stance — see [`docs/architecture.md`](docs/architecture.md).
 ```bash
 # Full test suite (includes the loopback transport tier)
 python3 -m unittest discover tests
+
+# RFC 6962 inclusion/consistency proof bundles (offline CLI)
+python3 -m ledger.merkle root --leaves leaves.json
+python3 -m ledger.merkle inclusion --leaves leaves.json --index 5
+python3 -m ledger.merkle consistency --leaves leaves.json --first-size 2
+python3 -m ledger.merkle verify --bundle inclusion.json --root <expected_root_hex>
 
 # Conformance vectors (16 / 16 across hetu, lokahi, tracekit, vaara ×4 each)
 python3 conformance/run.py --vectors conformance/vectors
@@ -117,10 +123,12 @@ codes) is in [`docs/checkpoint-witness.md`](docs/checkpoint-witness.md).
 ## Current Status & Next Steps
 
 **Completed, offline.** The verifier cascade; IR v0 and four adapters (`hetu`, `lokahi`, `tracekit`,
-`vaara`, 16/16 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
-76-byte anchor and transparency page; signed checkpoints with a threshold witness policy, signed
-witness-set rotation and an offline verify/publish gate; the SDK-free service layer; a
-`bittensor==11.3.7` (`bt.http_auth`) loopback transport; and the unit and integration test suite.
+`vaara`, 16/16 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with
+inclusion and consistency proofs, a 76-byte anchor and transparency page; signed checkpoints with a
+threshold witness policy, signed witness-set rotation and an offline verify/publish gate; the
+SDK-free service layer; a `bittensor==11.3.7` (`bt.http_auth`) loopback transport; and the unit and
+integration test suite. See [`docs/merkle-proofs.md`](docs/merkle-proofs.md) for the proof format,
+CLI and RFC 6962 test vectors.
 
 **Next.** On-chain settlement (`subtensor-localnet` and testnet), digest-pinned container replay,
 two additional format adapters (`OAR`, `ScopeBlind/verified-runs`), and signed releases with

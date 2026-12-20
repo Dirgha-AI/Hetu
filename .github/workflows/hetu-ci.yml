@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Install the verifier closure, hashes enforced
         run: pip install --require-hashes -r hetu-subnet/requirements.txt
       - name: Install the pinned serve SDK closure, hashes enforced
@@ -41,6 +44,9 @@ jobs:
             echo "::error::a test was skipped or marked expected-to-fail: install the pinned closures and fix the gate"
             exit 1
           fi
+      - name: Verdict determinism cross-impl gate (1,000 seeded cases)
+        working-directory: hetu-subnet
+        run: python verdict/cli.py check --seed 20261219 --count 1000
       - name: Conformance vectors
         working-directory: hetu-subnet
         run: python conformance/run.py --vectors conformance/vectors
