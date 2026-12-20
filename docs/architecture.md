@@ -29,6 +29,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
 | Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Audit | `monitor/` (view, auditor, splitview, daemon) | offline invariant checks, pairwise mirror comparison, append-only result log |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format

@@ -74,6 +74,7 @@ hetu-subnet/
 ├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
 ├── ledger/         RFC 6962 Merkle tree, signed epoch head, 76-byte anchor, transparency page
+├── monitor/        offline auditor, split-view detection, append-only monitor loop
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
@@ -104,7 +105,8 @@ python3 tools/lock_requirements.py --check
 
 **Completed, offline.** The verifier cascade; IR v0 and four adapters (`hetu`, `lokahi`, `tracekit`,
 `vaara`, 16/16 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with a
-76-byte anchor and transparency page; the SDK-free service layer; a `bittensor==11.3.7`
+76-byte anchor and transparency page; the monitor/auditor with split-view detection and an append-only,
+digest-chained result log; the SDK-free service layer; a `bittensor==11.3.7`
 (`bt.http_auth`) loopback transport; and the unit and integration test suite (193 passed,
 1 pre-existing failure, 8 SDK-dependent errors on this host).
 
