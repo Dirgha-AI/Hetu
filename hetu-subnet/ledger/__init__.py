@@ -12,6 +12,8 @@ Public surface:
   and supersession anchoring in epoch heads.
 * ``ledger.external`` — pluggable external anchor adapters, independent proof
   verification, and the persisted pending/submitted/complete/failed lifecycle.
+* ``ledger.tiles`` — compact-range maths and the on-disk tile store.
+* ``ledger.tile_proofs`` — tile-backed roots and proofs with leaf fallback.
 * ``ledger.transparency`` — static HTML/JSON transparency report.
 * ``ledger.settlement`` — deterministic settlement state machine with
   hash-chained receipts and an unblockable expiry refund.
@@ -165,6 +167,17 @@ from ledger.receipts import (
     verify_receipt,
     verify_receipt_document,
 )
+from ledger.tile_proofs import TileProofError, TiledMerkleTree
+from ledger.tiles import (
+    TileCorruptError,
+    TileError,
+    TileMissingError,
+    TileRangeError,
+    TileRef,
+    TileStore,
+    compact_range,
+    tile_location,
+)
 from ledger.transparency import (
     TransparencyError,
     build_report,
@@ -214,6 +227,14 @@ __all__ = [
     "MerkleTree",
     "POLICY_SCHEMA",
     "ProofError",
+    "TileCorruptError",
+    "TileError",
+    "TileMissingError",
+    "TileProofError",
+    "TileRangeError",
+    "TileRef",
+    "TileStore",
+    "TiledMerkleTree",
     "RESOLUTION_SCHEMA",
     "SUPERSESSION_SCHEMA",
     "REFUNDED",
@@ -251,6 +272,7 @@ __all__ = [
     "build_report",
     "canonical_rules",
     "chain_heads",
+    "compact_range",
     "checkpoint_body",
     "checkpoint_body_from_head",
     "checkpoint_digest",
@@ -273,6 +295,7 @@ __all__ = [
     "resolve_challenge",
     "rules_digest",
     "sign_head",
+    "tile_location",
     "supersession_from_resolution",
     "rotate_policy",
     "sign_checkpoint",
