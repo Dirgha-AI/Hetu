@@ -34,11 +34,13 @@ from ledger.head import (
     verify_head,
 )
 from ledger.merkle import (
+    EMPTY_ROOT_HEX,
     MerkleError,
     MerkleIndexError,
     MerkleTree,
     ProofError,
     consistency_proof,
+    inclusion_proof,
     verify_consistency,
     verify_inclusion,
 )
@@ -55,6 +57,7 @@ __all__ = [
     "ANCHOR_PAYLOAD_BYTES",
     "AnchorError",
     "ChainError",
+    "EMPTY_ROOT_HEX",
     "HeadError",
     "MerkleError",
     "MerkleIndexError",
@@ -68,6 +71,7 @@ __all__ = [
     "chain_heads",
     "consistency_proof",
     "head_digest",
+    "inclusion_proof",
     "parse_anchor",
     "render_html",
     "sign_head",
