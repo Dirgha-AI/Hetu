@@ -1,0 +1,67 @@
+{
+  "exchanges": [
+    {
+      "method": "POST",
+      "request": {
+        "anchor_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "scheme": "transparency-log-v1"
+      },
+      "response": {
+        "log_id": "log.fixture.invalid",
+        "status": "pending",
+        "submitted_at": 1700000300,
+        "ticket_id": "tl-ticket-0001"
+      },
+      "url": "https://log.fixture.invalid/api/v1/entries"
+    },
+    {
+      "method": "GET",
+      "response": {
+        "proof": {
+          "anchor_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+          "checkpoint": {
+            "issued_at": 1700000405,
+            "origin": "log.fixture.invalid",
+            "root_hash": "e33bce90a8a9331291a169b5e9666f1e0234c792e90c8b1c2f009971e66faba6",
+            "signature": {
+              "alg": "ed25519",
+              "checkpoint_digest": "dc4434cf40fc615208f66df740990ddf8a94ef84651d74bcd244a05f1806de10",
+              "hash": "blake3",
+              "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+              "sig": "b9b55bafb222c4065c1fc8a05536e92a6c69a2a86df54f2fe4e5c57477b7f24f5cf42c15614489a3ae2e92beb833b6a2774583368704a828e9a225a784259008"
+            },
+            "tree_size": 3
+          },
+          "entry": {
+            "anchor_hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "integrated_at": 1700000400,
+            "log_id": "log.fixture.invalid",
+            "submitted_at": 1700000300,
+            "ticket_id": "tl-ticket-0001"
+          },
+          "inclusion_path": [
+            "2026e33f61290ca5556e08c50c15fc12e45b0b72dcef3fbcd45420944b3d2be9",
+            "19c0bfeae0cf58c4e6fde7a17a452ca32f116bdaaef327d15394108ed668da56"
+          ],
+          "integrated_at": 1700000400,
+          "leaf_hash": "bb83d02a600f2b0b89c08d3394ed23c82d6911c4e69cf49df65db4d8b3ee40f4",
+          "log_id": "log.fixture.invalid",
+          "log_index": 1,
+          "root_hash": "e33bce90a8a9331291a169b5e9666f1e0234c792e90c8b1c2f009971e66faba6",
+          "scheme": "transparency-log-v1",
+          "submitted_at": 1700000300,
+          "ticket_id": "tl-ticket-0001",
+          "tree_size": 3
+        },
+        "status": "complete",
+        "ticket_id": "tl-ticket-0001"
+      },
+      "url": "https://log.fixture.invalid/api/v1/entries/tl-ticket-0001"
+    }
+  ],
+  "name": "transparency-log-complete",
+  "scheme": "transparency-log-v1",
+  "trusted_log_keys": {
+    "log.fixture.invalid": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+  }
+}

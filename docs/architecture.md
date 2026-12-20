@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, anchor, transparency) | RFC 6962 tree, Ed25519 head, 76-byte on-chain anchor |
+| Settlement | `ledger/` (merkle, head, checkpoint, anchor, external, challenge, transparency, receipts, settlement) | RFC 6962 tree with inclusion/consistency proofs, Ed25519 head, threshold witness checkpoint, 76-byte on-chain anchor, pluggable external anchoring with offline proof verification and persisted pending→complete lifecycle, bonded challenge window with deterministic bisection and supersession anchoring, revocable-trust receipt ingestion, deterministic settlement state machine with hash-chained receipts |
 | Audit | `monitor/` (view, auditor, splitview, daemon) | offline invariant checks, pairwise mirror comparison, append-only result log |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
@@ -56,10 +56,32 @@ as code — only as data, or as a pinned, isolated process.**
    `RLIMIT_AS`/`RLIMIT_CPU`; a crash, timeout, malformed frame or digest mismatch is a
    FORBID, never an ALLOW.
 4. `ledger` builds an RFC 6962 tree over the epoch's verdicts, signs the head,
-   hash-chains it to the previous head, and emits a 76-byte anchor payload for the
-   subtensor extrinsic.
-5. `transparency` renders the epoch history as a static, script-free page: heads,
+   hash-chains it to the previous head, emits a 76-byte anchor payload for the
+   subtensor extrinsic, and exposes inclusion/consistency proof generation and
+   verification through `ledger.merkle` and `python3 -m ledger.merkle`
+   (see `docs/merkle-proofs.md`).
+5. `checkpoint` signs the head as a checkpoint and collects domain-separated
+   Ed25519 cosignatures from the witness policy era active at that epoch; a
+   publish gate refuses forged checkpoints, unknown or duplicate witnesses and
+   anything below the distinct-witness threshold. Policy eras rotate with a
+   quorum signature chain from the previous era, and verification is offline.
+6. `challenge` accepts a bonded challenge only inside the verdict's deterministic
+   window (injected clock), bisects a multi-rule dispute to one rule within
+   `ceil(log2(n))` steps with order-independent tie-breaking, settles the bond
+   (returned when overturned, slashed when upheld), and commits the replacement
+   verdict's `supersedes` reference into the signed epoch head (`supersessions`)
+   for offline chain verification; see `docs/challenge.md`.
+7. `transparency` renders the epoch history as a static, script-free page: heads,
    roots, verdict distribution, chain-verification result.
+8. `receipts` ingests signed receipts against a trust store with expiry and
+   revocation, rejecting malformed, bad-signature, unknown-key, stale-replay and
+   same-id/different-content receipts with named reasons while applying exact
+   duplicates idempotently (see [`docs/receipt-ingestion.md`](receipt-ingestion.md)).
+9. `settlement` runs the deterministic job lifecycle (`created`, `funded`,
+   `delivered`, `settled`, `disputed`, `resolved`, `expired`, `refunded`,
+   `cancelled`) over a persisted document with role-bound guards, idempotency
+   keys, hash-chained audit receipts, and a permissionless expiry refund that a
+   counterparty cannot block. See [`docs/settlement.md`](settlement.md).
 
 ## Supply chain
 
