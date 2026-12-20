@@ -11,6 +11,8 @@ Public surface:
 * ``ledger.external`` — pluggable external anchor adapters, independent proof
   verification, and the persisted pending/submitted/complete/failed lifecycle.
 * ``ledger.transparency`` — static HTML/JSON transparency report.
+* ``ledger.settlement`` — deterministic settlement state machine with
+  hash-chained receipts and an unblockable expiry refund.
 * ``ledger.receipts`` — signed receipt ingestion, revocable trust store,
   idempotent application log and replay/conflict rejection.
 
@@ -100,6 +102,26 @@ from ledger.merkle import (
     verify_consistency,
     verify_inclusion,
 )
+from ledger.settlement import (
+    ACTIONS,
+    CANCELLED,
+    CREATED,
+    DELIVERED,
+    DISPUTED,
+    EXPIRED,
+    FUNDED,
+    REFUNDED,
+    RESOLVED,
+    ROLES,
+    SETTLED,
+    STATES,
+    SettlementError,
+    SettlementStore,
+    TRANSITIONS,
+    new_job,
+    step,
+    verify_job,
+)
 from ledger.receipts import (
     RECEIPT_SCHEMA,
     REASONS,
@@ -128,6 +150,7 @@ from ledger.transparency import (
 )
 
 __all__ = [
+    "ACTIONS",
     "ANCHOR_HASH_BYTES",
     "ANCHOR_MAX_BYTES",
     "ANCHOR_PAYLOAD_BYTES",
@@ -138,6 +161,13 @@ __all__ = [
     "TIMESTAMP_SCHEME",
     "TRANSPARENCY_LOG_SCHEME",
     "AnchorError",
+    "CANCELLED",
+    "CREATED",
+    "ChainError",
+    "DELIVERED",
+    "DISPUTED",
+    "EXPIRED",
+    "FUNDED",
     "AnchorLifecycleStore",
     "AnchorPendingError",
     "AnchorRejectedError",
@@ -158,6 +188,14 @@ __all__ = [
     "MerkleTree",
     "POLICY_SCHEMA",
     "ProofError",
+    "REFUNDED",
+    "RESOLVED",
+    "ROLES",
+    "SETTLED",
+    "STATES",
+    "SettlementError",
+    "SettlementStore",
+    "TRANSITIONS",
     "QuorumError",
     "REASONS",
     "RECEIPT_SCHEMA",
@@ -189,6 +227,7 @@ __all__ = [
     "cosign_checkpoint",
     "era_digest",
     "head_digest",
+    "new_job",
     "inclusion_proof",
     "ingest_receipt",
     "load_trust_store",
@@ -201,6 +240,7 @@ __all__ = [
     "rotate_policy",
     "sign_checkpoint",
     "sign_head",
+    "step",
     "sign_receipt",
     "timestamp_block_hash",
     "timestamp_leaf_data",
@@ -215,6 +255,7 @@ __all__ = [
     "verify_external_proof",
     "verify_head",
     "verify_inclusion",
+    "verify_job",
     "verify_receipt",
     "verify_receipt_document",
     "verify_timestamp_proof",

@@ -28,7 +28,7 @@ as code — only as data, or as a pinned, isolated process.**
 | Ingest | `ir/`, `ir/adapters/`, `conformance/` | parses foreign formats, verifies nothing, imports stdlib + `verifier` only |
 | Trust core | `verifier/verify_witness.py`, `schemas/` | stdlib + `blake3` + `cryptography` + `jsonschema`, hash-pinned |
 | Decision | `policy/` (bundle, engine, worker) | deny-by-default, three-valued logic, separate process, RLIMIT-bounded |
-| Settlement | `ledger/` (merkle, head, checkpoint, anchor, external, transparency, receipts) | RFC 6962 tree with inclusion/consistency proofs, Ed25519 head, threshold witness checkpoint, 76-byte on-chain anchor, pluggable external anchoring with offline proof verification and persisted pending→complete lifecycle, revocable-trust receipt ingestion |
+| Settlement | `ledger/` (merkle, head, checkpoint, anchor, external, transparency, receipts, settlement) | RFC 6962 tree with inclusion/consistency proofs, Ed25519 head, threshold witness checkpoint, 76-byte on-chain anchor, pluggable external anchoring with offline proof verification and persisted pending→complete lifecycle, revocable-trust receipt ingestion, deterministic settlement state machine with hash-chained receipts |
 | Transport | `subnet/service.py` (SDK-free), `subnet/transport.py` (only SDK import) | `bittensor==11.3.7` |
 
 ## Why an adjudicator and not a format
@@ -70,6 +70,11 @@ as code — only as data, or as a pinned, isolated process.**
    revocation, rejecting malformed, bad-signature, unknown-key, stale-replay and
    same-id/different-content receipts with named reasons while applying exact
    duplicates idempotently (see [`docs/receipt-ingestion.md`](receipt-ingestion.md)).
+7. `settlement` runs the deterministic job lifecycle (`created`, `funded`,
+   `delivered`, `settled`, `disputed`, `resolved`, `expired`, `refunded`,
+   `cancelled`) over a persisted document with role-bound guards, idempotency
+   keys, hash-chained audit receipts, and a permissionless expiry refund that a
+   counterparty cannot block. See [`docs/settlement.md`](settlement.md).
 
 ## Supply chain
 
