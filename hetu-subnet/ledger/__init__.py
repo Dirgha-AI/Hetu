@@ -9,6 +9,8 @@ Public surface:
   offline verification.
 * ``ledger.anchor`` — the 76-byte ``H1`` anchor payload for subtensor calls.
 * ``ledger.transparency`` — static HTML/JSON transparency report.
+* ``ledger.receipts`` — signed receipt ingestion, revocable trust store,
+  idempotent application log and replay/conflict rejection.
 
 Nothing in this package contacts a chain; broadcasting belongs to ``subnet``.
 """
@@ -65,6 +67,25 @@ from ledger.merkle import (
     verify_consistency,
     verify_inclusion,
 )
+from ledger.receipts import (
+    RECEIPT_SCHEMA,
+    REASONS,
+    STORE_SCHEMA,
+    TRUST_SCHEMA,
+    IngestResult,
+    ReceiptError,
+    ReceiptStore,
+    TrustStore,
+    TrustedKey,
+    ingest_receipt,
+    load_trust_store,
+    parse_receipt,
+    receipt_digest,
+    sign_receipt,
+    validate_receipt,
+    verify_receipt,
+    verify_receipt_document,
+)
 from ledger.transparency import (
     TransparencyError,
     build_report,
@@ -82,13 +103,22 @@ __all__ = [
     "CheckpointError",
     "EMPTY_ROOT_HEX",
     "HeadError",
+    "IngestResult",
     "MerkleError",
     "MerkleIndexError",
     "MerkleTree",
     "POLICY_SCHEMA",
     "ProofError",
     "QuorumError",
+    "REASONS",
+    "RECEIPT_SCHEMA",
+    "ReceiptError",
+    "ReceiptStore",
+    "STORE_SCHEMA",
+    "TRUST_SCHEMA",
     "TransparencyError",
+    "TrustStore",
+    "TrustedKey",
     "WitnessPolicyError",
     "active_era",
     "anchor_payload_bytes",
@@ -104,15 +134,21 @@ __all__ = [
     "era_digest",
     "head_digest",
     "inclusion_proof",
+    "ingest_receipt",
+    "load_trust_store",
     "parse_anchor",
+    "parse_receipt",
     "policy_digest",
     "publish_checkpoint",
+    "receipt_digest",
     "render_html",
     "rotate_policy",
     "sign_checkpoint",
     "sign_head",
+    "sign_receipt",
     "validate_head",
     "validate_policy",
+    "validate_receipt",
     "validate_report",
     "verdicts_digest",
     "verify_anchor",
@@ -120,5 +156,7 @@ __all__ = [
     "verify_consistency",
     "verify_head",
     "verify_inclusion",
+    "verify_receipt",
+    "verify_receipt_document",
     "write_transparency",
 ]
