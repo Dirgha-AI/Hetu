@@ -73,6 +73,31 @@ def _split_index(n: int) -> int:
     return k
 
 
+def leaf_hash(data: bytes) -> bytes:
+    """Public leaf hash, so tile code shares one domain-separated definition."""
+    return _leaf_hash(data)
+
+
+def node_hash(left: bytes, right: bytes) -> bytes:
+    """Public interior node hash, so tile code shares one definition."""
+    return _node_hash(left, right)
+
+
+def split_index(size: int) -> int:
+    """Public form of the RFC 6962 split: largest power of two below ``size``."""
+    return _split_index(size)
+
+
+def merkle_hash(leaves: Sequence[bytes]) -> bytes:
+    """The RFC 6962 tree hash of a leaf sequence, without building a tree."""
+    if not leaves:
+        return EMPTY_ROOT
+    if len(leaves) == 1:
+        return _leaf_hash(leaves[0])
+    k = _split_index(len(leaves))
+    return _node_hash(merkle_hash(leaves[:k]), merkle_hash(leaves[k:]))
+
+
 def _root_bytes(root_hex: Any, name: str) -> bytes:
     if not isinstance(root_hex, str) or len(root_hex) != 64:
         raise ProofError("%s must be 32 bytes hex, got %r" % (name, root_hex))

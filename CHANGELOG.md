@@ -1,4 +1,21 @@
 # Changelog
+All notable changes to Hetu are recorded here. Entries are newest first.
+
+## Unreleased
+
+### Added
+
+- **HET-03 epoch tile and compact-range storage.** `ledger.tiles` persists
+  aligned subtree hashes as `<root>/<level>/<index>` records with a
+  self-describing header and sha256 checksum; `ledger.tile_proofs` serves
+  roots, inclusion proofs and consistency proofs from those tiles, falling
+  back to leaves when supplied. Tile-derived proofs are byte-identical to
+  full-leaf proofs (property test over seeded random trees); a missing tile
+  without a leaf source and a corrupt tile both fail closed. The existing
+  `ledger.merkle` leaf API is unchanged; the hashing primitives it already
+  used are now also exported as `leaf_hash`, `node_hash`, `split_index` and
+  `merkle_hash`.
+
 
 ## 2026-12-20
 
