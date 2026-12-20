@@ -81,6 +81,7 @@ hetu-subnet/
 │                   checkpoint + threshold witness policy, 76-byte anchor, external anchoring
 │                   lifecycle, bonded challenge/bisection, transparency page, receipt ingestion,
 │                   settlement state machine with audit receipts (docs/settlement.md)
+├── monitor/        offline auditor, split-view detection, append-only monitor loop
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
@@ -131,9 +132,10 @@ codes) is in [`docs/checkpoint-witness.md`](docs/checkpoint-witness.md).
 `vaara`, 16/16 conformance); the deny-by-default out-of-process policy worker; the RFC 6962 ledger with
 inclusion and consistency proofs, a 76-byte anchor and transparency page; signed checkpoints with a
 threshold witness policy, signed witness-set rotation and an offline verify/publish gate; the
-SDK-free service layer; a `bittensor==11.3.7` (`bt.http_auth`) loopback transport; and the unit and
-integration test suite. See [`docs/merkle-proofs.md`](docs/merkle-proofs.md) for the proof format,
-CLI and RFC 6962 test vectors.
+monitor/auditor with split-view detection and an append-only, digest-chained result log; the SDK-free
+service layer; a `bittensor==11.3.7` (`bt.http_auth`) loopback transport; and the unit and integration
+test suite. See [`docs/merkle-proofs.md`](docs/merkle-proofs.md) for the proof format, CLI and RFC 6962
+test vectors.
 
 **Next.** On-chain settlement (`subtensor-localnet` and testnet), digest-pinned container replay,
 two additional format adapters (`OAR`, `ScopeBlind/verified-runs`), and signed releases with
