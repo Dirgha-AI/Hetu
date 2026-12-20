@@ -162,3 +162,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `verify_consistency` follows the RFC 6962 bitwise algorithm instead of
   the previous self-consistent variant. Malformed root hex is rejected with
   `ProofError` in both inclusion and consistency verification.
+
+## 2026-12-20 — HET-08 follow-up: `hetu monitor` verb, 0/1/2 exit contract, persisted state
+
+### Added
+- `hetu-subnet/monitor/cli.py`: the `hetu monitor` verb
+  (`python3 -m monitor.cli monitor --log DIR --once|--interval`), wiring
+  the auditor, the pairwise split detector and persisted state into one
+  check with JSON output (`--json`) and the published exit contract:
+  0 clean, 1 integrity finding (split/equivocation/degraded), 2 error.
+  A single watched log no longer reports `INSUFFICIENT_MIRRORS`; that
+  finding is reserved for actual cross-mirror runs.
+- `hetu-subnet/monitor/state.py`: small, atomic, fail-closed local audit
+  state (`hetu-monitor-state/1`) remembering each mirror's last tip and
+  the first root per tree size, so `ROLLBACK`, `SPLIT_SAME_SIZE` and
+  `EPOCH_ROLLBACK` are detected across runs; corrupt, wrong-schema or
+  wrong-log state is rejected with exit 2.
+- `hetu-subnet/tests/test_monitor_cli.py`: 16 offline tests — clean
+  sequence and state advance, same-size split across runs, rollback,
+  consistency-proof failure, corrupt/wrong-schema/wrong-log state,
+  cross-mirror split, interval loop, JSON shape and CLI exit codes 0/1/2.
+- `docs/monitor.md`: `hetu monitor` CLI, exit contract, state checks.
