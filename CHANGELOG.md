@@ -5,6 +5,19 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Added
 
+- **HET-04 external anchor client with an injectable transport.**
+  `ledger.net` defines `HttpRequest`/`HttpResponse`, a stdlib
+  `UrllibTransport` and typed fail-closed errors. `ledger.rfc3161` builds an
+  RFC 3161 query, POSTs `application/timestamp-query`, and verifies the reply
+  with a strict DER reader, CMS `SignedData` walk, TSTInfo/nonce/digest
+  binding, certificate validity/EKU and RSA PKCS#1 v1.5 signature check;
+  `ledger.log_client` submits an anchor hash to a generic append-only log and
+  verifies the echoed hash, tree coordinates and optional Ed25519 checkpoint.
+  Both clients take an injected `Transport` callable, attempt a submit exactly
+  once, and never return a fake proof. `hetu anchor timestamp|log` adds
+  `--dry-run` (prints the exact request and sends nothing), `--json`, TSA
+  certificate pins and log-key pins. `tests/test_anchor_client.py`: 38 offline
+  tests including a recorded OpenSSL TSA reply that round-trips.
 - **HET-03 tile store wired into proofs, verification and the report.**
   `ledger.tile_wiring` resolves a tile root from `--tiles` or
   `HETU_TILE_ROOT` (no default path; unset keeps the full-leaf behaviour),
