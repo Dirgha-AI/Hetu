@@ -429,44 +429,165 @@ def _verify_bundle(
     raise ProofError("unknown proof bundle kind %r" % (kind,))
 
 
+def _tile_root(args, tile_wiring):
+    """Explicit ``--tiles`` first, then ``HETU_TILE_ROOT``; never a default."""
+    return tile_wiring.resolve_tile_root(
+        getattr(args, "tiles", None),
+        disabled=getattr(args, "no_tiles", False),
+    )
+
+
+def _tile_flags(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--tiles",
+        type=Path,
+        default=None,
+        help="tile store root; overrides HETU_TILE_ROOT. No default: unset means full-leaf proofs",
+    )
+    parser.add_argument(
+        "--no-tiles",
+        action="store_true",
+        help="ignore HETU_TILE_ROOT and build proofs from full leaves",
+    )
+    parser.add_argument(
+        "--tiles-durable",
+        action="store_true",
+        help="fsync every tile written (slow; atomic rename is the default guarantee)",
+    )
+
+
+def _tiled_tree(tile_wiring, log, leaves: list[bytes]):
+    """Populate/reuse the store, then return a tree whose root is the leaf root."""
+    sync = log.ensure(leaves)
+    tree = log.view(leaves=leaves)
+    if tree.root_hex() != MerkleTree(leaves).root_hex():
+        from ledger.tile_proofs import TileProofError
+
+        raise TileProofError(
+            "tile-derived root %s does not match the leaf root %s"
+            % (tree.root_hex(), MerkleTree(leaves).root_hex())
+        )
+    return tree, sync
+
+
+def _tile_report(sync, tree) -> dict:
+    return sync.as_json(tree.fallback_ranges)
+
+
+def _verify_from_tiles(tile_wiring, log, bundle) -> dict:
+    """Derive the roots from persisted tiles and pin them into the bundle check."""
+    kind = bundle.get("kind") if isinstance(bundle, Mapping) else None
+    size_name = "tree_size" if kind == "inclusion" else "second_size"
+    stated = bundle.get(size_name) if isinstance(bundle, Mapping) else None
+    tree = log.view(
+        tree_size=stated if isinstance(stated, int) and not isinstance(stated, bool) else None,
+        fallback_to_leaves=False,
+    )
+    tile_root = tree.root_hex()
+    report = {"derived_root_hex": tile_root, "tile_count": log.store().tile_count()}
+    if kind == "consistency":
+        first_size = bundle.get("first_size")
+        if not isinstance(first_size, int) or isinstance(first_size, bool):
+            raise ProofError("first_size must be a non-negative integer, got %r" % (first_size,))
+        first_root = tree.hash_range(0, first_size).hex()
+        report["derived_first_root_hex"] = first_root
+        return {"first_root": first_root, "second_root": tile_root, "tiles": report}
+    return {"root": tile_root, "tiles": report}
+
+
 def main(argv: list[str] | None = None) -> int:
+    from ledger import tile_wiring
+
     parser = argparse.ArgumentParser(
         prog="merkle",
         description="Build and verify RFC 6962 inclusion and consistency proof bundles.",
         epilog=(
             "exit codes: 0 proof built or verified, 2 unreadable or malformed input, "
-            "3 proof refused"
+            "3 proof refused. A configured tile store (--tiles or HETU_TILE_ROOT) is "
+            "populated on first use and every proof is then served from its tiles"
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     root_parser = sub.add_parser("root", help="print the tree size and root for a leaf file")
     root_parser.add_argument("--leaves", required=True, type=Path, help="JSON array of hex-encoded leaf byte strings")
+    _tile_flags(root_parser)
 
     inclusion_parser = sub.add_parser("inclusion", help="print an inclusion proof bundle for one leaf")
     inclusion_parser.add_argument("--leaves", required=True, type=Path, help="JSON array of hex-encoded leaf byte strings")
     inclusion_parser.add_argument("--index", required=True, type=int, help="zero-based leaf index")
+    _tile_flags(inclusion_parser)
 
     consistency_parser = sub.add_parser("consistency", help="print a consistency proof bundle between two sizes")
     consistency_parser.add_argument("--leaves", required=True, type=Path, help="JSON array of hex-encoded leaf byte strings")
     consistency_parser.add_argument("--first-size", required=True, type=int, help="older tree size m (1 <= m <= tree size)")
+    _tile_flags(consistency_parser)
 
     verify_parser = sub.add_parser("verify", help="verify an inclusion or consistency proof bundle")
     verify_parser.add_argument("--bundle", required=True, type=Path, help="JSON proof bundle")
     verify_parser.add_argument("--root", default=None, help="expected root for an inclusion bundle")
     verify_parser.add_argument("--first-root", default=None, help="expected first root for a consistency bundle")
     verify_parser.add_argument("--second-root", default=None, help="expected second root for a consistency bundle")
+    _tile_flags(verify_parser)
+
+    populate_parser = sub.add_parser(
+        "populate", help="create or resume the tile store for a leaf file (no proof is printed)"
+    )
+    populate_parser.add_argument("--leaves", required=True, type=Path, help="JSON array of hex-encoded leaf byte strings")
+    _tile_flags(populate_parser)
 
     args = parser.parse_args(argv)
 
     try:
         if args.command == "root":
-            tree = MerkleTree.from_leaves(_read_leaves(args.leaves))
-            print(json.dumps({"tree_size": tree.tree_size, "root_hex": tree.root_hex()}, indent=2, sort_keys=True))
+            leaves = _read_leaves(args.leaves)
+            tile_root = _tile_root(args, tile_wiring)
+            if tile_root is None:
+                tree = MerkleTree.from_leaves(leaves)
+                print(json.dumps({"tree_size": tree.tree_size, "root_hex": tree.root_hex()}, indent=2, sort_keys=True))
+                return 0
+            log = tile_wiring.TileLog(tile_root, durable=args.tiles_durable)
+            tree, sync = _tiled_tree(tile_wiring, log, leaves)
+            print(json.dumps({
+                "tree_size": tree.tree_size,
+                "root_hex": tree.root_hex(),
+                "tiles": _tile_report(sync, tree),
+            }, indent=2, sort_keys=True))
+            return 0
+        if args.command == "populate":
+            leaves = _read_leaves(args.leaves)
+            tile_root = _tile_root(args, tile_wiring)
+            if tile_root is None:
+                print(
+                    "cannot populate: set --tiles or HETU_TILE_ROOT",
+                    file=sys.stderr,
+                )
+                return 2
+            log = tile_wiring.TileLog(tile_root, durable=args.tiles_durable)
+            sync = log.ensure(leaves)
+            # read the store back: a corrupt tile or one deleted inside the
+            # populated prefix must fail the populate run, not be papered over
+            log.view(leaves=leaves)
+            print(json.dumps(sync.as_json([]), indent=2, sort_keys=True))
             return 0
         if args.command == "inclusion":
             leaves = _read_leaves(args.leaves)
-            tree = MerkleTree.from_leaves(leaves)
+            tile_root = _tile_root(args, tile_wiring)
+            if tile_root is None:
+                tree = MerkleTree.from_leaves(leaves)
+                proof = tree.inclusion_proof(args.index)
+                bundle = {
+                    "kind": "inclusion",
+                    "tree_size": tree.tree_size,
+                    "index": args.index,
+                    "leaf_hex": bytes(leaves[args.index]).hex(),
+                    "root_hex": tree.root_hex(),
+                    "proof": [node.hex() for node in proof],
+                }
+                print(json.dumps(bundle, indent=2, sort_keys=True))
+                return 0
+            log = tile_wiring.TileLog(tile_root, durable=args.tiles_durable)
+            tree, sync = _tiled_tree(tile_wiring, log, leaves)
             proof = tree.inclusion_proof(args.index)
             bundle = {
                 "kind": "inclusion",
@@ -475,25 +596,58 @@ def main(argv: list[str] | None = None) -> int:
                 "leaf_hex": bytes(leaves[args.index]).hex(),
                 "root_hex": tree.root_hex(),
                 "proof": [node.hex() for node in proof],
+                "tiles": _tile_report(sync, tree),
             }
             print(json.dumps(bundle, indent=2, sort_keys=True))
             return 0
         if args.command == "consistency":
             leaves = _read_leaves(args.leaves)
-            tree = MerkleTree.from_leaves(leaves)
+            tile_root = _tile_root(args, tile_wiring)
+            if tile_root is None:
+                tree = MerkleTree.from_leaves(leaves)
+                proof = tree.consistency_proof(args.first_size)
+                first_root = MerkleTree.from_leaves(leaves[: args.first_size]).root_hex()
+                bundle = {
+                    "kind": "consistency",
+                    "first_size": args.first_size,
+                    "second_size": tree.tree_size,
+                    "first_root_hex": first_root,
+                    "second_root_hex": tree.root_hex(),
+                    "proof": [node.hex() for node in proof],
+                }
+                print(json.dumps(bundle, indent=2, sort_keys=True))
+                return 0
+            log = tile_wiring.TileLog(tile_root, durable=args.tiles_durable)
+            tree, sync = _tiled_tree(tile_wiring, log, leaves)
             proof = tree.consistency_proof(args.first_size)
-            first_root = MerkleTree.from_leaves(leaves[: args.first_size]).root_hex()
             bundle = {
                 "kind": "consistency",
                 "first_size": args.first_size,
                 "second_size": tree.tree_size,
-                "first_root_hex": first_root,
+                "first_root_hex": tree.hash_range(0, args.first_size).hex(),
                 "second_root_hex": tree.root_hex(),
                 "proof": [node.hex() for node in proof],
+                "tiles": _tile_report(sync, tree),
             }
             print(json.dumps(bundle, indent=2, sort_keys=True))
             return 0
         bundle = _load_json(args.bundle)
+        tile_root = _tile_root(args, tile_wiring)
+        if tile_root is not None:
+            log = tile_wiring.TileLog(tile_root, durable=args.tiles_durable)
+            pinned = _verify_from_tiles(tile_wiring, log, bundle)
+            tiles = pinned.pop("tiles")
+            verified = _verify_bundle(
+                bundle,
+                root=pinned.get("root", args.root),
+                first_root=pinned.get("first_root", args.first_root),
+                second_root=pinned.get("second_root", args.second_root),
+            )
+            if not verified:
+                print("proof refused: proof does not reconstruct the tile-derived root(s)", file=sys.stderr)
+                return 3
+            print("proof verified against the tile-derived root %s (%d tiles)" % (tiles["derived_root_hex"], tiles["tile_count"]))
+            return 0
         verified = _verify_bundle(
             bundle,
             root=args.root,
@@ -508,6 +662,12 @@ def main(argv: list[str] | None = None) -> int:
     except _InputError as exc:
         print("cannot read input: %s" % exc, file=sys.stderr)
         return 2
+    except tile_wiring.TileManifestError as exc:
+        print("cannot read input: %s" % exc, file=sys.stderr)
+        return 2
+    except tile_wiring.TileError as exc:
+        print("proof refused: %s" % exc, file=sys.stderr)
+        return 3
     except (ProofError, MerkleIndexError) as exc:
         print("proof refused: %s" % exc, file=sys.stderr)
         return 3

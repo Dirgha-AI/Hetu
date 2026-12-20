@@ -124,8 +124,10 @@ class TileProofEquivalenceTests(unittest.TestCase):
     def test_root_and_proofs_are_byte_identical_to_full_leaves(self) -> None:
         rng = random.Random(SEED)
         with tempfile.TemporaryDirectory() as directory:
-            store = TileStore(directory, durable=False)
             for size in range(0, MAX_TREE + 1):
+                # one store per tree: a directory describes one log, and
+                # populate refuses to overwrite tiles that belong to another
+                store = TileStore(Path(directory) / str(size), durable=False)
                 leaves = _leaves(rng, size)
                 full = MerkleTree(leaves)
                 TiledMerkleTree.from_leaves(leaves, store).populate()

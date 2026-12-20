@@ -35,8 +35,10 @@ if str(ROOT) not in sys.path:
 
 from verifier.verify_witness import canonicalise  # noqa: E402
 
+from ledger import tile_wiring
 from ledger.head import ChainError, chain_heads, head_digest, verdicts_digest
 from ledger.merkle import MerkleTree, verify_inclusion
+from ledger.tiles import TileError
 
 REPORT_SCHEMA = "hetu-transparency/1"
 DECISIONS = ("ALLOW", "REFUSE", "SLASH")
@@ -134,7 +136,12 @@ def load_epochs(directory: Path | str) -> list[EpochRecord]:
     return records
 
 
-def _verify_epoch(record: EpochRecord) -> dict:
+def _verify_epoch(
+    record: EpochRecord,
+    *,
+    tile_root: Path | str | None = None,
+    tiles_durable: bool = False,
+) -> dict:
     head, verdicts = record.head, record.verdicts
     if head.get("tree_size") != len(verdicts):
         raise TransparencyError(
@@ -142,7 +149,16 @@ def _verify_epoch(record: EpochRecord) -> dict:
             % (head.get("epoch"), head.get("tree_size"), len(verdicts))
         )
     leaves = _leaves(verdicts)
-    tree = MerkleTree.from_leaves(leaves)
+    sync = None
+    if tile_root is None:
+        tree = MerkleTree.from_leaves(leaves)
+    else:
+        log = tile_wiring.epoch_log(tile_root, head.get("epoch"), durable=tiles_durable)
+        try:
+            sync = log.ensure(leaves)
+            tree = log.view(leaves=leaves)
+        except TileError as exc:
+            raise TransparencyError("epoch %r: tile store: %s" % (head.get("epoch"), exc)) from exc
     root = tree.root_hex()
     if root != head.get("root_hex"):
         raise TransparencyError(
@@ -165,7 +181,7 @@ def _verify_epoch(record: EpochRecord) -> dict:
             ok = verify_inclusion(leaves[index], index, tree.tree_size, proof, root)
             checks.append({"index": index, "ok": ok})
 
-    return {
+    epoch = {
         "epoch": head["epoch"],
         "tree_size": tree.tree_size,
         "root_hex": root,
@@ -180,15 +196,36 @@ def _verify_epoch(record: EpochRecord) -> dict:
         "verdicts": [dict(entry) for entry in verdicts],
         "head": dict(head),
     }
+    if sync is not None:
+        # present only when a tile root was configured, so a leaf-only report
+        # keeps the exact shape it had before tiles existed
+        epoch["tiles"] = sync.as_json(tree.fallback_ranges)
+    return epoch
 
 
-def build_report(directory: Path | str, *, generated_at: int | None = None) -> dict:
-    """Load, verify and summarise the epochs; returns the JSON-ready report."""
+def build_report(
+    directory: Path | str,
+    *,
+    generated_at: int | None = None,
+    tile_root: Path | str | None = None,
+    tiles_durable: bool = False,
+) -> dict:
+    """Load, verify and summarise the epochs; returns the JSON-ready report.
+
+    ``tile_root`` names a directory holding one tile store per epoch at
+    ``<tile_root>/<epoch>``. Each store is populated on first use and every
+    root and inclusion proof is then served from its tiles; a missing or
+    corrupt tile fails the report instead of falling back to a partial proof.
+    Without it, every commitment is rebuilt from the full verdict log exactly
+    as before.
+    """
     records = load_epochs(directory)
     epochs = []
     for record in records:
         try:
-            epochs.append(_verify_epoch(record))
+            epochs.append(
+                _verify_epoch(record, tile_root=tile_root, tiles_durable=tiles_durable)
+            )
         except TransparencyError:
             raise
         except ValueError as exc:
@@ -218,8 +255,18 @@ def build_report(directory: Path | str, *, generated_at: int | None = None) -> d
     }
 
 
-def validate_report(report: Mapping[str, Any]) -> None:
-    """Re-derive every commitment in a report; raise on any mismatch."""
+def validate_report(
+    report: Mapping[str, Any],
+    *,
+    tile_root: Path | str | None = None,
+    tiles_durable: bool = False,
+) -> None:
+    """Re-derive every commitment in a report; raise on any mismatch.
+
+    With ``tile_root`` the roots and inclusion checks are re-derived from the
+    per-epoch tile stores as well, so a report that claims tile-backed proofs
+    is checked against the tiles, not only against its own verdict copies.
+    """
     if report.get("schema") != REPORT_SCHEMA:
         raise TransparencyError("unsupported report schema %r" % (report.get("schema"),))
     epochs = report.get("epochs")
@@ -235,7 +282,17 @@ def validate_report(report: Mapping[str, Any]) -> None:
             raise TransparencyError("epoch %r: stored head_digest does not match" % (head.get("epoch"),))
         if verdicts_digest(verdicts) != epoch.get("verdicts_digest"):
             raise TransparencyError("epoch %r: stored verdicts_digest does not match" % (head.get("epoch"),))
-        tree = MerkleTree.from_leaves(_leaves(verdicts))
+        leaves = _leaves(verdicts)
+        tree = MerkleTree.from_leaves(leaves)
+        if tile_root is not None:
+            log = tile_wiring.epoch_log(tile_root, head.get("epoch"), durable=tiles_durable)
+            try:
+                log.ensure(leaves)
+                tree = log.view(leaves=leaves)
+            except TileError as exc:
+                raise TransparencyError(
+                    "epoch %r: tile store: %s" % (head.get("epoch"), exc)
+                ) from exc
         if tree.root_hex() != epoch.get("root_hex"):
             raise TransparencyError("epoch %r: stored root_hex does not match" % (head.get("epoch"),))
         if len(verdicts) != head.get("tree_size"):
@@ -245,7 +302,7 @@ def validate_report(report: Mapping[str, Any]) -> None:
             if not check.get("ok"):
                 raise TransparencyError("epoch %r: failed inclusion check" % (head.get("epoch"),))
             if not verify_inclusion(
-                _leaves(verdicts)[index], index, len(verdicts),
+                leaves[index], index, len(verdicts),
                 tree.inclusion_proof(index), tree.root_hex(),
             ):
                 raise TransparencyError("epoch %r: inclusion check %r does not re-verify" % (head.get("epoch"), index))
@@ -456,9 +513,11 @@ def write_transparency(
     *,
     title: str = "Hetu epoch transparency",
     generated_at: int | None = None,
+    tile_root: Path | str | None = None,
+    tiles_durable: bool = False,
 ) -> dict:
     """Build the report, write both artefacts, and return the report."""
-    report = build_report(directory, generated_at=generated_at)
+    report = build_report(directory, generated_at=generated_at, tile_root=tile_root)
     html_path = Path(html_path)
     json_path = Path(json_path)
     html_path.write_text(render_html(report, title=title), encoding="utf-8")
@@ -480,11 +539,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", type=Path, default=Path("transparency.json"), help="JSON report output path")
     parser.add_argument("--title", default="Hetu epoch transparency", help="page title")
     parser.add_argument("--issued-at", type=int, default=None, help="fixed generated_at (Unix seconds) for reproducible output")
+    parser.add_argument(
+        "--tiles",
+        type=Path,
+        default=None,
+        help="tile store root; one store per epoch at <root>/<epoch>; overrides HETU_TILE_ROOT. No default",
+    )
+    parser.add_argument(
+        "--no-tiles",
+        action="store_true",
+        help="ignore HETU_TILE_ROOT and rebuild every commitment from the verdicts",
+    )
+    parser.add_argument(
+        "--tiles-durable",
+        action="store_true",
+        help="fsync every tile written (slow; atomic rename is the default guarantee)",
+    )
     args = parser.parse_args(argv)
+
+    tile_root = tile_wiring.resolve_tile_root(args.tiles, disabled=args.no_tiles)
 
     try:
         report = write_transparency(
-            args.dir, args.out, args.json, title=args.title, generated_at=args.issued_at
+            args.dir, args.out, args.json,
+            title=args.title, generated_at=args.issued_at, tile_root=tile_root,
+            tiles_durable=args.tiles_durable,
         )
     except (TransparencyError, OSError) as exc:
         print("cannot build transparency report: %s" % exc, file=sys.stderr)
