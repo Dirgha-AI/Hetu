@@ -1,0 +1,32 @@
+{
+  "exchanges": [
+    {
+      "method": "GET",
+      "response": {
+        "proof": {
+          "anchor_hash": "abababababababababababababababababababababababababababababababab",
+          "batch_size": 4,
+          "block_hash": "3ad0ce00fe9d237738c5f1d27825acb2f52e13307bf45c54da0c00bdb719d16e",
+          "block_header": "00000000000cd140ccdc8801e9ed5ea46ad0f37a138edac4240c499c10fbf6995753ee4f134f4386e63b94ba77a58e16f3c8b4d8dc8217c0a520e78c34a8820d14c2cb8013464828135b8c6d38929594",
+          "block_height": 840000,
+          "calendar": "calendar.fixture.invalid",
+          "confirmed_at": 1700000200,
+          "leaf_index": 2,
+          "merkle_path": [
+            "84a12a27298fc2e50223dcbaf39ea6a62394d575de8ed4dfa9a611662b23d106",
+            "68bdaa06c9b4a92850b6478c82cd8a14d81a518a4df7e599b19c25157eaff24c"
+          ],
+          "merkle_root": "ccdc8801e9ed5ea46ad0f37a138edac4240c499c10fbf6995753ee4f134f4386",
+          "scheme": "timestamp-v1",
+          "submitted_at": 1700000100,
+          "ticket_id": "ts-ticket-0001"
+        },
+        "status": "complete",
+        "ticket_id": "ts-ticket-0001"
+      },
+      "url": "https://calendar.fixture.invalid/v1/timestamps/ts-ticket-0001"
+    }
+  ],
+  "name": "timestamp-check-complete",
+  "scheme": "timestamp-v1"
+}
