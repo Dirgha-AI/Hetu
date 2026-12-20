@@ -5,6 +5,32 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Added
 
+- **HET-03 tile store wired into proofs, verification and the report.**
+  `ledger.tile_wiring` resolves a tile root from `--tiles` or
+  `HETU_TILE_ROOT` (no default path; unset keeps the full-leaf behaviour),
+  and `TileLog` owns one store per tree with a self-checksummed
+  `manifest.json` recording tree size, populated prefix and folded root.
+  `python -m ledger.merkle root|inclusion|consistency|verify` accept
+  `--tiles`, populate on first use, and serve every root and proof from
+  `TiledMerkleTree`; `--no-tiles` overrides the environment and
+  `--tiles-durable` opts into per-tile fsync (atomic rename is the default).
+  A new `populate` verb creates or resumes a store and reads it back, so a
+  corrupt tile fails the run. `ledger.transparency --tiles` uses one store
+  per epoch at `<root>/<epoch>` and adds a per-epoch `tiles` block; reports
+  without a tile root are byte-identical to before. Missing or corrupt tiles
+  exit non-zero and are never silently repaired; leaves stand in only for
+  ranges past the populated prefix and those ranges are reported in
+  `leaf_fallback_ranges`. `ledger.tile_proofs` gains `coverage`,
+  `fallback_ranges` and a resumable `populate` that refuses to overwrite or
+  rewrite tiles inside the populated prefix.
+- `hetu-subnet/tests/test_tile_wiring.py`: 17 offline tests for tile/leaf
+  proof equivalence over random sizes, tile-derived verification, missing
+  and corrupt tile exit codes, unchanged output with no tile root,
+  idempotent and resumable populate, reported leaf fallback for an
+  interrupted prefix, a subprocess restart that verifies with the leaves
+  deleted, and tile-backed transparency reports.
+
+
 - **HET-03 epoch tile and compact-range storage.** `ledger.tiles` persists
   aligned subtree hashes as `<root>/<level>/<index>` records with a
   self-describing header and sha256 checksum; `ledger.tile_proofs` serves
