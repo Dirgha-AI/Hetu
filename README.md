@@ -78,8 +78,8 @@ hetu-subnet/
 ├── conformance/    vectors/ + run.py — conformance pass table across receipt formats
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
 ├── ledger/         RFC 6962 Merkle tree + inclusion/consistency proofs, signed epoch head,
-│                   checkpoint + threshold witness policy, 76-byte anchor, transparency page,
-│                   receipt ingestion
+│                   checkpoint + threshold witness policy, 76-byte anchor, external anchoring
+│                   lifecycle, transparency page, receipt ingestion
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py

@@ -8,11 +8,14 @@ Public surface:
 * ``ledger.checkpoint`` — signed checkpoints, threshold witness policy and
   offline verification.
 * ``ledger.anchor`` — the 76-byte ``H1`` anchor payload for subtensor calls.
+* ``ledger.external`` — pluggable external anchor adapters, independent proof
+  verification, and the persisted pending/submitted/complete/failed lifecycle.
 * ``ledger.transparency`` — static HTML/JSON transparency report.
 * ``ledger.receipts`` — signed receipt ingestion, revocable trust store,
   idempotent application log and replay/conflict rejection.
 
-Nothing in this package contacts a chain; broadcasting belongs to ``subnet``.
+Nothing in this package contacts a chain or the network; broadcasting belongs
+to ``subnet`` and external transports are injected (recorded fixtures offline).
 """
 
 from __future__ import annotations
@@ -26,6 +29,36 @@ from ledger.anchor import (
     build_anchor,
     parse_anchor,
     verify_anchor,
+)
+from ledger.external import (
+    ANCHOR_HASH_BYTES,
+    DEFAULT_MAX_ATTEMPTS,
+    LIFECYCLE_SCHEMA,
+    LIFECYCLE_STATES,
+    SCHEMES,
+    TIMESTAMP_SCHEME,
+    TRANSPARENCY_LOG_SCHEME,
+    AnchorLifecycleStore,
+    AnchorPendingError,
+    AnchorRejectedError,
+    AnchorStoreError,
+    AnchorTransport,
+    AnchorTransportError,
+    AnchorVerificationError,
+    AnchoringError,
+    ExternalAnchorAdapter,
+    ReplayTransport,
+    TimestampAnchorAdapter,
+    TransparencyLogAnchorAdapter,
+    anchor_hash,
+    anchor_hash_for_head,
+    anchor_record_id,
+    build_adapter,
+    timestamp_block_hash,
+    timestamp_leaf_data,
+    verify_external_proof,
+    verify_timestamp_proof,
+    verify_transparency_log_proof,
 )
 from ledger.checkpoint import (
     CHECKPOINT_SCHEMA,
@@ -95,13 +128,29 @@ from ledger.transparency import (
 )
 
 __all__ = [
+    "ANCHOR_HASH_BYTES",
     "ANCHOR_MAX_BYTES",
     "ANCHOR_PAYLOAD_BYTES",
+    "DEFAULT_MAX_ATTEMPTS",
+    "LIFECYCLE_SCHEMA",
+    "LIFECYCLE_STATES",
+    "SCHEMES",
+    "TIMESTAMP_SCHEME",
+    "TRANSPARENCY_LOG_SCHEME",
     "AnchorError",
+    "AnchorLifecycleStore",
+    "AnchorPendingError",
+    "AnchorRejectedError",
+    "AnchorStoreError",
+    "AnchorTransport",
+    "AnchorTransportError",
+    "AnchorVerificationError",
+    "AnchoringError",
     "CHECKPOINT_SCHEMA",
     "ChainError",
     "CheckpointError",
     "EMPTY_ROOT_HEX",
+    "ExternalAnchorAdapter",
     "HeadError",
     "IngestResult",
     "MerkleError",
@@ -114,15 +163,22 @@ __all__ = [
     "RECEIPT_SCHEMA",
     "ReceiptError",
     "ReceiptStore",
+    "ReplayTransport",
     "STORE_SCHEMA",
     "TRUST_SCHEMA",
+    "TimestampAnchorAdapter",
     "TransparencyError",
+    "TransparencyLogAnchorAdapter",
     "TrustStore",
     "TrustedKey",
     "WitnessPolicyError",
     "active_era",
+    "anchor_hash",
+    "anchor_hash_for_head",
     "anchor_payload_bytes",
     "anchor_payload_hex",
+    "anchor_record_id",
+    "build_adapter",
     "build_anchor",
     "build_report",
     "chain_heads",
@@ -146,6 +202,8 @@ __all__ = [
     "sign_checkpoint",
     "sign_head",
     "sign_receipt",
+    "timestamp_block_hash",
+    "timestamp_leaf_data",
     "validate_head",
     "validate_policy",
     "validate_receipt",
@@ -154,9 +212,12 @@ __all__ = [
     "verify_anchor",
     "verify_checkpoint",
     "verify_consistency",
+    "verify_external_proof",
     "verify_head",
     "verify_inclusion",
     "verify_receipt",
     "verify_receipt_document",
+    "verify_timestamp_proof",
+    "verify_transparency_log_proof",
     "write_transparency",
 ]
