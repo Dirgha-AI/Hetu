@@ -174,3 +174,54 @@ Both commands exit with the worst state observed (0/2/3).
   `signer_source`; production should pin.
 - The monitor log detects edits and deletions inside the log, not a
   truncated tail.
+
+## `hetu monitor` CLI (exit 0/1/2)
+
+`monitor.cli` is the operator-facing verb. It watches one log's signed
+checkpoints, compares extra mirrors when given, and remembers the last tip
+in a small local state file so equivocation that spans two runs is still
+caught.
+
+```sh
+# One check, human-readable
+python3 -m monitor.cli monitor --log path/to/log --once --now 1700000000
+
+# One check with a pinned signer and JSON on stdout
+python3 -m monitor.cli monitor --log log --once --json --head-key <hex>
+
+# Two mirrors, every 60 s, state persisted between runs
+python3 -m monitor.cli monitor --log a=log-a --mirror b=log-b \
+  --state state.json --interval 60
+```
+
+Flags: `--log PATH` (required), `--mirror [NAME=]PATH` (repeatable),
+`--state PATH` (default `./hetu-monitor-state.json`), `--once` or
+`--interval SECONDS` (mutually exclusive), `--cycles N` for a bounded loop,
+`--json`, `--head-key`, `--witness-key`, `--min-cosignatures`, `--max-age`,
+`--now`.
+
+### Exit contract
+
+| code | meaning |
+| ---- | ------- |
+| 0 | clean: every invariant held and the tip advanced monotonically |
+| 1 | integrity finding: split view, equivocation, rollback, or a log that could not be fully checked (fail closed) |
+| 2 | operational error: unreadable log, corrupt or mismatched state, bad arguments, unwritable state |
+
+`--json` prints exactly one report object per check:
+`schema`, `log`, `state_file`, `observed_at`, `state`, `exit_code`,
+`findings`, `audits`, `split`.
+
+### Persisted state
+
+`monitor.state` stores `<mirror> -> {epoch, tree_size, root_hex,
+head_digest, observed_at}` plus the first root seen at every tree size.
+A state file that is unreadable, malformed, has the wrong schema, or
+belongs to another log is rejected with exit 2 rather than overwritten.
+Writes are atomic. The first root at a size wins, so a signed fork stays
+reported on later runs; delete the state file only to accept a deliberate
+re-genesis.
+
+State checks: `ROLLBACK` (tree size decreased), `SPLIT_SAME_SIZE` (a
+different root for a size already observed, on any mirror), and
+`EPOCH_ROLLBACK` (newest epoch went backwards).

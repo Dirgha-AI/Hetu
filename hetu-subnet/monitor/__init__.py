@@ -31,10 +31,18 @@ from monitor.splitview import (
     sign_cosignature,
     verify_cosignature,
 )
+from monitor.cli import REPORT_SCHEMA, audit_once, exit_code_for
+from monitor.state import STATE_SCHEMA, AuditState, StateError
 from monitor.view import Finding, MonitorError, View, head_summary, state_exit_code, worst_state
 
 __all__ = [
+    "REPORT_SCHEMA",
+    "STATE_SCHEMA",
     "AuditReport",
+    "AuditState",
+    "StateError",
+    "audit_once",
+    "exit_code_for",
     "COSIGNATURE_DOMAIN",
     "Finding",
     "Monitor",
