@@ -79,8 +79,8 @@ hetu-subnet/
 ├── policy/         deny-by-default bundle, three-valued engine, RLIMIT-bounded worker
 ├── ledger/         RFC 6962 Merkle tree + inclusion/consistency proofs, signed epoch head,
 │                   checkpoint + threshold witness policy, 76-byte anchor, external anchoring
-│                   lifecycle, transparency page, receipt ingestion, settlement state machine
-│                   with audit receipts (docs/settlement.md)
+│                   lifecycle, bonded challenge/bisection, transparency page, receipt ingestion,
+│                   settlement state machine with audit receipts (docs/settlement.md)
 ├── runner/         Dockerfile + run_replay.py — digest-pinned, hardened replay harness
 ├── subnet/         service.py (SDK-free), transport.py (bittensor==11.3.7), miner, validator
 ├── tools/          lock_requirements.py, sbom.py
