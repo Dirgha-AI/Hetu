@@ -3,6 +3,22 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ## Unreleased
 
+### Changed
+
+- **CLI, replay image and SBOM renamed to Dirgha Witness.** The repository
+  script is `hetu-subnet/dirgha-witness` (was `hetu-subnet/hetu`), with
+  `dirgha-witness anchor` and `dirgha-witness monitor` verbs. The default
+  monitor state file is `dirgha-witness-monitor-state.json`. The replay image
+  is `dirgha-witness-replay:verify` with `DIRGHA_WITNESS_REPLAY_IMAGE` (the old
+  `HETU_REPLAY_IMAGE` is still read as a fallback), the container working
+  directory is `/dirgha-witness`, the SBOM tool and application names are
+  `dirgha-witness-sbom` and `dirgha-witness`, the anchor client User-Agent is
+  `dirgha-witness-anchor-client/1`, and the workflows are
+  `dirgha-witness-ci.yml` and `dirgha-witness-container.yml`. Wire-format
+  schema identifiers (`hetu-verdict/1`, `hetu-receipt/1`, `hetu-log-submit/1`,
+  `hetu-monitor-state/1`) and the conformance format name `hetu` are unchanged.
+  The PyPI package `hetu` is unrelated to this project.
+
 ### Added
 
 - **HET-04 external anchor client with an injectable transport.**
@@ -197,6 +213,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI (`hetu-ci.yml`) installs Node 22 and runs the explicit 1,000-case
   determinism gate.
 ## Unreleased
+
+### Changed
+
+- **CLI, replay image and SBOM renamed to Dirgha Witness.** The repository
+  script is `hetu-subnet/dirgha-witness` (was `hetu-subnet/hetu`), with
+  `dirgha-witness anchor` and `dirgha-witness monitor` verbs. The default
+  monitor state file is `dirgha-witness-monitor-state.json`. The replay image
+  is `dirgha-witness-replay:verify` with `DIRGHA_WITNESS_REPLAY_IMAGE` (the old
+  `HETU_REPLAY_IMAGE` is still read as a fallback), the container working
+  directory is `/dirgha-witness`, the SBOM tool and application names are
+  `dirgha-witness-sbom` and `dirgha-witness`, the anchor client User-Agent is
+  `dirgha-witness-anchor-client/1`, and the workflows are
+  `dirgha-witness-ci.yml` and `dirgha-witness-container.yml`. Wire-format
+  schema identifiers (`hetu-verdict/1`, `hetu-receipt/1`, `hetu-log-submit/1`,
+  `hetu-monitor-state/1`) and the conformance format name `hetu` are unchanged.
+  The PyPI package `hetu` is unrelated to this project.
 
 ### Added
 - H2 epoch Merkle proof surface: `ledger.merkle` now caches subtree hashes

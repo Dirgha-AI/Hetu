@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""CycloneDX 1.5 SBOM for a Hetu hash-pinned requirements lock.
+"""CycloneDX 1.5 SBOM for a Dirgha Witness hash-pinned requirements lock.
 
 The SBOM describes exactly the distribution set the lock pins: one component
 per ``name==version`` entry, its purl, every recorded sha256, and a dependency
-graph rooted at the ``hetu-subnet`` application.  Ordering is deterministic, so
+graph rooted at the ``dirgha-witness`` application.  Ordering is deterministic, so
 two runs over the same lock produce byte-identical JSON.
 
 Library use::
@@ -34,9 +34,9 @@ from tools.lock_requirements import (  # noqa: E402
 
 BOM_FORMAT = "CycloneDX"
 SPEC_VERSION = "1.5"
-TOOL_NAME = "hetu-sbom"
+TOOL_NAME = "dirgha-witness-sbom"
 TOOL_VERSION = "1.0.0"
-APPLICATION_NAME = "hetu-subnet"
+APPLICATION_NAME = "dirgha-witness"
 APPLICATION_VERSION = "0.1.0"
 ROOT_REF = f"pkg:pypi/{APPLICATION_NAME}@{APPLICATION_VERSION}"
 SERIAL_NAMESPACE = uuid.UUID("6f6c1d68-2d5a-5b0f-9d7e-2a4c8e1b3f57")

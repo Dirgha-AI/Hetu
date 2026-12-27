@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path("/hetu")
+ROOT = Path("/dirgha-witness")
 sys.path.insert(0, str(ROOT))
 
 from verifier.verify_witness import replay_trace  # noqa: E402

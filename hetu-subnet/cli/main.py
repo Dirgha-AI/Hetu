@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""``hetu anchor`` -- submit an anchor hash to an external timestamp/log.
+"""``dirgha-witness anchor`` -- submit an anchor hash to an external timestamp/log.
 
-    hetu anchor timestamp --url https://tsa.example/ --head 7.head.json
-    hetu anchor timestamp --url https://tsa.example/ --digest <64 hex> --dry-run
-    hetu anchor log --url https://log.example/submit --head 7.head.json --json
+    dirgha-witness anchor timestamp --url https://tsa.example/ --head 7.head.json
+    dirgha-witness anchor timestamp --url https://tsa.example/ --digest <64 hex> --dry-run
+    dirgha-witness anchor log --url https://log.example/submit --head 7.head.json --json
 
 ``--dry-run`` prints the exact method, URL, headers, base64 body and parsed
 fields without constructing a transport, so nothing can be sent by accident.
@@ -93,7 +93,7 @@ def _print_human(verb: str, proof: Mapping[str, Any]) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hetu anchor", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="dirgha-witness anchor", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="verb", required=True)
 
     def common(name: str, help_text: str) -> argparse.ArgumentParser:

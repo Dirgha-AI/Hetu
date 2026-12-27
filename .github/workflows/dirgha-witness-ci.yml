@@ -1,10 +1,10 @@
-name: hetu-ci
+name: dirgha-witness-ci
 
 on:
   push:
-    paths: ["hetu-subnet/**", ".github/workflows/hetu-ci.yml"]
+    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
   pull_request:
-    paths: ["hetu-subnet/**", ".github/workflows/hetu-ci.yml"]
+    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
 
 permissions:
   contents: read
@@ -30,17 +30,17 @@ jobs:
         run: |
           set -o pipefail
           # Offline suite only: tests/test_container_exec.py needs a built
-          # image and runs (fail-on-skip) in hetu-container.yml, so it is
+          # image and runs (fail-on-skip) in dirgha-witness-container.yml, so it is
           # excluded here to keep this workflow's zero-skip gate meaningful.
           modules=$(for f in tests/test_*.py; do
             [ "$f" = "tests/test_container_exec.py" ] && continue
             basename "$f" .py
           done | sed 's/^/tests./' | tr '\n' ' ')
           # shellcheck disable=SC2086 -- word splitting of $modules is intended
-          python -m unittest $modules -v 2>&1 | tee /tmp/hetu-unittest.log
+          python -m unittest $modules -v 2>&1 | tee /tmp/dirgha-witness-unittest.log
       - name: Every test runs, none skipped
         run: |
-          if grep -Eq "skipped=|skipped '|expected failure|unexpected success" /tmp/hetu-unittest.log; then
+          if grep -Eq "skipped=|skipped '|expected failure|unexpected success" /tmp/dirgha-witness-unittest.log; then
             echo "::error::a test was skipped or marked expected-to-fail: install the pinned closures and fix the gate"
             exit 1
           fi
