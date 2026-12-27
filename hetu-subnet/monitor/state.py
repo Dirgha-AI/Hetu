@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small persisted audit state for the ``hetu monitor`` CLI verb.
+"""Small persisted audit state for the ``dirgha-witness monitor`` CLI verb.
 
 A single monitor run can only compare the logs it is handed. A monitor that
 runs on a schedule remembers what it saw last time, which is what lets it

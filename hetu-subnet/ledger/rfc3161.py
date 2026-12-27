@@ -306,7 +306,7 @@ def build_timestamp_request(
             "Content-Type": TIMESTAMP_QUERY_TYPE,
             "Accept": TIMESTAMP_REPLY_TYPE,
             "Content-Length": str(len(body)),
-            "User-Agent": "hetu-anchor-client/1",
+            "User-Agent": "dirgha-witness-anchor-client/1",
         },
         body=body,
     )

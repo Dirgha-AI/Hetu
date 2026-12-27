@@ -75,6 +75,17 @@ python3 ledger/checkpoint.py verify \
 
 The checkpoint and witness runbook, with the signing recipe, rotation and exit codes, is in [`docs/checkpoint-witness.md`](docs/checkpoint-witness.md).
 
+## Command-line tools
+
+The repository ships one script, `hetu-subnet/dirgha-witness`, for external anchoring, and the monitor runs as a module from `hetu-subnet/`:
+
+```bash
+python3 hetu-subnet/dirgha-witness anchor timestamp --url https://tsa.example/ --head 7.head.json
+cd hetu-subnet && python3 -m monitor.cli monitor --log path/to/log --once
+```
+
+`anchor` submits an epoch anchor hash to an external timestamp or transparency-log service and verifies the proof locally; see [`docs/external-anchor-client.md`](docs/external-anchor-client.md). `monitor` watches a public log's signed checkpoints offline; see [`docs/monitor.md`](docs/monitor.md). The replay image is `dirgha-witness-replay:verify` and the override is `DIRGHA_WITNESS_REPLAY_IMAGE`. The PyPI package named `hetu` is unrelated to this project.
+
 ## Status and roadmap
 
 - **Verification runs offline today.** The core engine, the conformance kit, the Merkle ledger, checkpoint signing and threshold witnesses are tested offline.
@@ -82,7 +93,7 @@ The checkpoint and witness runbook, with the signing recipe, rotation and exit c
 - **The verifier is not a detector.** It adjudicates a counterexample someone produced. Finding the counterexample is Dirgha Guard's job, and the two are separate on purpose: a verifier that also guesses is a verifier you have to trust.
 - **Settlement on a public network is planned.** The settlement state machine and audit receipts are in the tree; the bonded challenge path is scheduled.
 - **Release channel.** Source install from this repository; no package index or GitHub release.
-- **Versioning.** Use this repository's release tag; Dirgha module-manifest versioning is planned.
+- **Versioning.** Version 0.1.0; the Dirgha module manifest records `witness` 0.1.0 from this repository's source.
 - **Undecidable rules fail the witness.** A rule the engine cannot decide does not pass quietly.
 
 ## Links

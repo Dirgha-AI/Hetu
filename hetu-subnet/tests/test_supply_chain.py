@@ -113,7 +113,7 @@ class TestSubnetLock(unittest.TestCase):
         self.assertTrue(pins[0].startswith("bittensor==11.3.7"), pins[0])
 
 
-CI = ROOT.parent / ".github" / "workflows" / "hetu-ci.yml"
+CI = ROOT.parent / ".github" / "workflows" / "dirgha-witness-ci.yml"
 
 
 class TestCiGate(unittest.TestCase):
@@ -128,7 +128,7 @@ class TestCiGate(unittest.TestCase):
         step = self._step("python -m unittest $modules")
         self.assertIn("set -o pipefail", step)
         # $modules is every tests/test_*.py except the docker-gated module,
-        # which runs (fail-on-skip) in hetu-container.yml. The exclusion must
+        # which runs (fail-on-skip) in dirgha-witness-container.yml. The exclusion must
         # stay explicit here, never a silent filename trick.
         self.assertIn("tests/test_container_exec.py", step)
 

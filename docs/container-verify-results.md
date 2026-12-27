@@ -1,5 +1,11 @@
 # Hetu container-exec verification — smoke-test results (E7 Phase 1)
 
+> Historical record: at the time of these runs the replay image was named
+> `hetu-replay:verify` and the override was `HETU_REPLAY_IMAGE`. The image is
+> now `dirgha-witness-replay:verify` and the override is
+> `DIRGHA_WITNESS_REPLAY_IMAGE` (the old variable is still read as a fallback).
+> The commands and outputs below are kept as recorded.
+
 **Date:** 2026-12-11 · **Branch:** `feat/container-verify` (local copy
 `/tmp/opencode/Hetu-verify`, based on `935fc9a`; original clone untouched,
 nothing pushed) · **Design:**

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the ``hetu monitor`` CLI verb, its exit contract and state.
+"""Tests for the ``dirgha-witness monitor`` CLI verb, its exit contract and state.
 
 All fixtures are built in-process (see ``tests/test_monitor.py``): no
 network, no chain, no wall clock -- every run passes ``--now``.

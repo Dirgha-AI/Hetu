@@ -60,7 +60,7 @@ CONTAINER_FLAGS: tuple[str, ...] = (
 )
 CONTAINER_ENTRYPOINT: tuple[str, ...] = (
     "python3",
-    "/hetu/runner/replay_entrypoint.py",
+    "/dirgha-witness/runner/replay_entrypoint.py",
     "/scenario.json",
 )
 

@@ -377,7 +377,7 @@ class TestEd25519(unittest.TestCase):
         signature = key.sign(message)
         self.assertTrue(ed25519.verify(public, message, signature))
         self.assertFalse(ed25519.verify(public, message + b"x", signature))
-        self.assertFalse(ed25519.verify(public, message, signature[:-1] + b"\x00"))
+        self.assertFalse(ed25519.verify(public, message, signature[:-1] + bytes([signature[-1] ^ 0x01])))
 
     def test_non_canonical_scalar_is_rejected(self):
         key = Ed25519PrivateKey.generate()

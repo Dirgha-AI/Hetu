@@ -175,9 +175,9 @@ Both commands exit with the worst state observed (0/2/3).
 - The monitor log detects edits and deletions inside the log, not a
   truncated tail.
 
-## `hetu monitor` CLI (exit 0/1/2)
+## `dirgha-witness monitor` CLI (exit 0/1/2)
 
-`monitor.cli` is the operator-facing verb. It watches one log's signed
+`monitor.cli` is the operator-facing verb; run it from `hetu-subnet/` as `python3 -m monitor.cli monitor` (argparse program name `dirgha-witness monitor`). It watches one log's signed
 checkpoints, compares extra mirrors when given, and remembers the last tip
 in a small local state file so equivocation that spans two runs is still
 caught.
@@ -195,7 +195,7 @@ python3 -m monitor.cli monitor --log a=log-a --mirror b=log-b \
 ```
 
 Flags: `--log PATH` (required), `--mirror [NAME=]PATH` (repeatable),
-`--state PATH` (default `./hetu-monitor-state.json`), `--once` or
+`--state PATH` (default `./dirgha-witness-monitor-state.json`), `--once` or
 `--interval SECONDS` (mutually exclusive), `--cycles N` for a bounded loop,
 `--json`, `--head-key`, `--witness-key`, `--min-cosignatures`, `--max-age`,
 `--now`.

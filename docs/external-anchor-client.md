@@ -1,13 +1,15 @@
 # External anchor client (HET-04)
 
-`hetu anchor` submits an epoch anchor hash to an external service and verifies
+`dirgha-witness anchor` submits an epoch anchor hash to an external service and verifies
 the answer locally. There are two verbs:
 
 ```bash
-hetu anchor timestamp --url https://tsa.example/ --head 7.head.json
-hetu anchor log       --url https://log.example/submit --head 7.head.json
-hetu anchor timestamp --url https://tsa.example/ --digest <64 hex> --dry-run
+dirgha-witness anchor timestamp --url https://tsa.example/ --head 7.head.json
+dirgha-witness anchor log       --url https://log.example/submit --head 7.head.json
+dirgha-witness anchor timestamp --url https://tsa.example/ --digest <64 hex> --dry-run
 ```
+
+The command is the repository script `hetu-subnet/dirgha-witness`; run it from the repository root as `python3 hetu-subnet/dirgha-witness anchor ...`. The PyPI package `hetu` is unrelated to this project.
 
 `--head` hashes the 76-byte `H1` payload from `ledger.anchor` with BLAKE3;
 `--digest` accepts an already-computed 32-byte hash. `--dry-run` prints the

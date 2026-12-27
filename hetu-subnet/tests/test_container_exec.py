@@ -1,11 +1,11 @@
 """Real-docker container-exec tests (E7 Phase 2). NOT part of the offline suite.
 
 These tests need a docker daemon and the built replay image
-(``hetu-replay:verify`` by default, override with ``HETU_REPLAY_IMAGE``).
+(``dirgha-witness-replay:verify`` by default, override with ``DIRGHA_WITNESS_REPLAY_IMAGE``).
 Without both they skip cleanly -- never fake-pass. The authoritative gate
-is ``.github/workflows/hetu-container.yml``, which builds the pinned image,
+is ``.github/workflows/dirgha-witness-container.yml``, which builds the pinned image,
 runs this module, and fails on any skip or mismatch (mirroring the
-zero-skip rule in hetu-ci.yml for the offline suite).
+zero-skip rule in dirgha-witness-ci.yml for the offline suite).
 
 Covered, against the fixed fixtures from tests/test_verifier.py:
 ``run_container_replay`` end-to-end with a bare ``repo@sha256:...`` ref
@@ -15,7 +15,7 @@ W1-W5 verdict set (W5 signed by ``--mode container`` itself).
 Phase 3 adds the policy worker inside the same image: ``evaluate_isolated``
 with ``_child_argv`` mocked (the existing ``test_policy`` seam, no
 production path changed) to ``docker run -i <CONTAINER_FLAGS> <image id>
-python3 -S /hetu/policy/worker.py <timeout>``. The worker layer emits
+python3 -S /dirgha-witness/policy/worker.py <timeout>``. The worker layer emits
 FORBID/PERMIT + digest over a bundle/actions; the verifier layer emits
 ALLOW/REFUSE/ESCALATE + score fed by a side's replay report. Parity is
 asserted within each layer (worker ``as_dict()`` identical host-vs-container;
@@ -43,7 +43,7 @@ from policy import worker as policy_worker  # noqa: E402
 from policy.bundle import load_bundle  # noqa: E402
 from runner import run_replay as rr  # noqa: E402
 
-IMAGE = os.environ.get("HETU_REPLAY_IMAGE", "hetu-replay:verify")
+IMAGE = os.environ.get("DIRGHA_WITNESS_REPLAY_IMAGE") or os.environ.get("HETU_REPLAY_IMAGE", "dirgha-witness-replay:verify")
 
 
 def _image_id() -> str | None:
@@ -76,7 +76,7 @@ def _bare_ref() -> str:
 
 @unittest.skipUnless(
     IMAGE_ID,
-    "requires docker daemon + built image %r; run via hetu-container.yml" % IMAGE,
+    "requires docker daemon + built image %r; run via dirgha-witness-container.yml" % IMAGE,
 )
 class TestContainerExec(unittest.TestCase):
     """Container-vs-host parity on a real daemon; fails loud, never skips here."""
@@ -87,7 +87,7 @@ class TestContainerExec(unittest.TestCase):
         cls.signed = T.WitnessTest.signed_manifest
         cls.witness = T.WitnessTest.witness
         cls.bare_ref = _bare_ref()
-        cls.tmp = Path(tempfile.mkdtemp(prefix="hetu-container-exec-"))
+        cls.tmp = Path(tempfile.mkdtemp(prefix="dirgha-witness-container-exec-"))
         scenario = {
             "manifest": dict(
                 cls.signed,
@@ -211,8 +211,8 @@ def _container_worker_argv(timeout_s: float) -> list:
     """
     return [
         "docker", "run", "-i", *rr.CONTAINER_FLAGS,
-        "-e", "PYTHONPATH=/hetu", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
-        IMAGE_ID, "python3", "-S", "/hetu/policy/worker.py", repr(float(timeout_s)),
+        "-e", "PYTHONPATH=/dirgha-witness", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
+        IMAGE_ID, "python3", "-S", "/dirgha-witness/policy/worker.py", repr(float(timeout_s)),
     ]
 
 
@@ -220,7 +220,7 @@ def _container_fake_argv(script: str):
     def argv(timeout_s: float) -> list:
         return [
             "docker", "run", "-i", *rr.CONTAINER_FLAGS,
-            "-e", "PYTHONPATH=/hetu", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
+            "-e", "PYTHONPATH=/dirgha-witness", "-e", "PYTHONHASHSEED=0", "-e", "LC_ALL=C",
             IMAGE_ID, "python3", "-S", "-c", script,
         ]
 
@@ -250,7 +250,7 @@ WORKER_BUNDLE = {
 
 @unittest.skipUnless(
     IMAGE_ID,
-    "requires docker daemon + built image %r; run via hetu-container.yml" % IMAGE,
+    "requires docker daemon + built image %r; run via dirgha-witness-container.yml" % IMAGE,
 )
 class TestContainerWorkerExec(unittest.TestCase):
     """Policy worker inside the pinned image vs the host worker (Phase 3)."""
@@ -367,7 +367,7 @@ class TestContainerWorkerExec(unittest.TestCase):
         script = "\n".join(
             [
                 "import sys",
-                "sys.path.insert(0, '/hetu')",
+                "sys.path.insert(0, '/dirgha-witness')",
                 "import policy.worker as w",
                 "w._apply_limits(5.0)",
                 "sys.stdin.buffer.read()",
@@ -411,13 +411,13 @@ class TestContainerWorkerExec(unittest.TestCase):
         # Direct: the kernel refusal itself, verbatim.
         result = subprocess.run(
             ["docker", "run", *rr.CONTAINER_FLAGS, IMAGE_ID,
-             "python3", "-c", "open('/hetu/evil','w').write('x')"],
+             "python3", "-c", "open('/dirgha-witness/evil','w').write('x')"],
             capture_output=True, text=True, timeout=60,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Errno 30", result.stderr)
         # Via the worker parent: the same refusal fails closed to FORBID.
-        self._probe_forbid("open('/hetu/evil','w').write('x')", 30.0, "crash")
+        self._probe_forbid("open('/dirgha-witness/evil','w').write('x')", 30.0, "crash")
 
 
 if __name__ == "__main__":

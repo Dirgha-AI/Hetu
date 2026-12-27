@@ -92,7 +92,7 @@ as code — only as data, or as a pinned, isolated process.**
 - `tools/lock_requirements.py` — generates the locks and lints them (`--check`);
   refuses unpinned, hashless and non-sha256 entries.
 - `tools/sbom.py` — CycloneDX 1.5 SBOM from a lock, deterministic.
-- `.github/workflows/hetu-ci.yml` — hash-enforced install, full offline suite, lock
+- `.github/workflows/dirgha-witness-ci.yml` — hash-enforced install, full offline suite, lock
   lint gate, SBOM artifact, `pip-audit`.
 
 ## What is not verified
@@ -104,7 +104,7 @@ as code — only as data, or as a pinned, isolated process.**
   pids/memory in-kernel, and the container report matched host-fallback exactly.
   The digest pin is enforced end-to-end (`resolved == parsed`, and `docker run`
   receives the digest-qualified ref). The authoritative parity gate is
-  `.github/workflows/hetu-container.yml`; it has not yet been observed green on
+  `.github/workflows/dirgha-witness-container.yml`; it has not yet been observed green on
   GitHub from this branch.
 - The serve path is tested against a stub SDK mirroring the captured `bittensor` 11 API
   surface, and against the real SDK only when importable.

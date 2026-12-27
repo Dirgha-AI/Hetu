@@ -102,7 +102,7 @@ def build_log_request(
     headers = {
         "Content-Type": LOG_CONTENT_TYPE,
         "Accept": "application/json",
-        "User-Agent": "hetu-anchor-client/1",
+        "User-Agent": "dirgha-witness-anchor-client/1",
     }
     if idempotency_key is not None:
         if not isinstance(idempotency_key, str) or not idempotency_key:

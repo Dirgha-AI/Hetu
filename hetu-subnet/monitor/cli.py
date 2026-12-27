@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""``hetu monitor`` -- watch a public log's signed checkpoints, offline.
+"""``dirgha-witness monitor`` -- watch a public log's signed checkpoints, offline.
 
 This is the operator-facing half of HET-08:
 
-    hetu monitor --log DIR --once
-    hetu monitor --log DIR --mirror b=DIR-B --interval 60
+    dirgha-witness monitor --log DIR --once
+    dirgha-witness monitor --log DIR --mirror b=DIR-B --interval 60
 
 Each run loads the log view(s), runs the auditor's per-view invariants, the
 pairwise split-view comparison across mirrors, and the persisted-state
@@ -85,7 +85,7 @@ def audit_once(
 ) -> dict[str, Any]:
     """Run one check; return the JSON-ready report (raises on operational error)."""
     log = Path(log)
-    state_path = Path(state_path) if state_path is not None else Path("hetu-monitor-state.json")
+    state_path = Path(state_path) if state_path is not None else Path("dirgha-witness-monitor-state.json")
     reference_now = int(time.time()) if now is None else int(now)
 
     primary = _load_view(log, log.name)
@@ -160,7 +160,7 @@ def audit_once(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="hetu monitor",
+        prog="dirgha-witness monitor",
         description="Watch a public log's signed checkpoints for equivocation, split view and rollback.",
         epilog="exit codes: 0 clean, 1 integrity finding (split/equivocation/degraded), 2 error",
     )
@@ -175,8 +175,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--state",
         type=Path,
-        default=Path("hetu-monitor-state.json"),
-        help="local audit state file (default: ./hetu-monitor-state.json)",
+        default=Path("dirgha-witness-monitor-state.json"),
+        help="local audit state file (default: ./dirgha-witness-monitor-state.json)",
     )
     parser.add_argument("--once", action="store_true", help="run exactly one check and exit")
     parser.add_argument("--interval", type=float, default=None, help="seconds between checks (loops)")
@@ -242,10 +242,10 @@ def main(argv: list[str] | None = None) -> int:
                 assert args.interval is not None
                 time.sleep(args.interval)
     except MonitorCliError as exc:
-        print("hetu monitor: %s" % exc, file=sys.stderr)
+        print("dirgha-witness monitor: %s" % exc, file=sys.stderr)
         return 2
     except KeyboardInterrupt:
-        print("hetu monitor: interrupted", file=sys.stderr)
+        print("dirgha-witness monitor: interrupted", file=sys.stderr)
         return 2
     return last["exit_code"] if last else 0
 

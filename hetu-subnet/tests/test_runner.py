@@ -6,7 +6,7 @@ and flag validation, and a signed host-fallback witness that ``verify``
 accepts. Container mode is exercised on a Docker host via::
 
     python3 runner/run_replay.py --scenario ... --key ... --mode container \
-        --image ghcr.io/dirgha-ai/hetu-replay@sha256:<digest> --out witness.json
+        --image ghcr.io/dirgha-ai/dirgha-witness-replay@sha256:<digest> --out witness.json
 """
 
 import json
@@ -26,8 +26,8 @@ from runner import run_replay as rr  # noqa: E402
 
 class TestImagePinning(unittest.TestCase):
     def test_digest_pinned_reference_parses(self):
-        repo, digest = rr.parse_pinned_image("ghcr.io/dirgha-ai/hetu-replay@sha256:" + "ab" * 32)
-        self.assertEqual(repo, "ghcr.io/dirgha-ai/hetu-replay")
+        repo, digest = rr.parse_pinned_image("ghcr.io/dirgha-ai/dirgha-witness-replay@sha256:" + "ab" * 32)
+        self.assertEqual(repo, "ghcr.io/dirgha-ai/dirgha-witness-replay")
         self.assertEqual(digest, "sha256:" + "ab" * 32)
 
     def test_floating_tag_is_refused(self):
@@ -41,7 +41,7 @@ class TestHostFallback(WitnessTest := T.WitnessTest, unittest.TestCase):
 
     def setUp(self):
         T.WitnessTest.setUpClass()
-        self.tmp = Path(tempfile.mkdtemp(prefix="hetu-runner-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="dirgha-witness-runner-"))
         scenario = {
             "manifest": dict(
                 T.WitnessTest.signed_manifest,
@@ -127,7 +127,7 @@ class TestContainerPinEnforcement(unittest.TestCase):
 
     The daemon is mocked: these tests pin the fail-closed logic and the exact
     argv handed to ``docker run``, not a real container. The real-docker path
-    is tests/test_container_exec.py, run only in hetu-container.yml.
+    is tests/test_container_exec.py, run only in dirgha-witness-container.yml.
     """
 
     DIGEST = "sha256:" + "cd" * 32
@@ -154,20 +154,20 @@ class TestContainerPinEnforcement(unittest.TestCase):
             return result, run, None
 
     def test_bare_repo_with_digest_runs_by_digest_not_latest(self):
-        # --image hetu-replay@sha256:<d> (no tag): docker run must receive the
-        # digest-qualified ref, never bare "hetu-replay" (-> :latest). This is
+        # --image dirgha-witness-replay@sha256:<d> (no tag): docker run must receive the
+        # digest-qualified ref, never bare "dirgha-witness-replay" (-> :latest). This is
         # the Phase-1 bare-repo bug (docs/container-verify-results.md SS4).
-        result, run, error = self._call("hetu-replay@" + self.DIGEST, None, self.DIGEST)
+        result, run, error = self._call("dirgha-witness-replay@" + self.DIGEST, None, self.DIGEST)
         self.assertIsNone(error)
         argv = run.call_args[0][0]
-        self.assertIn("hetu-replay@" + self.DIGEST, argv)
-        self.assertNotIn("hetu-replay", argv)
-        self.assertNotIn("hetu-replay:latest", argv)
-        self.assertEqual(result["image"], "hetu-replay")
+        self.assertIn("dirgha-witness-replay@" + self.DIGEST, argv)
+        self.assertNotIn("dirgha-witness-replay", argv)
+        self.assertNotIn("dirgha-witness-replay:latest", argv)
+        self.assertEqual(result["image"], "dirgha-witness-replay")
         self.assertEqual(result["image_digest"], self.DIGEST)
 
     def test_resolved_must_equal_parsed_digest_without_pin(self):
-        _, run, error = self._call("hetu-replay@" + self.DIGEST, None, self.OTHER)
+        _, run, error = self._call("dirgha-witness-replay@" + self.DIGEST, None, self.OTHER)
         self.assertEqual(
             error,
             "pinned digest mismatch: requested %s, daemon holds %s"
@@ -177,7 +177,7 @@ class TestContainerPinEnforcement(unittest.TestCase):
 
     def test_pin_mismatch_refuses_before_any_run(self):
         _, run, error = self._call(
-            "hetu-replay@" + self.DIGEST, self.WRONG_PIN, self.DIGEST
+            "dirgha-witness-replay@" + self.DIGEST, self.WRONG_PIN, self.DIGEST
         )
         self.assertEqual(
             error,
@@ -188,15 +188,15 @@ class TestContainerPinEnforcement(unittest.TestCase):
 
     def test_matching_pin_and_parsed_digest_runs(self):
         result, run, error = self._call(
-            "hetu-replay@" + self.DIGEST, self.DIGEST, self.DIGEST
+            "dirgha-witness-replay@" + self.DIGEST, self.DIGEST, self.DIGEST
         )
         self.assertIsNone(error)
         self.assertEqual(result["image_digest"], self.DIGEST)
-        self.assertIn("hetu-replay@" + self.DIGEST, run.call_args[0][0])
+        self.assertIn("dirgha-witness-replay@" + self.DIGEST, run.call_args[0][0])
 
     def test_main_exits_environment_on_pin_mismatch_and_signs_nothing(self):
         T.WitnessTest.setUpClass()
-        tmp = Path(tempfile.mkdtemp(prefix="hetu-runner-pin-"))
+        tmp = Path(tempfile.mkdtemp(prefix="dirgha-witness-runner-pin-"))
         scenario = {
             "manifest": dict(
                 T.WitnessTest.signed_manifest,
@@ -231,7 +231,7 @@ class TestContainerPinEnforcement(unittest.TestCase):
                     "--epoch", "0",
                     "--hotkey", T.WitnessTest.witness["miner"]["hotkey"],
                     "--mode", "container",
-                    "--image", "hetu-replay@" + self.DIGEST,
+                    "--image", "dirgha-witness-replay@" + self.DIGEST,
                     "--pin", self.WRONG_PIN,
                 ]
             )
@@ -264,32 +264,32 @@ class TestContainerHardening(unittest.TestCase):
         "--cpus", "1",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
         "-v", "/tmp/scenario.json:/scenario.json:ro",
-        "ghcr.io/dirgha-ai/hetu-replay@" + DIGEST,
-        "python3", "/hetu/runner/replay_entrypoint.py", "/scenario.json",
+        "ghcr.io/dirgha-ai/dirgha-witness-replay@" + DIGEST,
+        "python3", "/dirgha-witness/runner/replay_entrypoint.py", "/scenario.json",
     ]
 
     def test_exact_hardening_argv(self):
         self.assertEqual(
             rr.container_argv(
-                Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/hetu-replay", self.DIGEST
+                Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/dirgha-witness-replay", self.DIGEST
             ),
             self.EXPECTED,
         )
 
     def test_argv_accepts_an_already_digest_qualified_ref(self):
         argv = rr.container_argv(
-            Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/hetu-replay@" + self.DIGEST
+            Path("/tmp/scenario.json"), "ghcr.io/dirgha-ai/dirgha-witness-replay@" + self.DIGEST
         )
-        self.assertIn("ghcr.io/dirgha-ai/hetu-replay@" + self.DIGEST, argv)
-        self.assertNotIn("ghcr.io/dirgha-ai/hetu-replay", argv)
+        self.assertIn("ghcr.io/dirgha-ai/dirgha-witness-replay@" + self.DIGEST, argv)
+        self.assertNotIn("ghcr.io/dirgha-ai/dirgha-witness-replay", argv)
 
     def test_argv_digest_qualifies_a_tagged_repo(self):
         # repo:tag + resolved digest -> repo:tag@sha256:...; never the bare tag
         # or bare repo alone, which docker would resolve as :latest.
-        argv = rr.container_argv(Path("/tmp/scenario.json"), "hetu-replay:verify", self.DIGEST)
-        self.assertIn("hetu-replay:verify@" + self.DIGEST, argv)
-        self.assertNotIn("hetu-replay:verify", argv)
-        self.assertNotIn("hetu-replay", argv)
+        argv = rr.container_argv(Path("/tmp/scenario.json"), "dirgha-witness-replay:verify", self.DIGEST)
+        self.assertIn("dirgha-witness-replay:verify@" + self.DIGEST, argv)
+        self.assertNotIn("dirgha-witness-replay:verify", argv)
+        self.assertNotIn("dirgha-witness-replay", argv)
 
     def test_argv_refuses_a_malformed_digest(self):
         for digest in ("sha256:abc", "ab" * 32, "sha256:" + "AB" * 32):
@@ -331,7 +331,7 @@ class TestContainerHardening(unittest.TestCase):
         # importing policy.bundle/policy.engine/verifier.verify_witness.
         self.assertIn('python3 -c "import blake3, cryptography, jsonschema"', text)
         self.assertIn(
-            'PYTHONPATH=/hetu python3 -S -c "import policy.worker"', text
+            'PYTHONPATH=/dirgha-witness python3 -S -c "import policy.worker"', text
         )
         self.assertIn("HEALTHCHECK is omitted deliberately", text)
         self.assertFalse(
