@@ -2,9 +2,9 @@ name: spine-ci
 
 on:
   push:
-    paths: ["spine/**", ".github/workflows/spine-ci.yml"]
+    paths: ["spine/**", ".github/workflows/dirgha-witness-spine-ci.yml"]
   pull_request:
-    paths: ["spine/**", ".github/workflows/spine-ci.yml"]
+    paths: ["spine/**", ".github/workflows/dirgha-witness-spine-ci.yml"]
 
 permissions:
   contents: read
