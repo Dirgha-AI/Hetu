@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="assets/banner.png" alt="Dirgha Witness verifies signed counterexamples and reproduces verdicts" width="100%">
 
 # Dirgha Witness (Hetu)
 
@@ -80,6 +81,7 @@ The checkpoint and witness runbook, with the signing recipe, rotation and exit c
 - **The transport tier is loopback today.** It is tested offline; network deployment is planned.
 - **The verifier is not a detector.** It adjudicates a counterexample someone produced. Finding the counterexample is Dirgha Guard's job, and the two are separate on purpose: a verifier that also guesses is a verifier you have to trust.
 - **Settlement on a public network is planned.** The settlement state machine and audit receipts are in the tree; the bonded challenge path is scheduled.
+- **Release channel.** Source install from this repository; no package index or GitHub release.
 - **Versioning.** Use this repository's release tag; Dirgha module-manifest versioning is planned.
 - **Undecidable rules fail the witness.** A rule the engine cannot decide does not pass quietly.
 
