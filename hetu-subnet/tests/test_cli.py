@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Tests for the unified ``dirgha-witness`` CLI: version, attest, inspect, conformance."""
 
+# Comment-only change on branch sanc-323/forge-proof to verify the local forge
+# gate end to end: local CI must pass before this commit reaches GitHub.
+
 from __future__ import annotations
 
 import io
