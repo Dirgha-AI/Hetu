@@ -3,6 +3,9 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ## Unreleased
 
+### Security
+- **GitHub Actions pinned to commit SHAs.** Every `uses:` in `.github/workflows/dirgha-witness-ci.yml` and `.github/workflows/release.yml` is pinned to a full 40-hex commit SHA (9 references, including `pypa/gh-action-pypi-publish`). Regression test: `hetu-subnet/tests/test_workflow_pins.py`.
+
 ### Changed
 
 - **CLI, replay image and SBOM renamed to Dirgha Witness.** The repository
