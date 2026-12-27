@@ -37,18 +37,18 @@ class AttestationConformanceSuiteTest(unittest.TestCase):
         result = run_suite(VECTORS)
         self.assertTrue(result.ok)
         self.assertEqual(result.total, len(files))
-        self.assertEqual(result.total, 20)
-        self.assertEqual(result.passed, 20)
+        self.assertEqual(result.total, 40)
+        self.assertEqual(result.passed, 40)
         self.assertEqual(result.failed, 0)
 
         vectors = [json.loads(path.read_text(encoding="utf-8")) for path in files]
         self.assertEqual(
             Counter(vector["kind"] for vector in vectors),
-            {"envelope": 7, "statement": 5, "predicate": 3, "bundle": 2, "policy": 3},
+            {"envelope": 7, "statement": 7, "predicate": 14, "bundle": 2, "policy": 3, "layout": 7},
         )
         self.assertEqual(
             Counter(vector["expected"]["status"] for vector in vectors),
-            {"accept": 7, "refuse": 13},
+            {"accept": 18, "refuse": 22},
         )
 
     def test_injected_bad_expectation_fails_the_suite(self):
@@ -73,7 +73,7 @@ class AttestationConformanceSuiteTest(unittest.TestCase):
     def test_cli_exit_codes(self):
         passing = _run_cli("--vectors", str(VECTORS))
         self.assertEqual(passing.returncode, 0, passing.stderr)
-        self.assertIn("20 vector(s): 20 passed, 0 failed", passing.stdout)
+        self.assertIn("40 vector(s): 40 passed, 0 failed", passing.stdout)
 
         missing = _run_cli("--vectors", str(VECTORS / "does-not-exist"))
         self.assertEqual(missing.returncode, 2)
@@ -89,10 +89,10 @@ class AttestationConformanceSuiteTest(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         payload = json.loads(completed.stdout)
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["total"], 20)
-        self.assertEqual(payload["passed"], 20)
+        self.assertEqual(payload["total"], 40)
+        self.assertEqual(payload["passed"], 40)
         self.assertEqual(payload["failed"], 0)
-        self.assertEqual(len(payload["vectors"]), 20)
+        self.assertEqual(len(payload["vectors"]), 40)
         self.assertEqual(payload, run_suite(VECTORS).as_dict())
 
 

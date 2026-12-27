@@ -43,6 +43,17 @@ STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 PREDICATE_SLSA_PROVENANCE_V1 = "https://slsa.dev/provenance/v1"
 PREDICATE_VSA_V1 = "https://slsa.dev/verification_summary/v1"
 PREDICATE_SVR_V02 = "https://in-toto.io/attestation/svr/v0.2"
+PREDICATE_LINK_V03 = "https://in-toto.io/attestation/link/v0.3"
+PREDICATE_TEST_RESULT_V01 = "https://in-toto.io/attestation/test-result/v0.1"
+PREDICATE_RUNTIME_TRACE_V02 = "https://in-toto.io/attestation/runtime-trace/v0.2"
+PREDICATE_SCAI_V03 = "https://in-toto.io/attestation/scai/v0.3"
+PREDICATE_RELEASE_V01 = "https://in-toto.io/attestation/release/v0.1"
+PREDICATE_VULNS_V02 = "https://in-toto.io/attestation/vulns/v0.2"
+PREDICATE_VULNS_V01 = "https://in-toto.io/attestation/vulns/v0.1"
+PREDICATE_SPDX_V23 = "https://spdx.dev/Document/v2.3"
+PREDICATE_SPDX_LEGACY = "https://spdx.dev/Document"
+PREDICATE_SPDX_V3 = "https://spdx.dev/Document/v3"
+PREDICATE_CYCLONEDX_V1 = "https://cyclonedx.org/bom/v1"
 PREDICATE_DIRGHA_RECEIPT_V1 = "https://dirgha.ai/attestation/receipt/v1"
 PREDICATE_DIRGHA_VERDICT_V1 = "https://dirgha.ai/attestation/verdict/v1"
 
@@ -50,6 +61,17 @@ KNOWN_PREDICATE_TYPES = (
     PREDICATE_SLSA_PROVENANCE_V1,
     PREDICATE_VSA_V1,
     PREDICATE_SVR_V02,
+    PREDICATE_LINK_V03,
+    PREDICATE_TEST_RESULT_V01,
+    PREDICATE_RUNTIME_TRACE_V02,
+    PREDICATE_SCAI_V03,
+    PREDICATE_RELEASE_V01,
+    PREDICATE_VULNS_V02,
+    PREDICATE_VULNS_V01,
+    PREDICATE_SPDX_V23,
+    PREDICATE_SPDX_LEGACY,
+    PREDICATE_SPDX_V3,
+    PREDICATE_CYCLONEDX_V1,
     PREDICATE_DIRGHA_RECEIPT_V1,
     PREDICATE_DIRGHA_VERDICT_V1,
 )

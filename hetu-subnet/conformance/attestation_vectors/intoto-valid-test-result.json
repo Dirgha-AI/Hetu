@@ -1,0 +1,26 @@
+{
+  "description": "Test Result v0.1 predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "configuration": [
+        {
+          "name": "unit",
+          "uri": "https://example.test/ci/1"
+        }
+      ],
+      "failedTests": [],
+      "passedTests": [
+        "tests.test_a"
+      ],
+      "result": "PASSED",
+      "url": "https://example.test/ci/1/log",
+      "warnedTests": []
+    },
+    "predicateType": "https://in-toto.io/attestation/test-result/v0.1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-test-result"
+}

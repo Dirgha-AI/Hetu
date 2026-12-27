@@ -1,0 +1,44 @@
+{
+  "description": "CycloneDX statement whose component hash does not match the subject",
+  "expected": {
+    "reason_contains": "MUST match a subject digest",
+    "status": "refuse"
+  },
+  "input": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "predicate": {
+      "bomFormat": "CycloneDX",
+      "components": [
+        {
+          "name": "dep",
+          "type": "library"
+        }
+      ],
+      "metadata": {
+        "component": {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "name": "app",
+          "type": "application"
+        }
+      },
+      "specVersion": "1.6",
+      "version": 1
+    },
+    "predicateType": "https://cyclonedx.org/bom/v1",
+    "subject": [
+      {
+        "digest": {
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "name": "other"
+      }
+    ]
+  },
+  "kind": "statement",
+  "vector_id": "intoto-malformed-cyclonedx-subject-mismatch"
+}

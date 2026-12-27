@@ -1,0 +1,43 @@
+{
+  "description": "CycloneDX 1.6 BOM statement whose component hash matches the subject",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "predicate": {
+      "bomFormat": "CycloneDX",
+      "components": [
+        {
+          "name": "dep",
+          "type": "library"
+        }
+      ],
+      "metadata": {
+        "component": {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "name": "app",
+          "type": "application"
+        }
+      },
+      "specVersion": "1.6",
+      "version": 1
+    },
+    "predicateType": "https://cyclonedx.org/bom/v1",
+    "subject": [
+      {
+        "digest": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "name": "app.tar.gz"
+      }
+    ]
+  },
+  "kind": "statement",
+  "vector_id": "intoto-valid-cyclonedx"
+}

@@ -33,11 +33,22 @@ from verifier.verify_witness import CanonicalisationError, blake3_hex, canonical
 
 from .errors import AttestationError
 from .statement import (
+    PREDICATE_CYCLONEDX_V1,
     PREDICATE_DIRGHA_RECEIPT_V1,
     PREDICATE_DIRGHA_VERDICT_V1,
+    PREDICATE_LINK_V03,
+    PREDICATE_RELEASE_V01,
+    PREDICATE_RUNTIME_TRACE_V02,
+    PREDICATE_SCAI_V03,
     PREDICATE_SLSA_PROVENANCE_V1,
+    PREDICATE_SPDX_LEGACY,
+    PREDICATE_SPDX_V23,
+    PREDICATE_SPDX_V3,
     PREDICATE_SVR_V02,
+    PREDICATE_TEST_RESULT_V01,
     PREDICATE_VSA_V1,
+    PREDICATE_VULNS_V01,
+    PREDICATE_VULNS_V02,
     Statement,
     make_statement,
     timestamp_to_unix,
@@ -476,19 +487,502 @@ class OpaqueSummary:
         return {"kind": self.kind, "predicate_type": self.predicate_type}
 
 
+# --------------------------------------------------------------------------- #
+# Link, Test Result, Runtime Trace, SCAI, Release, Vulns, SPDX, CycloneDX
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class LinkSummary:
+    name: str
+    command: tuple[str, ...]
+    materials: tuple[Mapping[str, Any], ...]
+    byproducts: Mapping[str, Any]
+    environment: Mapping[str, Any]
+
+    kind = "link"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "name": self.name,
+            "command": list(self.command),
+            "materials": [copy.deepcopy(dict(item)) for item in self.materials],
+        }
+
+
+def validate_link(predicate: Any, *, subjects: Sequence[Mapping[str, Any]] | None = None) -> LinkSummary:
+    """Validate an in-toto Link v0.3 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    name = _require_string(body.get("name"), "predicate.name")
+    command = _require_string_list(body.get("command"), "predicate.command")
+    materials: list[Mapping[str, Any]] = []
+    if "materials" in body and body["materials"] is not None:
+        raw_materials = body["materials"]
+        if not isinstance(raw_materials, list):
+            raise AttestationError("invalid_predicate", "predicate.materials", "must be a JSON array")
+        names: set[str] = set()
+        for index, item in enumerate(raw_materials):
+            path = "predicate.materials[%d]" % index
+            try:
+                descriptor = validate_resource_descriptor(item, path)
+            except AttestationError as exc:
+                raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+            if not descriptor.name or not descriptor.digest:
+                raise AttestationError("invalid_predicate", path, "link materials MUST set name and digest")
+            if descriptor.name in names:
+                raise AttestationError("invalid_predicate", path + ".name", "duplicate material name %r" % descriptor.name)
+            names.add(descriptor.name)
+            materials.append(copy.deepcopy(dict(item)))
+    byproducts = body.get("byproducts", {})
+    if byproducts is None:
+        byproducts = {}
+    _require_mapping(byproducts, "predicate.byproducts")
+    environment = body.get("environment", {})
+    if environment is None:
+        environment = {}
+    _require_mapping(environment, "predicate.environment")
+    if subjects is not None:
+        subject_names = [item.get("name") for item in subjects if isinstance(item, Mapping)]
+        named = [item for item in subject_names if isinstance(item, str) and item]
+        if len(named) != len(set(named)):
+            raise AttestationError("invalid_predicate", "subject", "link subject names MUST be unique")
+    return LinkSummary(
+        name=name,
+        command=tuple(command),
+        materials=tuple(materials),
+        byproducts=copy.deepcopy(dict(byproducts)),
+        environment=copy.deepcopy(dict(environment)),
+    )
+
+
+@dataclass(frozen=True)
+class TestResultSummary:
+    result: str
+    configuration: tuple[Mapping[str, Any], ...]
+    url: str | None
+    passed_tests: tuple[str, ...]
+    warned_tests: tuple[str, ...]
+    failed_tests: tuple[str, ...]
+
+    kind = "test_result"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "result": self.result,
+            "passed_tests": list(self.passed_tests),
+            "warned_tests": list(self.warned_tests),
+            "failed_tests": list(self.failed_tests),
+        }
+
+
+def validate_test_result(predicate: Any) -> TestResultSummary:
+    """Validate an in-toto Test Result v0.1 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    result = body.get("result")
+    if result not in ("PASSED", "WARNED", "FAILED"):
+        raise AttestationError(
+            "invalid_predicate", "predicate.result", "must be PASSED, WARNED or FAILED, got %r" % (result,)
+        )
+    if "configuration" not in body:
+        raise AttestationError("invalid_predicate", "predicate.configuration", "is required")
+    configuration = _require_descriptor_list(body["configuration"], "predicate.configuration")
+    url: str | None = None
+    if "url" in body and body["url"] is not None:
+        url = _require_string(body["url"], "predicate.url")
+    lists: dict[str, list[str]] = {}
+    for name in ("passedTests", "warnedTests", "failedTests"):
+        if name in body and body[name] is not None:
+            lists[name] = _require_string_list(body[name], "predicate.%s" % name)
+        else:
+            lists[name] = []
+    return TestResultSummary(
+        result=result,
+        configuration=tuple(configuration),
+        url=url,
+        passed_tests=tuple(lists["passedTests"]),
+        warned_tests=tuple(lists["warnedTests"]),
+        failed_tests=tuple(lists["failedTests"]),
+    )
+
+
+@dataclass(frozen=True)
+class RuntimeTraceSummary:
+    monitor_type: str
+    host_id: str
+    process_type: str
+    event: str
+    process_count: int
+    network_count: int
+    file_access_count: int
+
+    kind = "runtime_trace"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "monitor_type": self.monitor_type,
+            "host_id": self.host_id,
+            "event": self.event,
+            "process_count": self.process_count,
+            "network_count": self.network_count,
+            "file_access_count": self.file_access_count,
+        }
+
+
+def validate_runtime_trace(predicate: Any) -> RuntimeTraceSummary:
+    """Validate an in-toto Runtime Trace v0.2 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    monitor = _require_mapping(body.get("monitor"), "predicate.monitor")
+    try:
+        monitor_type = validate_type_uri(monitor.get("type"), "predicate.monitor.type")
+    except AttestationError as exc:
+        raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+    if "configSource" in monitor and monitor["configSource"] is not None:
+        try:
+            validate_resource_descriptor(monitor["configSource"], "predicate.monitor.configSource")
+        except AttestationError as exc:
+            raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+    if "tracePolicy" in monitor and monitor["tracePolicy"] is not None:
+        _require_mapping(monitor["tracePolicy"], "predicate.monitor.tracePolicy")
+    process = _require_mapping(body.get("monitoredProcess"), "predicate.monitoredProcess")
+    host_id = _require_string(process.get("hostID"), "predicate.monitoredProcess.hostID")
+    try:
+        process_type = validate_type_uri(process.get("type"), "predicate.monitoredProcess.type")
+    except AttestationError as exc:
+        raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+    event = _require_string(process.get("event"), "predicate.monitoredProcess.event")
+    log = _require_mapping(body.get("monitorLog"), "predicate.monitorLog")
+    for name in ("process", "network"):
+        if name in log and log[name] is not None:
+            items = log[name]
+            if not isinstance(items, list) or not all(isinstance(item, Mapping) for item in items):
+                raise AttestationError("invalid_predicate", "predicate.monitorLog.%s" % name, "must be an array of objects")
+    file_access: list[Any] = []
+    if "fileAccess" in log and log["fileAccess"] is not None:
+        file_access = _require_descriptor_list(log["fileAccess"], "predicate.monitorLog.fileAccess")
+    if "metadata" in body and body["metadata"] is not None:
+        metadata = _require_mapping(body["metadata"], "predicate.metadata")
+        for name in ("buildStartedOn", "buildFinishedOn"):
+            if name in metadata and metadata[name] is not None:
+                validate_timestamp(metadata[name], "predicate.metadata.%s" % name)
+    return RuntimeTraceSummary(
+        monitor_type=monitor_type,
+        host_id=host_id,
+        process_type=process_type,
+        event=event,
+        process_count=len(log.get("process") or []),
+        network_count=len(log.get("network") or []),
+        file_access_count=len(file_access),
+    )
+
+
+@dataclass(frozen=True)
+class ScaiSummary:
+    attributes: tuple[str, ...]
+    producer: Mapping[str, Any] | None
+
+    kind = "scai"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "attributes": list(self.attributes)}
+
+
+def validate_scai(predicate: Any) -> ScaiSummary:
+    """Validate an in-toto SCAI Attribute Report v0.3 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    raw_attributes = body.get("attributes")
+    if not isinstance(raw_attributes, list) or not raw_attributes:
+        raise AttestationError("invalid_predicate", "predicate.attributes", "must be a non-empty array")
+    attributes: list[str] = []
+    for index, item in enumerate(raw_attributes):
+        path = "predicate.attributes[%d]" % index
+        entry = _require_mapping(item, path)
+        attributes.append(_require_string(entry.get("attribute"), path + ".attribute"))
+        for name in ("target", "evidence"):
+            if name in entry and entry[name] is not None:
+                try:
+                    validate_resource_descriptor(entry[name], "%s.%s" % (path, name))
+                except AttestationError as exc:
+                    raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+        if "conditions" in entry and entry["conditions"] is not None:
+            _require_mapping(entry["conditions"], path + ".conditions")
+    producer: Mapping[str, Any] | None = None
+    if "producer" in body and body["producer"] is not None:
+        try:
+            validate_resource_descriptor(body["producer"], "predicate.producer")
+        except AttestationError as exc:
+            raise AttestationError("invalid_predicate", exc.path, exc.detail) from None
+        producer = copy.deepcopy(dict(body["producer"]))
+    return ScaiSummary(attributes=tuple(attributes), producer=producer)
+
+
+@dataclass(frozen=True)
+class ReleaseSummary:
+    purl: str
+    package_id: str | None
+
+    kind = "release"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "purl": self.purl, "package_id": self.package_id}
+
+
+def validate_release(predicate: Any) -> ReleaseSummary:
+    """Validate an in-toto Release v0.1 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    purl = _require_string(body.get("purl"), "predicate.purl")
+    if not purl.startswith("pkg:") or "@" not in purl:
+        raise AttestationError(
+            "invalid_predicate", "predicate.purl", "must be a purl with a version (pkg:type/name@version)"
+        )
+    package_type, _, rest = purl[4:].partition("/")
+    name, _, version = rest.partition("@")
+    if not package_type or not name or not version or version.startswith("?"):
+        raise AttestationError(
+            "invalid_predicate", "predicate.purl", "must be a purl with a version (pkg:type/name@version)"
+        )
+    package_id: str | None = None
+    if "packageId" in body and body["packageId"] is not None:
+        package_id = _require_string(body["packageId"], "predicate.packageId")
+    return ReleaseSummary(purl=purl, package_id=package_id)
+
+
+@dataclass(frozen=True)
+class VulnsSummary:
+    scanner_uri: str
+    db_last_update: str
+    vulnerability_ids: tuple[str, ...]
+
+    kind = "vulns"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "scanner_uri": self.scanner_uri,
+            "db_last_update": self.db_last_update,
+            "vulnerability_ids": list(self.vulnerability_ids),
+        }
+
+
+def validate_vulns(predicate: Any) -> VulnsSummary:
+    """Validate an in-toto Vulnerabilities v0.1/v0.2 predicate."""
+    body = _require_mapping(predicate, "predicate")
+    scanner = _require_mapping(body.get("scanner"), "predicate.scanner")
+    scanner_uri = _require_string(scanner.get("uri"), "predicate.scanner.uri")
+    db = _require_mapping(scanner.get("db"), "predicate.scanner.db")
+    last_update = validate_timestamp(db.get("lastUpdate"), "predicate.scanner.db.lastUpdate")
+    results = scanner.get("result")
+    if not isinstance(results, list):
+        raise AttestationError("invalid_predicate", "predicate.scanner.result", "must be a JSON array")
+    ids: list[str] = []
+    for index, item in enumerate(results):
+        path = "predicate.scanner.result[%d]" % index
+        entry = _require_mapping(item, path)
+        if "id" in entry:
+            ids.append(_require_string(entry["id"], path + ".id"))
+        elif "vulnerability" in entry:
+            vulnerability = _require_mapping(entry["vulnerability"], path + ".vulnerability")
+            ids.append(_require_string(vulnerability.get("id"), path + ".vulnerability.id"))
+        else:
+            raise AttestationError("invalid_predicate", path, "must carry id or vulnerability.id")
+    return VulnsSummary(scanner_uri=scanner_uri, db_last_update=last_update, vulnerability_ids=tuple(ids))
+
+
+@dataclass(frozen=True)
+class SpdxSummary:
+    version: str
+    name: str | None
+    package_count: int
+
+    kind = "spdx"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "version": self.version, "name": self.name, "package_count": self.package_count}
+
+
+def validate_spdx(predicate: Any, *, version: str) -> SpdxSummary:
+    """Validate an SPDX 2.3 or SPDX 3 document predicate."""
+    body = _require_mapping(predicate, "predicate")
+    if version == "3":
+        context = body.get("@context")
+        if not isinstance(context, str) or not context:
+            raise AttestationError("invalid_predicate", "predicate.@context", "is required for SPDX 3 documents")
+        graph = body.get("@graph")
+        if not isinstance(graph, list) or not graph:
+            raise AttestationError("invalid_predicate", "predicate.@graph", "must be a non-empty array")
+        return SpdxSummary(version="3", name=None, package_count=len(graph))
+    spdx_version = body.get("spdxVersion")
+    if not isinstance(spdx_version, str) or not spdx_version.startswith("SPDX-2"):
+        raise AttestationError("invalid_predicate", "predicate.spdxVersion", "must be an SPDX-2.x version string")
+    for name in ("SPDXID", "dataLicense", "documentNamespace", "name"):
+        _require_string(body.get(name), "predicate.%s" % name)
+    creation = _require_mapping(body.get("creationInfo"), "predicate.creationInfo")
+    _require_string(creation.get("created"), "predicate.creationInfo.created")
+    _require_string_list(creation.get("creators"), "predicate.creationInfo.creators")
+    packages = body.get("packages")
+    if packages is not None and not isinstance(packages, list):
+        raise AttestationError("invalid_predicate", "predicate.packages", "must be a JSON array")
+    return SpdxSummary(version=spdx_version, name=body["name"], package_count=len(packages or []))
+
+
+_CYCLONEDX_HASH_ALGORITHMS = {
+    "MD5": "md5",
+    "SHA-1": "sha1",
+    "SHA-256": "sha256",
+    "SHA-384": "sha384",
+    "SHA-512": "sha512",
+    "SHA3-256": "sha3_256",
+    "SHA3-384": "sha3_384",
+    "SHA3-512": "sha3_512",
+    "BLAKE2b-256": "blake2s",
+    "BLAKE2b-384": "blake2b",
+    "BLAKE2b-512": "blake2b",
+    "BLAKE3": "blake3",
+}
+
+
+@dataclass(frozen=True)
+class CycloneDxSummary:
+    spec_version: str
+    version: int
+    component_count: int
+
+    kind = "cyclonedx"
+
+    def timestamp_unix(self) -> int | None:
+        return None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "spec_version": self.spec_version, "version": self.version, "component_count": self.component_count}
+
+
+def validate_cyclonedx(predicate: Any, *, subjects: Sequence[Mapping[str, Any]] | None = None) -> CycloneDxSummary:
+    """Validate a CycloneDX 1.x BOM predicate and its subject hash association."""
+    body = _require_mapping(predicate, "predicate")
+    if body.get("bomFormat") != "CycloneDX":
+        raise AttestationError("invalid_predicate", "predicate.bomFormat", "must be 'CycloneDX'")
+    spec_version = body.get("specVersion")
+    if not isinstance(spec_version, str) or not re.fullmatch(r"1\.\d+", spec_version):
+        raise AttestationError("invalid_predicate", "predicate.specVersion", "must identify a CycloneDX 1.x schema")
+    version = body.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        raise AttestationError("invalid_predicate", "predicate.version", "must be a positive integer")
+    components = body.get("components")
+    if components is not None and not isinstance(components, list):
+        raise AttestationError("invalid_predicate", "predicate.components", "must be a JSON array")
+    metadata = body.get("metadata")
+    if metadata is not None:
+        metadata = _require_mapping(metadata, "predicate.metadata")
+        component = metadata.get("component")
+        if component is not None:
+            component = _require_mapping(component, "predicate.metadata.component")
+            hashes = component.get("hashes")
+            if hashes is not None and subjects is not None:
+                if not isinstance(hashes, list):
+                    raise AttestationError("invalid_predicate", "predicate.metadata.component.hashes", "must be an array")
+                subject_digests: dict[str, set[str]] = {}
+                for subject in subjects:
+                    digest = subject.get("digest") if isinstance(subject, Mapping) else None
+                    if isinstance(digest, Mapping):
+                        for algorithm, value in digest.items():
+                            subject_digests.setdefault(algorithm, set()).add(value)
+                matched = False
+                for item in hashes:
+                    if not isinstance(item, Mapping):
+                        raise AttestationError(
+                            "invalid_predicate", "predicate.metadata.component.hashes", "entries must be objects"
+                        )
+                    algorithm = _CYCLONEDX_HASH_ALGORITHMS.get(item.get("alg"))
+                    content = item.get("content")
+                    if algorithm and isinstance(content, str) and content.lower() in subject_digests.get(algorithm, set()):
+                        matched = True
+                        break
+                if not matched:
+                    raise AttestationError(
+                        "invalid_predicate",
+                        "predicate.metadata.component.hashes",
+                        "at least one BOM hash MUST match a subject digest by algorithm and value",
+                    )
+    return CycloneDxSummary(spec_version=spec_version, version=version, component_count=len(components or []))
+
+
 PredicateSummary = (
-    ProvenanceSummary | VsaSummary | SvrSummary | ReceiptSummary | VerdictSummary | OpaqueSummary
+    ProvenanceSummary
+    | VsaSummary
+    | SvrSummary
+    | LinkSummary
+    | TestResultSummary
+    | RuntimeTraceSummary
+    | ScaiSummary
+    | ReleaseSummary
+    | VulnsSummary
+    | SpdxSummary
+    | CycloneDxSummary
+    | ReceiptSummary
+    | VerdictSummary
+    | OpaqueSummary
 )
 
 
-def validate_predicate(predicate_type: str, predicate: Any) -> PredicateSummary:
-    """Validate a predicate body according to its predicateType."""
+def validate_predicate(
+    predicate_type: str,
+    predicate: Any,
+    *,
+    subjects: Sequence[Mapping[str, Any]] | None = None,
+) -> PredicateSummary:
+    """Validate a predicate body according to its predicateType.
+
+    ``subjects`` (the Statement subject list) enables the cross-checks the
+    predicate specs define: unique subject names for Link and the CycloneDX
+    hash association.
+    """
     if predicate_type == PREDICATE_SLSA_PROVENANCE_V1:
         return validate_slsa_provenance(predicate)
     if predicate_type == PREDICATE_VSA_V1:
         return validate_vsa(predicate)
     if predicate_type == PREDICATE_SVR_V02:
         return validate_svr(predicate)
+    if predicate_type == PREDICATE_LINK_V03:
+        return validate_link(predicate, subjects=subjects)
+    if predicate_type == PREDICATE_TEST_RESULT_V01:
+        return validate_test_result(predicate)
+    if predicate_type == PREDICATE_RUNTIME_TRACE_V02:
+        return validate_runtime_trace(predicate)
+    if predicate_type == PREDICATE_SCAI_V03:
+        return validate_scai(predicate)
+    if predicate_type == PREDICATE_RELEASE_V01:
+        return validate_release(predicate)
+    if predicate_type in (PREDICATE_VULNS_V02, PREDICATE_VULNS_V01):
+        return validate_vulns(predicate)
+    if predicate_type in (PREDICATE_SPDX_V23, PREDICATE_SPDX_LEGACY):
+        return validate_spdx(predicate, version="2")
+    if predicate_type == PREDICATE_SPDX_V3:
+        return validate_spdx(predicate, version="3")
+    if predicate_type == PREDICATE_CYCLONEDX_V1:
+        return validate_cyclonedx(predicate, subjects=subjects)
     if predicate_type == PREDICATE_DIRGHA_RECEIPT_V1:
         return validate_dirgha_receipt(predicate)
     if predicate_type == PREDICATE_DIRGHA_VERDICT_V1:
@@ -500,7 +994,8 @@ def validate_predicate(predicate_type: str, predicate: Any) -> PredicateSummary:
 
 def summarize_statement(statement: Statement) -> dict[str, Any]:
     """Return a JSON-safe summary of a validated Statement and its predicate."""
-    summary = validate_predicate(statement.predicate_type, statement.predicate)
+    subjects = [item.to_json() for item in statement.subject]
+    summary = validate_predicate(statement.predicate_type, statement.predicate, subjects=subjects)
     return {
         "predicate_type": statement.predicate_type,
         "subjects": [

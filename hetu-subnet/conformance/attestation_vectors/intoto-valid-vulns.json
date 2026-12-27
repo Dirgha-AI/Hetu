@@ -1,0 +1,27 @@
+{
+  "description": "Vulnerabilities v0.2 predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "scanner": {
+        "db": {
+          "lastUpdate": "2026-12-27T00:00:00Z",
+          "uri": "https://example.test/db"
+        },
+        "result": [
+          {
+            "id": "CVE-2026-0001",
+            "severity": "LOW"
+          }
+        ],
+        "uri": "https://example.test/scanner",
+        "version": "1.0.0"
+      }
+    },
+    "predicateType": "https://in-toto.io/attestation/vulns/v0.2"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-vulns"
+}

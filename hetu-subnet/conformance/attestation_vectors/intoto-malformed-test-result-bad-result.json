@@ -1,0 +1,27 @@
+{
+  "description": "Test Result v0.1 with an unknown result",
+  "expected": {
+    "reason_contains": "predicate.result",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "configuration": [
+        {
+          "name": "unit",
+          "uri": "https://example.test/ci/1"
+        }
+      ],
+      "failedTests": [],
+      "passedTests": [
+        "tests.test_a"
+      ],
+      "result": "passed",
+      "url": "https://example.test/ci/1/log",
+      "warnedTests": []
+    },
+    "predicateType": "https://in-toto.io/attestation/test-result/v0.1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-test-result-bad-result"
+}

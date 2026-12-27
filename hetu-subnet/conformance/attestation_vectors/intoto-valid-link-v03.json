@@ -1,0 +1,32 @@
+{
+  "description": "Link v0.3 predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "byproducts": {
+        "stdout": ""
+      },
+      "command": [
+        "make",
+        "dist"
+      ],
+      "environment": {
+        "arch": "x86_64"
+      },
+      "materials": [
+        {
+          "digest": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "name": "src/main.c"
+        }
+      ],
+      "name": "build"
+    },
+    "predicateType": "https://in-toto.io/attestation/link/v0.3"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-link-v03"
+}

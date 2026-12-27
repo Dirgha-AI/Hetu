@@ -1,0 +1,15 @@
+{
+  "description": "Release v0.1 with a versionless purl",
+  "expected": {
+    "reason_contains": "predicate.purl",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "purl": "pkg:pypi/dirgha-witness"
+    },
+    "predicateType": "https://in-toto.io/attestation/release/v0.1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-release-purl-no-version"
+}

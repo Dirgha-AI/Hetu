@@ -10,7 +10,7 @@ Each vector is static JSON data::
 
     {
       "vector_id": "intoto/valid-dsse-statement",
-      "kind": "envelope" | "statement" | "predicate" | "bundle" | "policy",
+      "kind": "envelope" | "statement" | "predicate" | "bundle" | "policy" | "layout",
       "description": "...",
       "input": { ... },
       "trusted_keys": {"<keyid>": "<64 hex pubkey>"},   // optional
@@ -44,12 +44,13 @@ from attestation import (  # noqa: E402
     validate_statement,
     verify_attestations,
     verify_envelope,
+    verify_layout,
 )
 
 EXIT_OK = 0
 EXIT_MISMATCH = 1
 EXIT_USAGE = 2
-KINDS = ("envelope", "statement", "predicate", "bundle", "policy")
+KINDS = ("envelope", "statement", "predicate", "bundle", "policy", "layout")
 
 
 @dataclass(frozen=True)
@@ -162,11 +163,19 @@ def _evaluate(kind: str, document: Any, trusted_keys: Any) -> None:
     if kind == "predicate":
         if not isinstance(document, Mapping):
             raise AttestationError("invalid_predicate", "$", "predicate vector input must be an object")
-        validate_predicate(document.get("predicateType"), document.get("predicate"))
+        validate_predicate(
+            document.get("predicateType"),
+            document.get("predicate"),
+            subjects=document.get("subjects"),
+        )
         return
     if kind == "statement":
         statement = validate_statement(document)
-        validate_predicate(statement.predicate_type, statement.predicate)
+        validate_predicate(
+            statement.predicate_type,
+            statement.predicate,
+            subjects=[item.to_json() for item in statement.subject],
+        )
         return
     if kind == "envelope":
         envelope = parse_envelope(document)
@@ -175,7 +184,11 @@ def _evaluate(kind: str, document: Any, trusted_keys: Any) -> None:
             if not verification.ok:
                 raise AttestationError("bad_signature", "signatures", "no signature verified against a trusted key")
         statement = validate_statement(envelope.payload_json())
-        validate_predicate(statement.predicate_type, statement.predicate)
+        validate_predicate(
+            statement.predicate_type,
+            statement.predicate,
+            subjects=[item.to_json() for item in statement.subject],
+        )
         return
     if kind == "bundle":
         if not isinstance(document, str):
@@ -187,7 +200,11 @@ def _evaluate(kind: str, document: Any, trusted_keys: Any) -> None:
                 if not verification.ok:
                     raise AttestationError("bad_signature", "signatures", "no signature verified against a trusted key")
             statement = validate_statement(envelope.payload_json())
-            validate_predicate(statement.predicate_type, statement.predicate)
+            validate_predicate(
+                statement.predicate_type,
+                statement.predicate,
+                subjects=[item.to_json() for item in statement.subject],
+            )
         return
     if kind == "policy":
         if not isinstance(document, Mapping):
@@ -202,6 +219,31 @@ def _evaluate(kind: str, document: Any, trusted_keys: Any) -> None:
                 (item.reason for item in result.requirements if not item.ok), "policy_failed"
             )
             raise AttestationError(reason, "policy", "policy verification failed: %s" % reason)
+        return
+    if kind == "layout":
+        if not isinstance(document, Mapping):
+            raise AttestationError("invalid_layout", "$", "layout vector input must be an object")
+        now = document.get("now")
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise AttestationError("invalid_layout", "now", "layout vector requires integer now")
+        owner_keys = document.get("owner_keys")
+        if not isinstance(owner_keys, list) or not all(isinstance(item, str) for item in owner_keys):
+            raise AttestationError("invalid_layout", "owner_keys", "layout vector requires owner_keys")
+        links = document.get("links")
+        if not isinstance(links, list):
+            raise AttestationError("invalid_layout", "links", "layout vector requires links")
+        result = verify_layout(
+            document.get("layout"),
+            links,
+            owner_keys=owner_keys,
+            now=now,
+            run_inspections=bool(document.get("run_inspections", False)),
+            artifact_dir=document.get("artifact_dir"),
+            sublayouts=document.get("sublayouts"),
+        )
+        if not result.ok:
+            reason = result.errors[0] if result.errors else "layout verification failed"
+            raise AttestationError("layout_failed", "layout", "layout verification failed: %s" % reason)
         return
     raise AttestationError("invalid_bundle", "kind", "unknown vector kind %r" % (kind,))
 

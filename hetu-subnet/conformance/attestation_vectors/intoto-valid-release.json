@@ -1,0 +1,15 @@
+{
+  "description": "Release v0.1 predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "packageId": "pkg-1",
+      "purl": "pkg:pypi/dirgha-witness@0.1.0"
+    },
+    "predicateType": "https://in-toto.io/attestation/release/v0.1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-release"
+}

@@ -1,0 +1,20 @@
+{
+  "description": "SPDX 3 document predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
+      "@graph": [
+        {
+          "name": "app",
+          "type": "SpdxDocument"
+        }
+      ]
+    },
+    "predicateType": "https://spdx.dev/Document/v3"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-spdx-3"
+}

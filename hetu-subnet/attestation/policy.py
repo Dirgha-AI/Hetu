@@ -562,7 +562,11 @@ def verify_attestations(
             continue
         try:
             statement = validate_statement(envelope.payload_json())
-            summary = validate_predicate(statement.predicate_type, statement.predicate)
+            summary = validate_predicate(
+                statement.predicate_type,
+                statement.predicate,
+                subjects=[item.to_json() for item in statement.subject],
+            )
         except AttestationError as exc:
             envelope_results.append(
                 EnvelopeResult(
