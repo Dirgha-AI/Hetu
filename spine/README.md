@@ -97,8 +97,10 @@ python3 spine/chaos.py --out /tmp/spine-chaos
 ## Golden verifier tests
 
 `spine/tests/golden/` is one real run with private keys and logs removed.
-`spine/tests/test_verify.py` checks that it verifies and that 13 tampered
-copies fail with the named check:
+`spine/tests/test_verify.py` checks that it verifies, that 13 tampered
+copies fail with the named check, and that the scan target files under
+`spine/fixtures/target/` are present (they are tracked despite the repo's
+`target/` ignore rule):
 
 ```bash
 python3 -m unittest discover -s spine/tests -v

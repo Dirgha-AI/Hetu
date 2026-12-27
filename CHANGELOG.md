@@ -35,7 +35,8 @@ All notable changes to Hetu are recorded here. Entries are newest first.
   each stage boundary, pay-adapter crash with journal replay, 20 tamper
   mutations including rogue attestation and witness policies, receipt replay,
   offline copy); `spine/tests/test_verify.py` runs
-  16 golden-bundle tests. See `spine/README.md`.
+  17 golden-bundle tests (including a guard that the scan fixtures are
+  tracked). See `spine/README.md`.
 - **in-toto v1.0 layouts (`attestation/layout.py`).** Signed layout and
   link metadata over OLPC canonical JSON (keyids = sha256 of the canonical key
   object), steps with thresholds, expected materials/products/command,
