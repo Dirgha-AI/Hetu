@@ -15,6 +15,6 @@ concurrency:
 
 jobs:
   drift-gate:
-    uses: Dirgha-AI/.github/.github/workflows/drift-gate.yml@1dc4b29e85701c5af8d84fb208a799d02d5dc02d # v1 2026-12-27
+    uses: Dirgha-AI/.github/.github/workflows/drift-gate.yml@e6ef8abf212fe7332013100962ad65edfe2c4f75 # v1 2026-12-27
     with:
       repo-name: Hetu
