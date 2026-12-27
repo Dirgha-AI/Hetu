@@ -18,7 +18,9 @@ Exit codes: 0 verified / accepted, 1 the input was refused (fail closed),
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -339,6 +341,7 @@ def _emit_envelope(
     out: Path | None,
     as_json: bool,
     summary: Mapping[str, Any],
+    verb: str = "attest",
 ) -> int:
     text = json.dumps(envelope, indent=2, sort_keys=True) + "\n"
     if out is not None:
@@ -349,7 +352,7 @@ def _emit_envelope(
         if as_json:
             print(json.dumps(summary, indent=2, sort_keys=True))
         else:
-            print("attest: wrote %s (%s)" % (out, summary.get("predicate_type", "")))
+            print("%s: wrote %s (%s)" % (verb, out, summary.get("predicate_type", "")))
         return EXIT_OK
     if as_json:
         print(json.dumps(summary, indent=2, sort_keys=True))
@@ -573,6 +576,478 @@ def _conformance_main(argv: list[str]) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# layout
+# --------------------------------------------------------------------------- #
+
+
+def _layout_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirgha-witness layout",
+        description="Sign and verify in-toto v1.0 layouts and link metadata.",
+    )
+    sub = parser.add_subparsers(dest="verb", required=True)
+
+    sign = sub.add_parser("sign", help="sign a layout or link body")
+    sign.add_argument("body", type=Path, help="layout or link body JSON (the signed object)")
+    sign.add_argument("--key", required=True, help="Ed25519 private key, 64 hex characters")
+    sign.add_argument("--out", type=Path, default=None, help="write signed metadata JSON to this path")
+    sign.add_argument("--json", action="store_true", help="print a JSON summary")
+
+    verify = sub.add_parser("verify", help="verify a signed layout against link metadata")
+    verify.add_argument("layout", type=Path, help="signed layout metadata JSON")
+    verify.add_argument(
+        "--link", action="append", default=[], type=Path, help="link metadata, envelope or bundle (repeatable)"
+    )
+    verify.add_argument(
+        "--owner-key", action="append", default=[], help="layout owner Ed25519 public key, 64 hex (repeatable)"
+    )
+    verify.add_argument("--owner-keys", type=Path, default=None, help="JSON file of owner public keys (mapping or array)")
+    verify.add_argument(
+        "--sublayout", action="append", default=[], metavar="STEP=FILE", help="signed sublayout metadata for a step"
+    )
+    verify.add_argument("--run-inspections", action="store_true", help="execute inspection commands (requires --artifacts)")
+    verify.add_argument("--artifacts", type=Path, default=None, help="directory holding the final artifacts for inspections")
+    verify.add_argument("--now", type=int, default=None, help="Unix seconds for the expiry check (default: current time)")
+    verify.add_argument("--json", action="store_true", help="print the verification result as JSON")
+    return parser
+
+
+def _load_documents(path: Path) -> list[Any]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise CliError("cannot read %s: %s" % (path, exc)) from exc
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        documents: list[Any] = []
+        for number, line in enumerate(text.splitlines(), start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                documents.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise CliError("cannot parse %s line %d: %s" % (path, number, exc)) from exc
+        if not documents:
+            raise CliError("%s is empty" % path)
+        return documents
+    if isinstance(parsed, list):
+        return parsed
+    return [parsed]
+
+
+def _layout_main(argv: list[str]) -> int:
+    from attestation import (
+        AttestationError,
+        LAYOUT_TYPE,
+        LINK_TYPE,
+        sign_metadata,
+        validate_layout,
+        validate_link_metadata,
+        verify_layout,
+    )
+
+    args = _layout_parser().parse_args(argv)
+    try:
+        if args.verb == "sign":
+            body = _read_json(args.body, "layout or link body")
+            if not isinstance(body, Mapping):
+                raise CliError("body must be a JSON object")
+            if body.get("_type") == LAYOUT_TYPE:
+                validate_layout(body)
+                kind = "layout"
+            elif body.get("_type") == LINK_TYPE:
+                validate_link_metadata(body)
+                kind = "link"
+            else:
+                raise CliError("body _type must be 'layout' or 'link'")
+            metadata = sign_metadata(body, args.key)
+            text = json.dumps(metadata, indent=2, sort_keys=True) + "\n"
+            if args.out is not None:
+                try:
+                    args.out.write_text(text, encoding="utf-8")
+                except OSError as exc:
+                    raise CliError("cannot write %s: %s" % (args.out, exc)) from exc
+            else:
+                sys.stdout.write(text)
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "kind": kind,
+                            "keyid": metadata["signatures"][0]["keyid"],
+                            "out": str(args.out) if args.out is not None else None,
+                        },
+                        sort_keys=True,
+                    )
+                )
+            return EXIT_OK
+
+        layout_metadata = _read_json(args.layout, "layout metadata")
+        links: list[Any] = []
+        for path in args.link:
+            links.extend(_load_documents(path))
+        trusted = _load_trusted_keys(args.owner_keys, args.owner_key)
+        if not trusted:
+            raise CliError("layout verify requires --owner-key or --owner-keys")
+        sublayouts: dict[str, list[Any]] = {}
+        for value in args.sublayout:
+            step, separator, rest = value.partition("=")
+            if not separator or not step or not rest:
+                raise CliError("--sublayout must be STEP=FILE, got %r" % (value,))
+            sublayouts.setdefault(step, []).append(_read_json(Path(rest), "sublayout metadata"))
+        if args.run_inspections and args.artifacts is None:
+            raise CliError("--run-inspections requires --artifacts DIR")
+        now = int(time.time()) if args.now is None else args.now
+        result = verify_layout(
+            layout_metadata,
+            links,
+            owner_keys=list(trusted.values()),
+            now=now,
+            run_inspections=args.run_inspections,
+            artifact_dir=args.artifacts,
+            sublayouts=sublayouts or None,
+        )
+    except AttestationError as exc:
+        sys.stderr.write("layout refused: %s\n" % exc)
+        return EXIT_REFUSED
+    except (CliError, OSError, ValueError) as exc:
+        sys.stderr.write("layout error: %s\n" % exc)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(result.as_dict(), indent=2, sort_keys=True))
+    else:
+        print(
+            "layout %s: %d step(s), %d inspection(s), digest %s"
+            % ("ok" if result.ok else "REFUSED", len(result.steps), len(result.inspections), result.layout_digest[:16])
+        )
+        for item in result.steps:
+            suffix = " " + item.detail if item.detail else ""
+            print(
+                "  step %-16s %s signers=%d/%d%s"
+                % (item.name, "ok" if item.ok else "FAIL", len(item.signers), item.threshold, suffix)
+            )
+        for item in result.inspections:
+            suffix = " " + item.detail if item.detail else ""
+            print("  inspect %-13s %s%s" % (item.name, "ok" if item.ok else "FAIL", suffix))
+        for error in result.errors:
+            print("  error: %s" % error)
+    return EXIT_OK if result.ok else EXIT_REFUSED
+
+
+# --------------------------------------------------------------------------- #
+# run, record, sign
+# --------------------------------------------------------------------------- #
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _hash_paths(paths: Sequence[Path]) -> dict[str, dict[str, str]]:
+    result: dict[str, dict[str, str]] = {}
+    for path in paths:
+        if path.is_dir():
+            for file in sorted(item for item in path.rglob("*") if item.is_file()):
+                result[file.as_posix()] = {"sha256": _sha256_file(file)}
+        elif path.is_file():
+            result[path.as_posix()] = {"sha256": _sha256_file(path)}
+        else:
+            raise CliError("no such file or directory: %s" % path)
+    return result
+
+
+def _run_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirgha-witness run",
+        description="Record a signed Link v0.3 attestation for a step (materials, products, command).",
+    )
+    parser.add_argument("--step", required=True, help="step name")
+    parser.add_argument("--key", required=True, help="Ed25519 private key, 64 hex characters")
+    parser.add_argument("--keyid", default=None, help="keyid (must equal sha256(pubkey) when given)")
+    parser.add_argument("--material", action="append", default=[], type=Path, help="material file or directory (repeatable)")
+    parser.add_argument("--product", action="append", default=[], type=Path, help="product file or directory (repeatable)")
+    parser.add_argument("--command", nargs=argparse.REMAINDER, default=[], help="command argv recorded in the link (must be the last option)")
+    parser.add_argument("--execute", action="store_true", help="run --command between hashing materials and products")
+    parser.add_argument("--out", type=Path, default=None, help="write the DSSE envelope JSON to this path")
+    parser.add_argument("--json", action="store_true", help="print a JSON summary")
+    return parser
+
+
+def _run_main(argv: list[str]) -> int:
+    from attestation import (
+        AttestationError,
+        PAYLOAD_TYPE_GENERIC,
+        PREDICATE_LINK_V03,
+        make_statement,
+        parse_envelope,
+        sign_envelope,
+        validate_predicate,
+        validate_statement,
+    )
+    from verifier.verify_witness import canonicalise
+
+    args = _run_parser().parse_args(argv)
+    command = list(args.command)
+    try:
+        if args.execute and not command:
+            raise CliError("--execute requires --command")
+        materials = _hash_paths(args.material)
+        if args.execute:
+            try:
+                completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            except OSError as exc:
+                raise CliError("cannot execute %r: %s" % (command[0], exc)) from exc
+            if completed.returncode != 0:
+                sys.stderr.write("run refused: command exited %d\n" % completed.returncode)
+                return EXIT_REFUSED
+        products = _hash_paths(args.product)
+        predicate = {
+            "name": args.step,
+            "command": command,
+            "materials": [{"name": name, "digest": digest} for name, digest in sorted(materials.items())],
+            "byproducts": {},
+            "environment": {},
+        }
+        statement = make_statement(
+            [{"name": name, "digest": digest} for name, digest in sorted(products.items())],
+            PREDICATE_LINK_V03,
+            predicate,
+        )
+        validated = validate_statement(statement)
+        validate_predicate(
+            validated.predicate_type, validated.predicate, subjects=[item.to_json() for item in validated.subject]
+        )
+        envelope = sign_envelope(PAYLOAD_TYPE_GENERIC, canonicalise(statement), args.key, keyid=args.keyid)
+        parsed = parse_envelope(envelope)
+        summary = {
+            "ok": True,
+            "step": args.step,
+            "predicate_type": validated.predicate_type,
+            "materials": sorted(materials),
+            "products": sorted(products),
+            "command": command,
+            "keyid": parsed.signatures[0].keyid,
+            "envelope_sha256": parsed.digest_sha256(),
+            "out": str(args.out) if args.out is not None else None,
+        }
+        return _emit_envelope(envelope, out=args.out, as_json=args.json, summary=summary, verb="run")
+    except AttestationError as exc:
+        sys.stderr.write("run refused: %s\n" % exc)
+        return EXIT_REFUSED
+    except (CliError, OSError, ValueError) as exc:
+        sys.stderr.write("run error: %s\n" % exc)
+        return EXIT_USAGE
+
+
+def _record_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirgha-witness record",
+        description="Two-phase link recording: start hashes materials, stop hashes products.",
+    )
+    sub = parser.add_subparsers(dest="verb", required=True)
+    start = sub.add_parser("start", help="hash materials and write a signed unfinished link")
+    start.add_argument("--step", required=True, help="step name")
+    start.add_argument("--key", required=True, help="Ed25519 private key, 64 hex characters")
+    start.add_argument("--material", action="append", default=[], type=Path, help="material file or directory (repeatable)")
+    start.add_argument("--out", type=Path, default=None, help="unfinished link path (default: .<step>.<keyid8>.link-unfinished)")
+    start.add_argument("--json", action="store_true", help="print a JSON summary")
+    stop = sub.add_parser("stop", help="hash products and emit the signed Link v0.3 attestation")
+    stop.add_argument("--step", required=True, help="step name")
+    stop.add_argument("--key", required=True, help="Ed25519 private key, 64 hex characters")
+    stop.add_argument("--product", action="append", default=[], type=Path, help="product file or directory (repeatable)")
+    stop.add_argument("--unfinished", type=Path, default=None, help="unfinished link path (default: .<step>.<keyid8>.link-unfinished)")
+    stop.add_argument("--out", type=Path, default=None, help="write the DSSE envelope JSON to this path")
+    stop.add_argument("--json", action="store_true", help="print a JSON summary")
+    return parser
+
+
+def _record_main(argv: list[str]) -> int:
+    from attestation import (
+        AttestationError,
+        LINK_TYPE,
+        PAYLOAD_TYPE_GENERIC,
+        PREDICATE_LINK_V03,
+        in_toto_keyid,
+        make_statement,
+        parse_envelope,
+        sign_envelope,
+        sign_metadata,
+        validate_link_metadata,
+        validate_predicate,
+        validate_statement,
+        verify_metadata_signatures,
+    )
+    from verifier.verify_witness import canonicalise, public_key_hex
+
+    args = _record_parser().parse_args(argv)
+    try:
+        pubkey = public_key_hex(args.key)
+        keyid = in_toto_keyid(pubkey)
+        default_path = Path(".%s.%s.link-unfinished" % (args.step, keyid[:8]))
+        if args.verb == "start":
+            materials = _hash_paths(args.material)
+            body = {
+                "_type": LINK_TYPE,
+                "name": args.step,
+                "materials": materials,
+                "products": {},
+                "command": [],
+                "byproducts": {},
+                "environment": {},
+            }
+            metadata = sign_metadata(body, args.key)
+            out = args.out if args.out is not None else default_path
+            try:
+                out.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            except OSError as exc:
+                raise CliError("cannot write %s: %s" % (out, exc)) from exc
+            summary = {
+                "ok": True,
+                "verb": "record start",
+                "step": args.step,
+                "keyid": keyid,
+                "materials": sorted(materials),
+                "out": str(out),
+            }
+            if args.json:
+                print(json.dumps(summary, sort_keys=True))
+            else:
+                print("record start: wrote %s (%d material(s))" % (out, len(materials)))
+            return EXIT_OK
+
+        unfinished_path = args.unfinished if args.unfinished is not None else default_path
+        metadata = _read_json(unfinished_path, "unfinished link")
+        if not isinstance(metadata, Mapping) or not isinstance(metadata.get("signed"), Mapping):
+            raise CliError("unfinished link must be signed metadata")
+        if not verify_metadata_signatures(metadata, [pubkey]):
+            raise CliError("unfinished link signature does not verify with the given key")
+        link = validate_link_metadata(metadata["signed"])
+        if link.name != args.step:
+            raise CliError("unfinished link is for step %r, not %r" % (link.name, args.step))
+        products = _hash_paths(args.product)
+        predicate = {
+            "name": args.step,
+            "command": list(link.command),
+            "materials": [{"name": name, "digest": digest} for name, digest in sorted(link.materials.items())],
+            "byproducts": dict(link.byproducts),
+            "environment": dict(link.environment),
+        }
+        statement = make_statement(
+            [{"name": name, "digest": digest} for name, digest in sorted(products.items())],
+            PREDICATE_LINK_V03,
+            predicate,
+        )
+        validated = validate_statement(statement)
+        validate_predicate(
+            validated.predicate_type, validated.predicate, subjects=[item.to_json() for item in validated.subject]
+        )
+        envelope = sign_envelope(PAYLOAD_TYPE_GENERIC, canonicalise(statement), args.key)
+        parsed = parse_envelope(envelope)
+        summary = {
+            "ok": True,
+            "step": args.step,
+            "predicate_type": validated.predicate_type,
+            "materials": sorted(link.materials),
+            "products": sorted(products),
+            "keyid": parsed.signatures[0].keyid,
+            "envelope_sha256": parsed.digest_sha256(),
+            "out": str(args.out) if args.out is not None else None,
+        }
+        return _emit_envelope(envelope, out=args.out, as_json=args.json, summary=summary, verb="record stop")
+    except AttestationError as exc:
+        sys.stderr.write("record refused: %s\n" % exc)
+        return EXIT_REFUSED
+    except (CliError, OSError, ValueError) as exc:
+        sys.stderr.write("record error: %s\n" % exc)
+        return EXIT_USAGE
+
+
+def _sign_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirgha-witness sign",
+        description="Add a signature to layout/link metadata, or verify metadata signatures.",
+    )
+    parser.add_argument("file", type=Path, help="metadata JSON file")
+    parser.add_argument("--key", action="append", default=[], help="Ed25519 private key (sign) or public key (--verify), 64 hex (repeatable)")
+    parser.add_argument("--verify", action="store_true", help="verify signatures instead of signing")
+    parser.add_argument("--out", type=Path, default=None, help="write signed metadata here (default: in place)")
+    parser.add_argument("--json", action="store_true", help="print a JSON summary")
+    return parser
+
+
+def _sign_main(argv: list[str]) -> int:
+    from attestation import (
+        AttestationError,
+        canonical_json_olpc,
+        in_toto_keyid,
+        verify_metadata_signatures,
+    )
+    from verifier.verify_witness import _crypto, public_key_hex
+
+    args = _sign_parser().parse_args(argv)
+    try:
+        if not args.key:
+            raise CliError("sign requires at least one --key")
+        metadata = _read_json(args.file, "metadata")
+        if not isinstance(metadata, Mapping) or not isinstance(metadata.get("signed"), Mapping):
+            raise CliError("metadata must be a JSON object with a signed object")
+        if args.verify:
+            valid: list[str] = []
+            missing: list[str] = []
+            for pubkey in args.key:
+                signers = verify_metadata_signatures(metadata, [pubkey])
+                if signers:
+                    valid.extend(signers)
+                else:
+                    missing.append(in_toto_keyid(pubkey))
+            ok = not missing
+            summary = {"ok": ok, "valid_keyids": sorted(set(valid)), "missing_keyids": missing}
+            if args.json:
+                print(json.dumps(summary, sort_keys=True))
+            else:
+                print("signatures %s: valid=%s missing=%s" % ("ok" if ok else "INVALID", ",".join(sorted(set(valid))) or "-", ",".join(missing) or "-"))
+            return EXIT_OK if ok else EXIT_REFUSED
+        crypto = _crypto()
+        signatures = list(metadata.get("signatures") or [])
+        message = canonical_json_olpc(metadata["signed"])
+        for private_hex in args.key:
+            try:
+                private = crypto["Ed25519PrivateKey"].from_private_bytes(bytes.fromhex(private_hex.strip()))
+            except (ValueError, TypeError) as exc:
+                raise CliError("invalid private key: %s" % exc) from exc
+            pubkey = public_key_hex(private_hex)
+            keyid = in_toto_keyid(pubkey)
+            signature = private.sign(message).hex()
+            signatures = [item for item in signatures if not (isinstance(item, Mapping) and item.get("keyid") == keyid)]
+            signatures.append({"keyid": keyid, "sig": signature})
+        signed = {"signatures": signatures, "signed": metadata["signed"]}
+        out = args.out if args.out is not None else args.file
+        try:
+            out.write_text(json.dumps(signed, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        except OSError as exc:
+            raise CliError("cannot write %s: %s" % (out, exc)) from exc
+        summary = {"ok": True, "keyids": [item["keyid"] for item in signatures], "out": str(out)}
+        if args.json:
+            print(json.dumps(summary, sort_keys=True))
+        else:
+            print("sign: wrote %s (%d signature(s))" % (out, len(signatures)))
+        return EXIT_OK
+    except AttestationError as exc:
+        sys.stderr.write("sign refused: %s\n" % exc)
+        return EXIT_REFUSED
+    except (CliError, OSError, ValueError) as exc:
+        sys.stderr.write("sign error: %s\n" % exc)
+        return EXIT_USAGE
+
+
+# --------------------------------------------------------------------------- #
 # version and dispatch
 # --------------------------------------------------------------------------- #
 
@@ -588,7 +1063,7 @@ def _version_main(argv: list[str]) -> int:
     return EXIT_OK
 
 
-_VERBS = ("anchor", "attest", "verify", "inspect", "conformance", "version")
+_VERBS = ("anchor", "attest", "verify", "inspect", "layout", "run", "record", "sign", "conformance", "version")
 
 
 def _print_help() -> None:
@@ -599,6 +1074,10 @@ def _print_help() -> None:
         "  attest       wrap a receipt, verdict or verification result in a signed in-toto attestation\n"
         "  verify       verify an in-toto attestation bundle against a Dirgha attestation policy\n"
         "  inspect      summarize a Statement, DSSE envelope or .intoto.jsonl bundle\n"
+        "  layout       sign a layout or link body, or verify a signed layout against links\n"
+        "  run          record a signed Link v0.3 attestation for a step\n"
+        "  record       two-phase link recording: start hashes materials, stop hashes products\n"
+        "  sign         add a signature to layout/link metadata, or verify metadata signatures\n"
         "  conformance  run the IR v0 and in-toto attestation conformance suites\n"
         "  version      print the Dirgha Witness version\n\n"
         "exit codes: 0 verified/accepted, 1 refused, 2 usage or unreadable input"
@@ -624,6 +1103,14 @@ def main(argv: list[str] | None = None, *, transport: Transport | None = None) -
         return _attest_main(argv[1:])
     if verb == "inspect":
         return _inspect_main(argv[1:])
+    if verb == "layout":
+        return _layout_main(argv[1:])
+    if verb == "run":
+        return _run_main(argv[1:])
+    if verb == "record":
+        return _record_main(argv[1:])
+    if verb == "sign":
+        return _sign_main(argv[1:])
     if verb == "conformance":
         return _conformance_main(argv[1:])
     if verb == "version":
