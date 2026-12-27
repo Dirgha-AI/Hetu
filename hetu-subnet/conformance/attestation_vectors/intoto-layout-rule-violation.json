@@ -1,0 +1,175 @@
+{
+  "description": "package link carries an artifact DISALLOWed by the layout",
+  "expected": {
+    "reason_contains": "rule_failed",
+    "status": "refuse"
+  },
+  "input": {
+    "layout": {
+      "signatures": [
+        {
+          "keyid": "74c181c7ad8a0855d4b55e44d2ba87aabdddb196832571f15f92fece332e4916",
+          "sig": "cc8f18d016542c5d215a569ebe2582b67295737d4fda88a91ce6a12195aa572e8b8e9db41a1b50fe14e193c84f0661fba75d7ebeb39a5f6cc78f64020b511e01"
+        }
+      ],
+      "signed": {
+        "_type": "layout",
+        "expires": "2027-01-01T00:00:00Z",
+        "inspect": [],
+        "keys": {
+          "29dbb6444966f320a2758bded8c263d9baede53d2c66050a98d690613410b2ab": {
+            "keyid": "29dbb6444966f320a2758bded8c263d9baede53d2c66050a98d690613410b2ab",
+            "keytype": "ed25519",
+            "keyval": {
+              "public": "511148693e1a798c8f3d9daaf40a7a7878cb564353bcf2212d713ffb8b48036a"
+            },
+            "scheme": "ed25519"
+          },
+          "74c181c7ad8a0855d4b55e44d2ba87aabdddb196832571f15f92fece332e4916": {
+            "keyid": "74c181c7ad8a0855d4b55e44d2ba87aabdddb196832571f15f92fece332e4916",
+            "keytype": "ed25519",
+            "keyval": {
+              "public": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+            },
+            "scheme": "ed25519"
+          },
+          "dc73d2bbb8116d858e736a3bbe980007dde7d0edefe647e6541591dcb6e1cd8a": {
+            "keyid": "dc73d2bbb8116d858e736a3bbe980007dde7d0edefe647e6541591dcb6e1cd8a",
+            "keytype": "ed25519",
+            "keyval": {
+              "public": "87990339c91085c88bbcc2f0e96976853b19d1e8f37e19ff1a7ef7707b459b90"
+            },
+            "scheme": "ed25519"
+          }
+        },
+        "readme": "conformance layout",
+        "steps": [
+          {
+            "_type": "step",
+            "expected_command": [
+              "make",
+              "dist"
+            ],
+            "expected_materials": [
+              [
+                "ALLOW",
+                "*"
+              ]
+            ],
+            "expected_products": [
+              [
+                "CREATE",
+                "app.tar.gz"
+              ],
+              [
+                "DISALLOW",
+                "*"
+              ]
+            ],
+            "name": "build",
+            "pubkeys": [
+              "29dbb6444966f320a2758bded8c263d9baede53d2c66050a98d690613410b2ab"
+            ],
+            "threshold": 1
+          },
+          {
+            "_type": "step",
+            "expected_command": [],
+            "expected_materials": [
+              [
+                "MATCH",
+                "app.tar.gz",
+                "WITH",
+                "PRODUCTS",
+                "FROM",
+                "build"
+              ],
+              [
+                "DISALLOW",
+                "*"
+              ]
+            ],
+            "expected_products": [
+              [
+                "ALLOW",
+                "*"
+              ]
+            ],
+            "name": "package",
+            "pubkeys": [
+              "dc73d2bbb8116d858e736a3bbe980007dde7d0edefe647e6541591dcb6e1cd8a"
+            ],
+            "threshold": 1
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "signatures": [
+          {
+            "keyid": "29dbb6444966f320a2758bded8c263d9baede53d2c66050a98d690613410b2ab",
+            "sig": "791fd3ee48393a72b9f560e94f4d1baf04a5102ccbf04c935a86ba870588eed4b64582bb406872f150ce714d326dd2e3de3ee699b4fbac5987ff8fb5d8e01b06"
+          }
+        ],
+        "signed": {
+          "_type": "link",
+          "byproducts": {},
+          "command": [
+            "make",
+            "dist"
+          ],
+          "environment": {},
+          "materials": {
+            "src/main.c": {
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          },
+          "name": "build",
+          "products": {
+            "app.tar.gz": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      },
+      {
+        "signatures": [
+          {
+            "keyid": "dc73d2bbb8116d858e736a3bbe980007dde7d0edefe647e6541591dcb6e1cd8a",
+            "sig": "ea3b691a18bd2b2bf6a06716fba41aadb33ade48566fc46868d88779f1c117fdd2372cb11216ba41b59f23981ebd54498786f144673e5dc4333d2ae85c82c203"
+          }
+        ],
+        "signed": {
+          "_type": "link",
+          "byproducts": {},
+          "command": [],
+          "environment": {},
+          "materials": {
+            "app.tar.gz": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "extra.txt": {
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          },
+          "name": "package",
+          "products": {
+            "app.tar.gz": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "app.tar.gz.sig": {
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      }
+    ],
+    "now": 1798372800,
+    "owner_keys": [
+      "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+    ]
+  },
+  "kind": "layout",
+  "vector_id": "intoto-layout-rule-violation"
+}

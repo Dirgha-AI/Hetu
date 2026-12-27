@@ -1,0 +1,52 @@
+{
+  "description": "a required subject digest that no attestation carries fails the policy",
+  "expected": {
+    "reason_contains": "subject_mismatch",
+    "status": "refuse"
+  },
+  "input": {
+    "envelopes": [
+      {
+        "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYnVpbGREZWZpbml0aW9uIjp7ImJ1aWxkVHlwZSI6Imh0dHBzOi8vc2xzYS1mcmFtZXdvcmsuZ2l0aHViLmlvL2dpdGh1Yi1hY3Rpb25zLWJ1aWxkdHlwZXMvd29ya2Zsb3cvdjEiLCJleHRlcm5hbFBhcmFtZXRlcnMiOnsid29ya2Zsb3ciOnsicmVmIjoicmVmcy90YWdzL3YxLjAuMCJ9fSwicmVzb2x2ZWREZXBlbmRlbmNpZXMiOlt7ImRpZ2VzdCI6eyJnaXRDb21taXQiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIn0sInVyaSI6ImdpdCtodHRwczovL2dpdGh1Yi5jb20vRGlyZ2hhLUFJL0hldHVAcmVmcy9oZWFkcy9tYWluIn1dfSwicnVuRGV0YWlscyI6eyJidWlsZGVyIjp7ImlkIjoiaHR0cHM6Ly9naXRodWIuY29tL2FjdGlvbnMvcnVubmVyL2dpdGh1Yi1ob3N0ZWQifSwibWV0YWRhdGEiOnsiZmluaXNoZWRPbiI6IjIwMjYtMTItMjdUMTE6MDU6MDBaIiwiaW52b2NhdGlvbklkIjoiaHR0cHM6Ly9naXRodWIuY29tL0RpcmdoYS1BSS9IZXR1L2FjdGlvbnMvcnVucy8xIiwic3RhcnRlZE9uIjoiMjAyNi0xMi0yN1QxMTowMDowMFoifX19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9zbHNhLmRldi9wcm92ZW5hbmNlL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifSwibmFtZSI6ImFwcC50YXIuZ3oifV19",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9",
+            "sig": "etaOTwbGvkhRG1DIYAS9+MN8PAfwXT0qJ/qgZUrIiL4mE/HGwXE4EZ8b2D2B8NAtMCcm51Uh5y1miSr6V1j/Aw=="
+          }
+        ]
+      }
+    ],
+    "now": 1798372800,
+    "policy": {
+      "expires": 1798416000,
+      "keys": {
+        "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9": {
+          "label": "ci",
+          "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+        }
+      },
+      "name": "conformance-policy",
+      "requirements": [
+        {
+          "id": "build",
+          "predicate_type": "https://slsa.dev/provenance/v1",
+          "signers": [
+            "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9"
+          ],
+          "subjects": [
+            {
+              "digest": {
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              },
+              "name": "app.tar.gz"
+            }
+          ]
+        }
+      ],
+      "schema": "dirgha-attestation-policy/1"
+    }
+  },
+  "kind": "policy",
+  "vector_id": "intoto-policy-subject-mismatch"
+}

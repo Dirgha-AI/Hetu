@@ -1,0 +1,30 @@
+{
+  "description": "SPDX 2.3 document predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "SPDXID": "SPDXRef-DOCUMENT",
+      "creationInfo": {
+        "created": "2026-12-27T00:00:00Z",
+        "creators": [
+          "Tool: dirgha-witness"
+        ]
+      },
+      "dataLicense": "CC0-1.0",
+      "documentNamespace": "https://example.test/spdx/app",
+      "name": "app",
+      "packages": [
+        {
+          "SPDXID": "SPDXRef-Package-app",
+          "name": "app"
+        }
+      ],
+      "spdxVersion": "SPDX-2.3"
+    },
+    "predicateType": "https://spdx.dev/Document/v2.3"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-spdx-2.3"
+}

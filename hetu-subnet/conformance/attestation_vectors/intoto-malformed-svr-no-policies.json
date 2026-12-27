@@ -1,0 +1,21 @@
+{
+  "description": "SVR verifier.policies is required (may be empty)",
+  "expected": {
+    "reason_contains": "policies",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "properties": [
+        "DIRGHA_ATTESTATION_POLICY_PASSED"
+      ],
+      "timeCreated": "2026-12-27T11:15:00Z",
+      "verifier": {
+        "id": "https://dirgha.ai/witness/attestation-verifier/v1"
+      }
+    },
+    "predicateType": "https://in-toto.io/attestation/svr/v0.2"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-svr-no-policies"
+}

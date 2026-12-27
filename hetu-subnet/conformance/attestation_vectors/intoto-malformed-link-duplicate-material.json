@@ -1,0 +1,39 @@
+{
+  "description": "Link v0.3 with duplicate material names",
+  "expected": {
+    "reason_contains": "duplicate",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "byproducts": {
+        "stdout": ""
+      },
+      "command": [
+        "make",
+        "dist"
+      ],
+      "environment": {
+        "arch": "x86_64"
+      },
+      "materials": [
+        {
+          "digest": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "name": "a"
+        },
+        {
+          "digest": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "name": "a"
+        }
+      ],
+      "name": "build"
+    },
+    "predicateType": "https://in-toto.io/attestation/link/v0.3"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-link-duplicate-material"
+}

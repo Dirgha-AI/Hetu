@@ -1,0 +1,30 @@
+{
+  "description": "SCAI Attribute Report v0.3 predicate",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "predicate": {
+      "attributes": [
+        {
+          "attribute": "ATTESTATION_VERIFICATION",
+          "conditions": {
+            "passed": true
+          },
+          "target": {
+            "digest": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "name": "app.tar.gz"
+          }
+        }
+      ],
+      "producer": {
+        "uri": "https://example.test/producer"
+      }
+    },
+    "predicateType": "https://in-toto.io/attestation/scai/v0.3"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-valid-scai"
+}

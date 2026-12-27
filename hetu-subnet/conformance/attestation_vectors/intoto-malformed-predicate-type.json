@@ -1,0 +1,30 @@
+{
+  "description": "predicateType is required",
+  "expected": {
+    "reason_contains": "predicateType",
+    "status": "refuse"
+  },
+  "input": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "predicate": {
+      "properties": [
+        "DIRGHA_ATTESTATION_POLICY_PASSED"
+      ],
+      "timeCreated": "2026-12-27T11:15:00Z",
+      "verifier": {
+        "id": "https://dirgha.ai/witness/attestation-verifier/v1",
+        "policies": []
+      }
+    },
+    "subject": [
+      {
+        "digest": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "name": "app.tar.gz"
+      }
+    ]
+  },
+  "kind": "statement",
+  "vector_id": "intoto-malformed-predicate-type"
+}

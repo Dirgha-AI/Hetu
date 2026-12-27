@@ -1,0 +1,21 @@
+{
+  "description": "SLSA Verification Summary Attestation in a DSSE envelope",
+  "expected": {
+    "status": "accept"
+  },
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiZGVwZW5kZW5jeUxldmVscyI6eyJTTFNBX0JVSUxEX0xFVkVMXzIiOjR9LCJpbnB1dEF0dGVzdGF0aW9ucyI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifSwidXJpIjoiaHR0cHM6Ly9leGFtcGxlLnRlc3QvcHJvdmVuYW5jZS5qc29uIn1dLCJwb2xpY3kiOnsiZGlnZXN0Ijp7InNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifSwidXJpIjoiaHR0cHM6Ly9kaXJnaGEuYWkvcG9saWNpZXMvcmVsZWFzZS5qc29uIn0sInJlc291cmNlVXJpIjoicGtnOmdlbmVyaWMvYXBwQDEuMC4wIiwic2xzYVZlcnNpb24iOiIxLjAiLCJ0aW1lVmVyaWZpZWQiOiIyMDI2LTEyLTI3VDExOjEwOjAwWiIsInZlcmlmaWNhdGlvblJlc3VsdCI6IlBBU1NFRCIsInZlcmlmaWVkTGV2ZWxzIjpbIlNMU0FfQlVJTERfTEVWRUxfMyJdLCJ2ZXJpZmllciI6eyJpZCI6Imh0dHBzOi8vc2xzYS5kZXYvdmVyaWZpZXIvdjEiLCJ2ZXJzaW9uIjp7ImRpcmdoYS13aXRuZXNzIjoiMC4xLjAifX19LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9zbHNhLmRldi92ZXJpZmljYXRpb25fc3VtbWFyeS92MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0sIm5hbWUiOiJhcHAudGFyLmd6In1dfQ==",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9",
+        "sig": "0oIuC7GArTqwIh0FpJsDjH2EdWxRphHUzqF/Bzxyh13OZEiTYaLNN0LR3ThOvrePOD40CZdSua+bkR1EfGk6CQ=="
+      }
+    ]
+  },
+  "kind": "envelope",
+  "trusted_keys": {
+    "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+  },
+  "vector_id": "intoto-valid-vsa"
+}

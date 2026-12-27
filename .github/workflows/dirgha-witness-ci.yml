@@ -2,9 +2,9 @@ name: dirgha-witness-ci
 
 on:
   push:
-    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
+    paths: ["hetu-subnet/**", "pyproject.toml", ".github/workflows/dirgha-witness-ci.yml"]
   pull_request:
-    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
+    paths: ["hetu-subnet/**", "pyproject.toml", ".github/workflows/dirgha-witness-ci.yml"]
 
 permissions:
   contents: read
@@ -24,6 +24,12 @@ jobs:
         run: pip install --require-hashes -r hetu-subnet/requirements.txt
       - name: Install the pinned serve SDK closure, hashes enforced
         run: pip install --require-hashes -r hetu-subnet/requirements-subnet.txt
+      - name: Install OPA for Rego policy tests (pinned, checksum verified)
+        run: |
+          curl -fsSL -o /usr/local/bin/opa https://github.com/open-policy-agent/opa/releases/download/v1.23.3/opa_linux_amd64_static
+          echo "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c  /usr/local/bin/opa" | sha256sum -c -
+          chmod +x /usr/local/bin/opa
+          opa version
       - name: Unit tests (no network, no chain, no Docker)
         working-directory: hetu-subnet
         shell: bash
@@ -50,6 +56,9 @@ jobs:
       - name: Conformance vectors
         working-directory: hetu-subnet
         run: python conformance/run.py --vectors conformance/vectors
+      - name: Attestation conformance vectors
+        working-directory: hetu-subnet
+        run: python conformance/run_attestations.py --vectors conformance/attestation_vectors
       - name: Lock lint gate
         working-directory: hetu-subnet
         run: |
@@ -58,6 +67,13 @@ jobs:
       - name: SBOM
         working-directory: hetu-subnet
         run: python tools/sbom.py --requirements requirements.txt --out sbom.json
+      - name: Package build and CLI smoke
+        run: |
+          python -m pip install --quiet --no-deps .
+          dirgha-witness version
+          dirgha-witness conformance
+          dirgha-witness trust tuf --root hetu-subnet/tests/fixtures/tuf/sigstore-root-v16.json --now 1798372800
+          dirgha-witness trust sigstore hetu-subnet/tests/fixtures/sigstore/pypi-pip-25.0-provenance.json --trusted-root hetu-subnet/tests/fixtures/sigstore/sigstore-trusted-root.json --identity https://github.com/pypa/pip/.github/workflows/release.yml@refs/tags/25.0 --issuer https://token.actions.githubusercontent.com
       - uses: actions/upload-artifact@v4
         with:
           name: sbom

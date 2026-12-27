@@ -1,0 +1,13 @@
+{
+  "description": "a bundle line that looks like an envelope but has an invalid payload is refused",
+  "expected": {
+    "reason_contains": "invalid_bundle",
+    "status": "refuse"
+  },
+  "input": "{\"payloadType\": \"application/vnd.in-toto+json\", \"payload\": \"!!!\", \"signatures\": [{\"keyid\": \"21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9\", \"sig\": \"etaOTwbGvkhRG1DIYAS9+MN8PAfwXT0qJ/qgZUrIiL4mE/HGwXE4EZ8b2D2B8NAtMCcm51Uh5y1miSr6V1j/Aw==\"}]}\n",
+  "kind": "bundle",
+  "trusted_keys": {
+    "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+  },
+  "vector_id": "intoto-malformed-bundle-envelope"
+}

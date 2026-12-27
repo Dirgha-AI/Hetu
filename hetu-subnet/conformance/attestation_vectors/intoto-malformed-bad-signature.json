@@ -1,0 +1,22 @@
+{
+  "description": "a tampered Ed25519 signature must be refused",
+  "expected": {
+    "reason_contains": "bad_signature",
+    "status": "refuse"
+  },
+  "input": {
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsicHJvcGVydGllcyI6WyJESVJHSEFfQVRURVNUQVRJT05fUE9MSUNZX1BBU1NFRCJdLCJ0aW1lQ3JlYXRlZCI6IjIwMjYtMTItMjdUMTE6MTU6MDBaIiwidmVyaWZpZXIiOnsiaWQiOiJodHRwczovL2RpcmdoYS5haS93aXRuZXNzL2F0dGVzdGF0aW9uLXZlcmlmaWVyL3YxIiwicG9saWNpZXMiOltdfX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2luLXRvdG8uaW8vYXR0ZXN0YXRpb24vc3ZyL3YwLjIiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9LCJuYW1lIjoiYXBwLnRhci5neiJ9XX0=",
+    "payloadType": "application/vnd.in-toto+json",
+    "signatures": [
+      {
+        "keyid": "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9",
+        "sig": "Y+ycENB6UYOrHWkp43T021c46tFs0BLB+OQuOFO36t0h0/G6ZIDu38H9ClrrVLYNaQTB9okFqe+FR+A6GHr+BA=="
+      }
+    ]
+  },
+  "kind": "envelope",
+  "trusted_keys": {
+    "21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+  },
+  "vector_id": "intoto-malformed-bad-signature"
+}
