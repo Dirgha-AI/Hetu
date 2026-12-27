@@ -1158,6 +1158,8 @@ def _trust_main(argv: list[str]) -> int:
                 name, separator, rest = value.partition("=")
                 if not separator or not name or not rest:
                     raise CliError("--target-file must be NAME=PATH, got %r" % (value,))
+                if not result.ok:
+                    continue
                 target = result.targets.get(name)
                 if target is None:
                     raise CliError("target %r is not listed in targets metadata" % name)

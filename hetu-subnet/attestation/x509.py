@@ -303,54 +303,59 @@ def _find_chain(
     bundles: Mapping[str, TrustBundle],
     now: int,
 ) -> tuple[str, Any] | None:
-    """Return (bundle_id, root_cert) when leaf chains to a root in a bundle."""
+    """Return (bundle_id, root_cert) when leaf chains to a root in a bundle.
+
+    Each bundle is walked in isolation: only that bundle's roots and
+    intermediates may appear in the path, so a chain never crosses bundles.
+    """
     lib = crypto()
-    x509 = lib["x509"]
-    root_index: dict[bytes, tuple[str, Any]] = {}
-    intermediates: list[Any] = []
+    leaf_fp = leaf.fingerprint(lib["hashes"].SHA256())
     for bundle in bundles.values():
-        for pem in bundle.roots:
-            cert = _load_certificate(pem, "trustBundles.%s.roots" % bundle.bundle_id)
-            root_index.setdefault(cert.fingerprint(lib["hashes"].SHA256()), (bundle.bundle_id, cert))
-        for pem in bundle.intermediates:
-            intermediates.append(_load_certificate(pem, "trustBundles.%s.intermediates" % bundle.bundle_id))
+        roots = [
+            _load_certificate(pem, "trustBundles.%s.roots" % bundle.bundle_id) for pem in bundle.roots
+        ]
+        intermediates = [
+            _load_certificate(pem, "trustBundles.%s.intermediates" % bundle.bundle_id)
+            for pem in bundle.intermediates
+        ]
+        root_index = {cert.fingerprint(lib["hashes"].SHA256()): cert for cert in roots}
 
-    def walk(current, depth: int, seen: set[bytes]) -> tuple[str, Any] | None:
-        fingerprint = current.fingerprint(lib["hashes"].SHA256())
-        if fingerprint in root_index and _is_ca(current):
-            bundle_id, root = root_index[fingerprint]
-            try:
-                current.verify_directly_issued_by(root)
-            except Exception:
+        def walk(current, depth: int, seen: set[bytes]) -> Any | None:
+            fingerprint = current.fingerprint(lib["hashes"].SHA256())
+            if fingerprint in root_index and _is_ca(current):
+                root = root_index[fingerprint]
+                try:
+                    current.verify_directly_issued_by(root)
+                except Exception:
+                    return None
+                return root
+            if depth >= _MAX_CHAIN_DEPTH:
                 return None
-            return bundle_id, root
-        if depth >= _MAX_CHAIN_DEPTH:
+            candidates = [item for item in intermediates if item.subject == current.issuer]
+            candidates.extend(root for root in roots if root.subject == current.issuer)
+            for candidate in candidates:
+                candidate_fp = candidate.fingerprint(lib["hashes"].SHA256())
+                if candidate_fp in seen or not _is_ca(candidate):
+                    continue
+                try:
+                    current.verify_directly_issued_by(candidate)
+                except Exception:
+                    continue
+                try:
+                    _check_validity(candidate, now, "issuer")
+                except AttestationError:
+                    continue
+                if candidate_fp in root_index:
+                    return root_index[candidate_fp]
+                result = walk(candidate, depth + 1, seen | {candidate_fp})
+                if result is not None:
+                    return result
             return None
-        candidates = [item for item in intermediates if item.subject == current.issuer]
-        candidates.extend(root for _bundle_id, root in root_index.values() if root.subject == current.issuer)
-        for candidate in candidates:
-            candidate_fp = candidate.fingerprint(lib["hashes"].SHA256())
-            if candidate_fp in seen:
-                continue
-            if not _is_ca(candidate):
-                continue
-            try:
-                current.verify_directly_issued_by(candidate)
-            except Exception:
-                continue
-            try:
-                _check_validity(candidate, now, "issuer")
-            except AttestationError:
-                continue
-            if candidate_fp in root_index:
-                bundle_id, root = root_index[candidate_fp]
-                return bundle_id, root
-            result = walk(candidate, depth + 1, seen | {candidate_fp})
-            if result is not None:
-                return result
-        return None
 
-    return walk(leaf, 0, {leaf.fingerprint(lib["hashes"].SHA256())})
+        root = walk(leaf, 0, {leaf_fp})
+        if root is not None:
+            return bundle.bundle_id, root
+    return None
 
 
 def _verify_with_certificate(cert, signature: bytes, message: bytes) -> bool:

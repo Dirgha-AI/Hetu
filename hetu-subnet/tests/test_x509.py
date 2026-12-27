@@ -320,6 +320,48 @@ class X509SignatureTest(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any("must not be a CA" in error for error in result.errors))
 
+    def test_chain_never_crosses_trust_bundles(self):
+        pki = _pki()
+        _other_root_key, other_root_cert = _make_cert("Other Root CA", is_ca=True)
+        metadata = sign_metadata_with_certificate(_link_body(), _pem_key(pki["leaf_key"]), _pem_cert(pki["leaf_cert"]))
+        bundles = validate_trust_bundles(
+            {
+                "b1": {
+                    "bundleid": "b1",
+                    "roots": [_pem_cert(pki["root_cert"])],
+                    "intermediates": [_pem_cert(pki["inter_cert"])],
+                },
+                "b2": {
+                    "bundleid": "b2",
+                    "roots": [_pem_cert(other_root_cert)],
+                    "intermediates": [],
+                },
+            }
+        )
+        ok = verify_metadata_signatures_x509(metadata, bundles, [CertConstraints(trust_bundle_ids=("b1",))], now=NOW)
+        self.assertTrue(ok.ok, ok.errors)
+        self.assertEqual(ok.signers[0].bundle_id, "b1")
+
+        crossed = validate_trust_bundles(
+            {
+                "b1": {
+                    "bundleid": "b1",
+                    "roots": [_pem_cert(other_root_cert)],
+                    "intermediates": [_pem_cert(pki["inter_cert"])],
+                },
+                "b2": {
+                    "bundleid": "b2",
+                    "roots": [_pem_cert(pki["root_cert"])],
+                    "intermediates": [],
+                },
+            }
+        )
+        refused = verify_metadata_signatures_x509(
+            metadata, crossed, [CertConstraints(trust_bundle_ids=("b2",))], now=NOW
+        )
+        self.assertFalse(refused.ok)
+        self.assertTrue(any("does not chain" in error for error in refused.errors))
+
     def test_constraints_are_applied(self):
         pki = _pki()
         metadata = sign_metadata_with_certificate(_link_body(), _pem_key(pki["leaf_key"]), _pem_cert(pki["leaf_cert"]))

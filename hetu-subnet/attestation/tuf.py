@@ -568,7 +568,8 @@ def verify_tuf_chain(
 
     ``raw`` may carry the exact file bytes for ``targets`` and ``snapshot`` so
     the length and hash entries in their parent metadata are checked.
-    ``trusted_versions`` enables rollback protection across runs.
+    ``trusted_versions`` enables rollback protection across runs. On failure
+    ``ok`` is false, ``errors`` lists the reasons and ``targets`` is empty.
     """
     raw = raw or {}
     errors: list[str] = []
@@ -599,12 +600,13 @@ def verify_tuf_chain(
                 errors.append(
                     "tuf_rollback: %s version %d is older than trusted version %d" % (role, document.version, floor)
                 )
+    ok = not errors
     return TufVerification(
-        ok=not errors,
+        ok=ok,
         root_version=root.version,
         targets_version=targets_doc.version if targets_doc is not None else None,
         snapshot_version=snapshot_doc.version if snapshot_doc is not None else None,
         timestamp_version=timestamp_doc.version if timestamp_doc is not None else None,
-        targets=targets_doc.targets if targets_doc is not None else {},
+        targets=targets_doc.targets if ok and targets_doc is not None else {},
         errors=tuple(errors),
     )

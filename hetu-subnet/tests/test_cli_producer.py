@@ -517,6 +517,47 @@ class TrustCliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("not listed", err)
 
+    def test_trust_tuf_rollback_refuses_and_withholds_targets(self):
+        from tests.test_tuf import _repo
+
+        repo = _repo()
+        with tempfile.TemporaryDirectory() as tmp:
+            root_dir = Path(tmp)
+            paths = {}
+            for name in ("root", "targets", "snapshot", "timestamp"):
+                path = root_dir / (name + ".json")
+                path.write_text(json.dumps(repo[name]), encoding="utf-8")
+                paths[name] = path
+            target_file = root_dir / "keys.json"
+            target_file.write_bytes(repo["payload"])
+            code, out, err = _run(
+                [
+                    "trust",
+                    "tuf",
+                    "--root",
+                    str(paths["root"]),
+                    "--targets",
+                    str(paths["targets"]),
+                    "--snapshot",
+                    str(paths["snapshot"]),
+                    "--timestamp",
+                    str(paths["timestamp"]),
+                    "--trusted-version",
+                    "targets=2",
+                    "--target-file",
+                    "keys.json=" + str(target_file),
+                    "--now",
+                    str(NOW),
+                    "--json",
+                ]
+            )
+            self.assertEqual(code, 1, err)
+            payload = json.loads(out)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["targets"], {})
+            self.assertEqual(payload["checked_targets"], [])
+            self.assertTrue(any("tuf_rollback" in error for error in payload["errors"]))
+
     def test_trust_sigstore_verifies_real_pypi_provenance(self):
         fixtures = ROOT / "tests" / "fixtures" / "sigstore"
         document = fixtures / "pypi-pip-25.0-provenance.json"

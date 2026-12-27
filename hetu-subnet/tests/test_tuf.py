@@ -268,6 +268,7 @@ class TufChainTest(unittest.TestCase):
         )
         self.assertFalse(result.ok)
         self.assertTrue(any("tuf_rollback" in error and "targets" in error for error in result.errors))
+        self.assertEqual(dict(result.targets), {})
 
     def test_target_file_verification(self):
         repo = _repo()
