@@ -1,0 +1,44 @@
+{
+  "description": "VSA verificationResult must be PASSED or FAILED",
+  "expected": {
+    "reason_contains": "verificationResult",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "dependencyLevels": {
+        "SLSA_BUILD_LEVEL_2": 4
+      },
+      "inputAttestations": [
+        {
+          "digest": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "uri": "https://example.test/provenance.json"
+        }
+      ],
+      "policy": {
+        "digest": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "uri": "https://dirgha.ai/policies/release.json"
+      },
+      "resourceUri": "pkg:generic/app@1.0.0",
+      "slsaVersion": "1.0",
+      "timeVerified": "2026-12-27T11:10:00Z",
+      "verificationResult": "MAYBE",
+      "verifiedLevels": [
+        "SLSA_BUILD_LEVEL_3"
+      ],
+      "verifier": {
+        "id": "https://slsa.dev/verifier/v1",
+        "version": {
+          "dirgha-witness": "0.1.0"
+        }
+      }
+    },
+    "predicateType": "https://slsa.dev/verification_summary/v1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-vsa-bad-result"
+}

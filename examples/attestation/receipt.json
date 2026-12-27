@@ -1,0 +1,19 @@
+{
+  "body": {
+    "decision": "ALLOW",
+    "path": "/etc/hosts",
+    "tool": "fs.read"
+  },
+  "issued_at": 1798372800,
+  "issuer": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+  "receipt_id": "urn:uuid:11111111-2222-3333-4444-555555555555",
+  "schema": "hetu-receipt/1",
+  "signature": {
+    "alg": "ed25519",
+    "canonicalisation": "RFC8785",
+    "hash": "blake3",
+    "pubkey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "receipt_digest": "f7a9c4a3f1f4413b67c8133715944b742e274d1dfb1c56e240fd458cd472e5e5",
+    "sig": "ed1fb3b91c85717c10f0768cc92156c072510ddcb5c8ce8459635d2c9f94978c5e467352d52c7986b5094c155a69d16e61e2b1dd933dca6f5df4b0d0956a6d0f"
+  }
+}

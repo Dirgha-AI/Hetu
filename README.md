@@ -47,22 +47,49 @@ Three rings keep the trust boundary visible, and code never crosses a ring inwar
 
 The verifier can also ingest receipts it did not produce. Four formats are covered by the conformance vectors: Hetu, Dirgha Guard (`lokahi`), tracekit and vaara, four vectors each. The conformance table records 16 of 16 passing. Receipt ingestion adds trust revocation and idempotency, so replaying the same receipt twice does not double-count.
 
+## Attestations
+
+Dirgha Witness speaks the in-toto Attestation Framework v1.2: a Dirgha receipt, verdict or verification result can be wrapped in an in-toto Statement inside a DSSE envelope, and attestations from other producers can be verified offline against a policy. See [`docs/attestations.md`](docs/attestations.md).
+
+```bash
+# wrap a signed receipt as a signed in-toto attestation
+dirgha-witness attest receipt --receipt receipt.json --key <64-hex> --out receipt.intoto.json
+
+# verify a bundle against a policy (exit 0 pass, 1 fail, 2 usage)
+dirgha-witness verify --bundle bundle.intoto.jsonl --policy policy.json --now 1798761600 --json
+
+# summarize a Statement, envelope or .intoto.jsonl bundle
+dirgha-witness inspect bundle.intoto.jsonl --keys trusted.json --json
+```
+
+Predicate types validated: SLSA build provenance v1, SLSA Verification Summary Attestation, Simple Verification Result v0.2, and the Dirgha receipt and verdict predicates. Bundles are JSON Lines (`.intoto.jsonl`); policies are `dirgha-attestation-policy/1` JSON (optionally DSSE-signed). The attestation conformance suite has 20 vectors (7 accept, 13 refuse); the IR v0 suite keeps its 16.
+
 ## Install
 
-Python 3.11 or newer, from a clone. The verifier uses the standard library and a hash-pinned dependency lock; no package index install is published.
+Python 3.11 or newer, from a clone. The verifier uses the standard library and a hash-pinned dependency lock; no package index install is published yet.
 
 ```bash
 git clone https://github.com/Dirgha-AI/Hetu.git
-cd Hetu
-python3 tools/lock_requirements.py --check
+cd Hetu/hetu-subnet
+python3 tools/lock_requirements.py --check requirements.txt
+python3 tools/lock_requirements.py --check requirements-subnet.txt
+```
+
+Install the package and the `dirgha-witness` console script from the repository root:
+
+```bash
+pip install .
+dirgha-witness version
 ```
 
 ## Quick verification
 
 ```bash
+cd hetu-subnet
 python3 -m unittest discover tests                    # unit and integration, including the transport tier
 
 python3 conformance/run.py --vectors conformance/vectors
+python3 conformance/run_attestations.py --vectors conformance/attestation_vectors
 
 python3 -m ledger.merkle root --leaves leaves.json
 python3 -m ledger.merkle inclusion --leaves leaves.json --index 5
@@ -77,31 +104,40 @@ The checkpoint and witness runbook, with the signing recipe, rotation and exit c
 
 ## Command-line tools
 
-The repository ships one script, `hetu-subnet/dirgha-witness`, for external anchoring, and the monitor runs as a module from `hetu-subnet/`:
+The repository ships one script, `hetu-subnet/dirgha-witness`, with six verbs, and the monitor runs as a module from `hetu-subnet/`:
 
 ```bash
 python3 hetu-subnet/dirgha-witness anchor timestamp --url https://tsa.example/ --head 7.head.json
+python3 hetu-subnet/dirgha-witness attest receipt --receipt receipt.json --key <64-hex> --out receipt.intoto.json
+python3 hetu-subnet/dirgha-witness verify --bundle bundle.intoto.jsonl --policy policy.json --json
+python3 hetu-subnet/dirgha-witness inspect bundle.intoto.jsonl --json
+python3 hetu-subnet/dirgha-witness conformance --json
+python3 hetu-subnet/dirgha-witness version
 cd hetu-subnet && python3 -m monitor.cli monitor --log path/to/log --once
 ```
 
-`anchor` submits an epoch anchor hash to an external timestamp or transparency-log service and verifies the proof locally; see [`docs/external-anchor-client.md`](docs/external-anchor-client.md). `monitor` watches a public log's signed checkpoints offline; see [`docs/monitor.md`](docs/monitor.md). The replay image is `dirgha-witness-replay:verify` and the override is `DIRGHA_WITNESS_REPLAY_IMAGE`. The PyPI package named `hetu` is unrelated to this project.
+`anchor` submits an epoch anchor hash to an external timestamp or transparency-log service and verifies the proof locally; see [`docs/external-anchor-client.md`](docs/external-anchor-client.md). `attest`, `verify` and `inspect` cover the in-toto attestation layer; see [`docs/cli.md`](docs/cli.md). `monitor` watches a public log's signed checkpoints offline; see [`docs/monitor.md`](docs/monitor.md). The replay image is `dirgha-witness-replay:verify` and the override is `DIRGHA_WITNESS_REPLAY_IMAGE`. The PyPI package named `hetu` is unrelated to this project.
 
 ## Status and roadmap
 
 - **Verification runs offline today.** The core engine, the conformance kit, the Merkle ledger, checkpoint signing and threshold witnesses are tested offline.
+- **Attestation interop runs offline today.** in-toto Statement v1, DSSE v1.0.2, bundles, SLSA provenance/VSA/SVR predicates and policy verification are implemented and tested; keyless Sigstore signing, Rekor inclusion proofs, TUF root distribution and the legacy layout verifier are not yet implemented (see [`docs/known-limits.md`](docs/known-limits.md)).
 - **The transport tier is loopback today.** It is tested offline; network deployment is planned.
 - **The verifier is not a detector.** It adjudicates a counterexample someone produced. Finding the counterexample is Dirgha Guard's job, and the two are separate on purpose: a verifier that also guesses is a verifier you have to trust.
 - **Settlement on a public network is planned.** The settlement state machine and audit receipts are in the tree; the bonded challenge path is scheduled.
-- **Release channel.** Source install from this repository; no package index or GitHub release.
+- **Release channel.** Source install from this repository (`pip install .` builds the `dirgha-witness` distribution); the PyPI name `dirgha-witness` is not yet published and there is no GitHub release.
 - **Versioning.** Version 0.1.0; the Dirgha module manifest records `witness` 0.1.0 from this repository's source.
 - **Undecidable rules fail the witness.** A rule the engine cannot decide does not pass quietly.
 
 ## Links
 
 - **Architecture:** [`docs/architecture.md`](docs/architecture.md)
+- **Attestations (in-toto interop):** [`docs/attestations.md`](docs/attestations.md)
+- **CLI reference:** [`docs/cli.md`](docs/cli.md)
+- **Known limits:** [`docs/known-limits.md`](docs/known-limits.md)
 - **Checkpoint and witness runbook:** [`docs/checkpoint-witness.md`](docs/checkpoint-witness.md)
 - **Settlement design:** [`docs/settlement.md`](docs/settlement.md)
-- **Security:** email [hello@dirgha.ai](mailto:hello@dirgha.ai) with `SECURITY` in the subject
+- **Security:** [`SECURITY.md`](SECURITY.md) — email [hello@dirgha.ai](mailto:hello@dirgha.ai) with `SECURITY` in the subject
 - **Dirgha:** [github.com/Dirgha-AI/dirgha](https://github.com/Dirgha-AI/dirgha)
 
 Apache-2.0.

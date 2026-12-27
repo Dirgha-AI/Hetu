@@ -1,0 +1,38 @@
+{
+  "description": "SLSA provenance requires runDetails.builder.id",
+  "expected": {
+    "reason_contains": "builder",
+    "status": "refuse"
+  },
+  "input": {
+    "predicate": {
+      "buildDefinition": {
+        "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+        "externalParameters": {
+          "workflow": {
+            "ref": "refs/tags/v1.0.0"
+          }
+        },
+        "resolvedDependencies": [
+          {
+            "digest": {
+              "gitCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "uri": "git+https://github.com/Dirgha-AI/Hetu@refs/heads/main"
+          }
+        ]
+      },
+      "runDetails": {
+        "builder": {},
+        "metadata": {
+          "finishedOn": "2026-12-27T11:05:00Z",
+          "invocationId": "https://github.com/Dirgha-AI/Hetu/actions/runs/1",
+          "startedOn": "2026-12-27T11:00:00Z"
+        }
+      }
+    },
+    "predicateType": "https://slsa.dev/provenance/v1"
+  },
+  "kind": "predicate",
+  "vector_id": "intoto-malformed-slsa-missing-builder"
+}

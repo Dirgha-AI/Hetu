@@ -23,6 +23,40 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Added
 
+- **in-toto attestation layer (`attestation/`).** Statement v1
+  (`https://in-toto.io/Statement/v1`), DSSE v1.0.2 envelopes (PAE, Ed25519
+  signatures, multi-signature, keyid = sha256(pubkey) as a hint only),
+  `.intoto.jsonl` bundles, and validators for SLSA build provenance v1, SLSA
+  Verification Summary Attestation, Simple Verification Result v0.2, and the
+  Dirgha receipt (`https://dirgha.ai/attestation/receipt/v1`) and verdict
+  (`https://dirgha.ai/attestation/verdict/v1`) predicates. Emitters wrap a
+  `hetu-receipt/1` envelope, a `hetu-verdict/1` document or a verification
+  result (SVR) in a signed Statement. `attestation.policy` verifies a bundle
+  against a `dirgha-attestation-policy/1` policy (expiry, trusted keys with
+  validity windows and revocation, per-requirement predicateType, signers,
+  threshold, subject digests, builder/build-type/verifier/VSA/SVR/max-age
+  constraints, optional DSSE-signed policy envelope) and returns a
+  deterministic result with a BLAKE3 `result_digest`.
+- **Unified `dirgha-witness` CLI.** New verbs `attest receipt|verdict|svr|statement`,
+  `verify`, `inspect`, `conformance` and `version` alongside `anchor`, with
+  `--json` output and exit codes 0 accepted, 1 refused, 2 usage/unreadable.
+  `cli/__init__.py` carries `__version__ = "0.1.0"`.
+- **Packaging.** `pyproject.toml` builds the `dirgha-witness` distribution
+  (version 0.1.0, Apache-2.0, Python >= 3.11) with the `dirgha-witness`
+  console script, the JSON schemas and both conformance vector sets as package
+  data. `schemas/__init__.py` makes the schema directory a package. The PyPI
+  name `dirgha-witness` is not yet published.
+- **Attestation conformance suite.** `conformance/run_attestations.py` and
+  `conformance/attestation_vectors/` (20 vectors: 7 accept, 13 refuse) cover
+  DSSE signatures, PAE binding, multi-signature envelopes, Statement and
+  DigestSet validation, SLSA provenance, VSA, SVR, bundles and policy
+  evaluation. The IR v0 suite keeps its 16 vectors.
+- **Docs and policy.** `docs/attestations.md`, `docs/cli.md`,
+  `docs/known-limits.md`, `SECURITY.md`; README quickstart fixed
+  (`cd hetu-subnet`, lock-check arguments) and the attestation section added.
+- **Tests.** `tests/test_attestation.py`, `tests/test_attestation_policy.py`,
+  `tests/test_attestation_conformance.py`, `tests/test_cli.py` and
+  `tests/test_packaging.py`.
 - **HET-04 external anchor client with an injectable transport.**
   `ledger.net` defines `HttpRequest`/`HttpResponse`, a stdlib
   `UrllibTransport` and typed fail-closed errors. `ledger.rfc3161` builds an

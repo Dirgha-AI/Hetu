@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dirgha-witness"
+version = "0.1.0"
+description = "Dirgha Witness: signed receipts, deterministic adjudication and in-toto attestation verification"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Dirgha" }]
+keywords = ["attestation", "in-toto", "supply-chain", "verification", "receipts", "dsse"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+  "blake3>=1.0.11",
+  "cryptography>=50.0.2",
+  "jsonschema>=4.26.0",
+]
+
+[project.scripts]
+dirgha-witness = "cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/Dirgha-AI/Hetu"
+Source = "https://github.com/Dirgha-AI/Hetu"
+
+[tool.setuptools]
+package-dir = { "" = "hetu-subnet" }
+packages = [
+  "attestation",
+  "cli",
+  "conformance",
+  "ir",
+  "ir.adapters",
+  "ledger",
+  "monitor",
+  "policy",
+  "schemas",
+  "tools",
+  "verdict",
+  "verifier",
+]
+
+[tool.setuptools.package-data]
+schemas = ["*.json"]
+conformance = ["vectors/*.json", "attestation_vectors/*.json"]

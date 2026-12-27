@@ -1,0 +1,31 @@
+{
+  "description": "digest values must be lowercase hex",
+  "expected": {
+    "reason_contains": "lowercase hex",
+    "status": "refuse"
+  },
+  "input": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "predicate": {
+      "properties": [
+        "DIRGHA_ATTESTATION_POLICY_PASSED"
+      ],
+      "timeCreated": "2026-12-27T11:15:00Z",
+      "verifier": {
+        "id": "https://dirgha.ai/witness/attestation-verifier/v1",
+        "policies": []
+      }
+    },
+    "predicateType": "https://in-toto.io/attestation/svr/v0.2",
+    "subject": [
+      {
+        "digest": {
+          "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "name": "app.tar.gz"
+      }
+    ]
+  },
+  "kind": "statement",
+  "vector_id": "intoto-malformed-digest-uppercase"
+}

@@ -2,9 +2,9 @@ name: dirgha-witness-ci
 
 on:
   push:
-    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
+    paths: ["hetu-subnet/**", "pyproject.toml", ".github/workflows/dirgha-witness-ci.yml"]
   pull_request:
-    paths: ["hetu-subnet/**", ".github/workflows/dirgha-witness-ci.yml"]
+    paths: ["hetu-subnet/**", "pyproject.toml", ".github/workflows/dirgha-witness-ci.yml"]
 
 permissions:
   contents: read
@@ -50,6 +50,9 @@ jobs:
       - name: Conformance vectors
         working-directory: hetu-subnet
         run: python conformance/run.py --vectors conformance/vectors
+      - name: Attestation conformance vectors
+        working-directory: hetu-subnet
+        run: python conformance/run_attestations.py --vectors conformance/attestation_vectors
       - name: Lock lint gate
         working-directory: hetu-subnet
         run: |
@@ -58,6 +61,11 @@ jobs:
       - name: SBOM
         working-directory: hetu-subnet
         run: python tools/sbom.py --requirements requirements.txt --out sbom.json
+      - name: Package build and CLI smoke
+        run: |
+          python -m pip install --quiet --no-deps .
+          dirgha-witness version
+          dirgha-witness conformance
       - uses: actions/upload-artifact@v4
         with:
           name: sbom
