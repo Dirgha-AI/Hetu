@@ -1,0 +1,202 @@
+{
+  "description": "PyPI provenance is refused when the certificate identity does not match",
+  "expected": {
+    "reason_contains": "does not match the required identity",
+    "status": "refuse"
+  },
+  "input": {
+    "document": {
+      "attestation_bundles": [
+        {
+          "attestations": [
+            {
+              "envelope": {
+                "signature": "MEUCIQD9zR4Y/fXBf6EhX9LCjtcwJgJPbpEecwByqLI85AtDNQIgfuSogSuuxmxXakTZYIiVcwvsduRIG4nSBXCmgzYZ+a4=",
+                "statement": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJzdWJqZWN0IjpbeyJuYW1lIjoicGlwLTI1LjAtcHkzLW5vbmUtYW55LndobCIsImRpZ2VzdCI6eyJzaGEyNTYiOiJiNmViOTdhODAzMzU2YTUyYjJkZDRiYjczYmE5ZTY1YjJiYTE2Y2FhNmJjYjI1YTc0OTczNTBhNGU1ODU5YjY1In19XSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vZG9jcy5weXBpLm9yZy9hdHRlc3RhdGlvbnMvcHVibGlzaC92MSIsInByZWRpY2F0ZSI6bnVsbH0="
+              },
+              "verification_material": {
+                "certificate": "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",
+                "transparency_entries": [
+                  {
+                    "canonicalizedBody": "eyJhcGlWZXJzaW9uIjoiMC4wLjEiLCJraW5kIjoiZHNzZSIsInNwZWMiOnsiZW52ZWxvcGVIYXNoIjp7ImFsZ29yaXRobSI6InNoYTI1NiIsInZhbHVlIjoiY2Q1Mjg5MWMxM2JkMWVmNGIzMTlkZDQ4MzVmZjJhNTgwNTVmNzA0MDIxYTYwYTI3NzA1MjFjZGRkYTdjZTY2NyJ9LCJwYXlsb2FkSGFzaCI6eyJhbGdvcml0aG0iOiJzaGEyNTYiLCJ2YWx1ZSI6IjE3Njc2MzNhNzYxNDU5ODRlMDJlM2M3MjhkN2Q5OWQwMjBkZjg2MGU2OGRkZmRkYmQyOTk4Y2VlZDI5Y2QzZmEifSwic2lnbmF0dXJlcyI6W3sic2lnbmF0dXJlIjoiTUVVQ0lRRDl6UjRZL2ZYQmY2RWhYOUxDanRjd0pnSlBicEVlY3dCeXFMSTg1QXRETlFJZ2Z1U29nU3V1eG14WGFrVFpZSWlWY3d2c2R1UklHNG5TQlhDbWd6WVorYTQ9IiwidmVyaWZpZXIiOiJMUzB0TFMxQ1JVZEpUaUJEUlZKVVNVWkpRMEZVUlMwdExTMHRDazFKU1VkcFZFTkRRbWMyWjBGM1NVSkJaMGxWWTBad1EyZ3hTV2RCUzFKeVUwWkdaSHBOWmtWMWVUUTVabnBKZDBObldVbExiMXBKZW1vd1JVRjNUWGNLVG5wRlZrMUNUVWRCTVZWRlEyaE5UV015Ykc1ak0xSjJZMjFWZFZwSFZqSk5ValIzU0VGWlJGWlJVVVJGZUZaNllWZGtlbVJIT1hsYVV6RndZbTVTYkFwamJURnNXa2RzYUdSSFZYZElhR05PVFdwVmQwMVVTVEpOVkVrd1RVUk5NMWRvWTA1TmFsVjNUVlJKTWsxVVNURk5SRTB6VjJwQlFVMUdhM2RGZDFsSUNrdHZXa2w2YWpCRFFWRlpTVXR2V2tsNmFqQkVRVkZqUkZGblFVVmpXVXhrWjFNdmMxaEZVRWg2V1VVNFZIZEhjVEUzV1RFM01rVnZUbVJCV21SRFRuY0tPRWxRTVM5T2VIUlZNazgxVUdadlRrWlBSako2ZFhKaVZubGFLMVZRUVhRMWJWcGxhRTR3VTFWblNXUmpPRFZqVlhGUFEwSlRNSGRuWjFWd1RVRTBSd3BCTVZWa1JIZEZRaTkzVVVWQmQwbElaMFJCVkVKblRsWklVMVZGUkVSQlMwSm5aM0pDWjBWR1FsRmpSRUY2UVdSQ1owNVdTRkUwUlVablVWVjFTRVIzQ2podmRVNDVPRk5QZUVwTVduUndZek5uUnk5aFpsSnZkMGgzV1VSV1VqQnFRa0puZDBadlFWVXpPVkJ3ZWpGWmEwVmFZalZ4VG1wd1MwWlhhWGhwTkZrS1drUTRkMVpuV1VSV1VqQlNRVkZJTDBKRmQzZFRiMXBKWVVoU01HTklUVFpNZVRsdVlWaFNiMlJYU1hWWk1qbDBURE5DTldOSFJYWmpSMngzVEhrMWJncGhXRkp2WkZkSmRtUXlPWGxoTWxwellqTmtla3d6U214aVIxWm9ZekpWZFdWWE1YTlJTRXBzV201TmRtUkhSbTVqZVRoNVRsTTBkMDFFYTBkRGFYTkhDa0ZSVVVKbk56aDNRVkZGUlVzeWFEQmtTRUo2VDJrNGRtUkhPWEphVnpSMVdWZE9NR0ZYT1hWamVUVnVZVmhTYjJSWFNqRmpNbFo1V1RJNWRXUkhWblVLWkVNMWFtSXlNSGRGWjFsTFMzZFpRa0pCUjBSMmVrRkNRV2RSUldOSVZucGhSRUV5UW1kdmNrSm5SVVZCV1U4dlRVRkZSRUpEYUcxT1JHUnBUbFJuTXdwT1JFazFUMVJuTUU5SFRUSlBSR2Q2VFhwYWFGcFVaR3BQUjFFeVQxUlZlazVFUVhoTk1scHNUVzFOTWsxRWMwZERhWE5IUVZGUlFtYzNPSGRCVVZGRkNreFdRakZaYlhod1l6Sm5aMVZJYkRCaFJ6bDFTVkJEWm10Sk1HZGFSMng2WkVoS2NGbHVWakJoVnpsMVNWQkRabXMyV1dka1J6aG5WVWhzVVZOVVFWY0tRbWR2Y2tKblJVVkJXVTh2VFVGRlJrSkJhSGRsV0VKb1RETkNjR05FUVdOQ1oyOXlRbWRGUlVGWlR5OU5RVVZIUWtFMWVWcFhXbnBNTTFKb1dqTk5kZ3BOYWxWMVRVUkJOMEpuYjNKQ1owVkZRVmxQTDAxQlJVbENRekJOU3pKb01HUklRbnBQYVRoMlpFYzVjbHBYTkhWWlYwNHdZVmM1ZFdONU5XNWhXRkp2Q21SWFNqRmpNbFo1V1RJNWRXUkhWblZrUXpWcVlqSXdkMWRCV1V0TGQxbENRa0ZIUkhaNlFVSkRVVkpMUkVWb2IyUklVbmRqZW05MlRESmtjR1JIYURFS1dXazFhbUl5TUhaalNHeDNXVk01ZDJGWVFYWk1iV1J3WkVkb01WbHBPVE5pTTBweVdtMTRkbVF6VFhaamJWWnpXbGRHZWxwVE5UVmlWM2hCWTIxV2JRcGplVGt3V1Zka2VreDZTVEZNYWtGM1QwRlpTMHQzV1VKQ1FVZEVkbnBCUWtOblVYRkVRMmh0VGtSa2FVNVVaek5PUkVrMVQxUm5NRTlIVFRKUFJHZDZDazE2V21oYVZHUnFUMGRSTWs5VVZYcE9SRUY0VFRKYWJFMXRUVEpOUWpCSFEybHpSMEZSVVVKbk56aDNRVkZ6UlVSM2QwNWFNbXd3WVVoV2FVeFhhSFlLWXpOU2JGcEVRWEpDWjI5eVFtZEZSVUZaVHk5TlFVVk5Ra0l3VFVjeWFEQmtTRUo2VDJrNGRsb3liREJoU0ZacFRHMU9kbUpUT1hkbFdFSm9URE5DY0FwalJFRTBRbWR2Y2tKblJVVkJXVTh2VFVGRlRrSkRiMDFMUjFrd1RqSkpNVTlFWXpCTmFtczFUMFJSTkZsNldUUlBSRTE2VG0xR2JFNHlUVFJhUkZrMUNrNVVUVEJOUkVWNldtMVZlVmw2V1hkSVoxbExTM2RaUWtKQlIwUjJla0ZDUkdkUlVVUkJOWGxhVjFwNlRETlNhRm96VFhaTmFsVjFUVVJCV0VKbmIzSUtRbWRGUlVGWlR5OU5RVVZRUWtGclRVSjZSVEJPUkZrd1RtcGpkMHAzV1V0TGQxbENRa0ZIUkhaNlFVSkZRVkZhUkVKa2IyUklVbmRqZW05MlRESmtjQXBrUjJneFdXazFhbUl5TUhaalNHeDNXVlJCVjBKbmIzSkNaMFZGUVZsUEwwMUJSVkpDUVdkTlFtcFpNRTU2UVhsT1ZFSlpRbWR2Y2tKblJVVkJXVTh2Q2sxQlJWTkNSVzlOVTBkb01HUklRbnBQYVRoMldqSnNNR0ZJVm1sTWJVNTJZbE01ZDJWWVFtaE1NMEp3WTBNNGRWb3liREJoU0ZacFRETmtkbU50ZEcwS1lrYzVNMk41T1hsYVYzaHNXVmhPYkV4dWJIUmlSVUo1V2xkYWVrd3pVbWhhTTAxMlRXcFZkVTFFUVRSQ1oyOXlRbWRGUlVGWlR5OU5RVVZVUWtOdlRRcExSMWt3VGpKSk1VOUVZekJOYW1zMVQwUlJORmw2V1RSUFJFMTZUbTFHYkU0eVRUUmFSRmsxVGxSTk1FMUVSWHBhYlZWNVdYcFpkMFpCV1V0TGQxbENDa0pCUjBSMmVrRkNSa0ZSUjBSQlVuZGtXRTV2VFVVNFIwTnBjMGRCVVZGQ1p6YzRkMEZTVlVWUlVYY3ZZVWhTTUdOSVRUWk1lVGx1WVZoU2IyUlhTWFVLV1RJNWRFd3pRalZqUjBWMlkwZHNkMHd5Um1wa1IyeDJZbTVOZG1OdVZuVmplVGg0VFdwck0wNUVVVFZOYWxFMVRXazVhR1JJVW14aVdFSXdZM2s0ZUFwTlFsbEhRMmx6UjBGUlVVSm5OemgzUVZKWlJVTkJkMGRqU0ZacFlrZHNhazFKUjB4Q1oyOXlRbWRGUlVGa1dqVkJaMUZEUWtnd1JXVjNRalZCU0dOQkNqTlVNSGRoYzJKSVJWUktha2RTTkdOdFYyTXpRWEZLUzFoeWFtVlFTek12YURSd2VXZERPSEEzYnpSQlFVRkhWVzl4UkZkd1FVRkJRa0ZOUVZORVFrY0tRV2xGUVhOWlZHbFFLMnBOTTJselZWRm5XakpzZWtoeVJGTXhVbk4xWVdkbmFXRjJSVlJQUWxNNVkybFNjVTFEU1ZGRFMxUm1jVkZUTTIxRFVVNU9ZZ3BqT1VKRFptNHljRzVQT0dKWWF6VnFhek5xYzBGMWMyVlNNVms0WjJwQlMwSm5aM0ZvYTJwUFVGRlJSRUYzVG5CQlJFSnRRV3BGUVcweFptaHRkalpKQ2tsQ2JsVmhSRGxzZG1oQlJqZzRUMWxRZW05U1EzcFZRVFpRU2tKaWFGTm5PRXRLVDJSUGRqTTNVVEZFWm10eFoyZENSRTh6SzBabVFXcEZRWFpNUTBJS1RuVXdkVmdyZEdOTU1IRnlhbGhpTTBSbVpUZFdiRXB4U1V0YVYycHVkMFkwUlVWWmNXWTNNR1pYWlROV0x6VnJRVTVSU0dKUGVUTm5kVkJHQ2kwdExTMHRSVTVFSUVORlVsUkpSa2xEUVZSRkxTMHRMUzBLIn1dfX0=",
+                    "inclusionPromise": {
+                      "signedEntryTimestamp": "MEUCIGVBArZMrNt/VDDROy5NIfE3CZ0wpvAbvNdABNZVjEEiAiEAmjbK/wMQRLafhi3PZfnIq7AmiMax/Yhj4B+oNOmH0p0="
+                    },
+                    "inclusionProof": {
+                      "checkpoint": {
+                        "envelope": "rekor.sigstore.dev - 1193050959916656506\n43757618\nnqcDRaokLB5WmAjEoZWObCVB6J9vp8HlAU33s9jJX9g=\n\n\u2014 rekor.sigstore.dev wNI9ajBFAiEA5SzxOaCsoUVN+2w6E/7IpddwFnTHDvsWCmLgD5vKD64CIBCi776wnPNW40fTycSyKJiJMQna0IIq09247fojzePo\n"
+                      },
+                      "hashes": [
+                        "aPut4yOfzmfzXYgurMZXgX1ZfLk3pvlDM9Cm95nzCQY=",
+                        "U/9yWyCfOZyHTzRW/6yr88G3i0X73t+S46iHaxW5ZQo=",
+                        "vzu4+XLwkOLDBM45rJAdiWNe+v4LLGQIEFXtDVKQoU4=",
+                        "ulWPohL+iYANt3O4VpHFd9/BbgsFjtmi4xkTmTEoaeo=",
+                        "z+KSvEJ/DsD47pOV4UXuqk2+FZpgRBWLBm6EJZtk/+Y=",
+                        "Ea3CV6JorhVWlRaRurWav2tMdjm5nrAyhsS2/qlRD+I=",
+                        "dFZjCpRkyNFnsp2bUILQD2NpWkuYHnaN78HKTkrZnc0=",
+                        "nQmvqldgdkDOG1FRj8jQ2/e9CySHMYV3Vzvwz3Myjmo=",
+                        "jFp5OnIY0kwJj/eItfb4pW5u8aTkdJeTVHbahU74gmo=",
+                        "J7PsYl/JdBTMuD+hw0M76X48WnDkNH7ByZ5upaYz9dI=",
+                        "jU9+tgjTIKUYGeU7T7RjqyL+F+gFV9tCdwX2GZ1UtQs=",
+                        "vemyaMj0Na1LMjbB/9Dmkq8T+jAb3o+yCESgAayUABU="
+                      ],
+                      "logIndex": "43757617",
+                      "rootHash": "nqcDRaokLB5WmAjEoZWObCVB6J9vp8HlAU33s9jJX9g=",
+                      "treeSize": "43757618"
+                    },
+                    "integratedTime": "1737895237",
+                    "kindVersion": {
+                      "kind": "dsse",
+                      "version": "0.0.1"
+                    },
+                    "logId": {
+                      "keyId": "wNI9atQGlz+VWfO6LRygH4QUfY/8W4RFwiT5i5WRgB0="
+                    },
+                    "logIndex": "165661879"
+                  }
+                ]
+              },
+              "version": 1
+            }
+          ],
+          "publisher": {
+            "environment": "pypi",
+            "kind": "GitHub",
+            "repository": "pypa/pip",
+            "workflow": "release.yml"
+          }
+        }
+      ],
+      "version": 1
+    },
+    "identity": "https://github.com/other/repo/.github/workflows/release.yml@refs/tags/1.0",
+    "trusted_root": {
+      "certificateAuthorities": [
+        {
+          "certChain": {
+            "certificates": [
+              {
+                "rawBytes": "MIIB+DCCAX6gAwIBAgITNVkDZoCiofPDsy7dfm6geLbuhzAKBggqhkjOPQQDAzAqMRUwEwYDVQQKEwxzaWdzdG9yZS5kZXYxETAPBgNVBAMTCHNpZ3N0b3JlMB4XDTIxMDMwNzAzMjAyOVoXDTMxMDIyMzAzMjAyOVowKjEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MREwDwYDVQQDEwhzaWdzdG9yZTB2MBAGByqGSM49AgEGBSuBBAAiA2IABLSyA7Ii5k+pNO8ZEWY0ylemWDowOkNa3kL+GZE5Z5GWehL9/A9bRNA3RbrsZ5i0JcastaRL7Sp5fp/jD5dxqc/UdTVnlvS16an+2Yfswe/QuLolRUCrcOE2+2iA5+tzd6NmMGQwDgYDVR0PAQH/BAQDAgEGMBIGA1UdEwEB/wQIMAYBAf8CAQEwHQYDVR0OBBYEFMjFHQBBmiQpMlEk6w2uSu1KBtPsMB8GA1UdIwQYMBaAFMjFHQBBmiQpMlEk6w2uSu1KBtPsMAoGCCqGSM49BAMDA2gAMGUCMH8liWJfMui6vXXBhjDgY4MwslmN/TJxVe/83WrFomwmNf056y1X48F9c4m3a3ozXAIxAKjRay5/aj/jsKKGIkmQatjI8uupHr/+CxFvaJWmpYqNkLDGRU+9orzh5hI2RrcuaQ=="
+              }
+            ]
+          },
+          "subject": {
+            "commonName": "sigstore",
+            "organization": "sigstore.dev"
+          },
+          "uri": "https://fulcio.sigstore.dev",
+          "validFor": {
+            "end": "2022-12-31T23:59:59.999Z",
+            "start": "2021-03-07T03:20:29Z"
+          }
+        },
+        {
+          "certChain": {
+            "certificates": [
+              {
+                "rawBytes": "MIICGjCCAaGgAwIBAgIUALnViVfnU0brJasmRkHrn/UnfaQwCgYIKoZIzj0EAwMwKjEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MREwDwYDVQQDEwhzaWdzdG9yZTAeFw0yMjA0MTMyMDA2MTVaFw0zMTEwMDUxMzU2NThaMDcxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEeMBwGA1UEAxMVc2lnc3RvcmUtaW50ZXJtZWRpYXRlMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE8RVS/ysH+NOvuDZyPIZtilgUF9NlarYpAd9HP1vBBH1U5CV77LSS7s0ZiH4nE7Hv7ptS6LvvR/STk798LVgMzLlJ4HeIfF3tHSaexLcYpSASr1kS0N/RgBJz/9jWCiXno3sweTAOBgNVHQ8BAf8EBAMCAQYwEwYDVR0lBAwwCgYIKwYBBQUHAwMwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU39Ppz1YkEZb5qNjpKFWixi4YZD8wHwYDVR0jBBgwFoAUWMAeX5FFpWapesyQoZMi0CrFxfowCgYIKoZIzj0EAwMDZwAwZAIwPCsQK4DYiZYDPIaDi5HFKnfxXx6ASSVmERfsynYBiX2X6SJRnZU84/9DZdnFvvxmAjBOt6QpBlc4J/0DxvkTCqpclvziL6BCCPnjdlIB3Pu3BxsPmygUY7Ii2zbdCdliiow="
+              },
+              {
+                "rawBytes": "MIIB9zCCAXygAwIBAgIUALZNAPFdxHPwjeDloDwyYChAO/4wCgYIKoZIzj0EAwMwKjEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MREwDwYDVQQDEwhzaWdzdG9yZTAeFw0yMTEwMDcxMzU2NTlaFw0zMTEwMDUxMzU2NThaMCoxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjERMA8GA1UEAxMIc2lnc3RvcmUwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAAT7XeFT4rb3PQGwS4IajtLk3/OlnpgangaBclYpsYBr5i+4ynB07ceb3LP0OIOZdxexX69c5iVuyJRQ+Hz05yi+UF3uBWAlHpiS5sh0+H2GHE7SXrk1EC5m1Tr19L9gg92jYzBhMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBRYwB5fkUWlZql6zJChkyLQKsXF+jAfBgNVHSMEGDAWgBRYwB5fkUWlZql6zJChkyLQKsXF+jAKBggqhkjOPQQDAwNpADBmAjEAj1nHeXZp+13NWBNa+EDsDP8G1WWg1tCMWP/WHPqpaVo0jhsweNFZgSs0eE7wYI4qAjEA2WB9ot98sIkoF3vZYdd3/VtWB5b9TNMea7Ix/stJ5TfcLLeABLE4BNJOsQ4vnBHJ"
+              }
+            ]
+          },
+          "subject": {
+            "commonName": "sigstore",
+            "organization": "sigstore.dev"
+          },
+          "uri": "https://fulcio.sigstore.dev",
+          "validFor": {
+            "start": "2022-04-13T20:06:15Z"
+          }
+        }
+      ],
+      "ctlogs": [
+        {
+          "baseUrl": "https://ctfe.sigstore.dev/test",
+          "hashAlgorithm": "SHA2_256",
+          "logId": {
+            "keyId": "CGCS8ChS/2hF0dFrJ4ScRWcYrBY9wzjSbea8IgY2b3I="
+          },
+          "publicKey": {
+            "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+            "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbfwR+RJudXscgRBRpKX1XFDy3PyudDxz/SfnRi1fT8ekpfBd2O1uoz7jr3Z8nKzxA69EUQ+eFCFI3zeubPWU7w==",
+            "validFor": {
+              "end": "2022-10-31T23:59:59.999Z",
+              "start": "2021-03-14T00:00:00Z"
+            }
+          }
+        },
+        {
+          "baseUrl": "https://ctfe.sigstore.dev/2022",
+          "hashAlgorithm": "SHA2_256",
+          "logId": {
+            "keyId": "3T0wasbHETJjGR4cmWc3AqJKXrjePK3/h4pygC8p7o4="
+          },
+          "publicKey": {
+            "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+            "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEiPSlFi0CmFTfEjCUqF9HuCEcYXNKAaYalIJmBZ8yyezPjTqhxrKBpMnaocVtLJBI1eM3uXnQzQGAJdJ4gs9Fyw==",
+            "validFor": {
+              "start": "2022-10-20T00:00:00Z"
+            }
+          }
+        }
+      ],
+      "mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1",
+      "timestampAuthorities": [
+        {
+          "certChain": {
+            "certificates": [
+              {
+                "rawBytes": "MIICEDCCAZagAwIBAgIUOhNULwyQYe68wUMvy4qOiyojiwwwCgYIKoZIzj0EAwMwOTEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MSAwHgYDVQQDExdzaWdzdG9yZS10c2Etc2VsZnNpZ25lZDAeFw0yNTA0MDgwNjU5NDNaFw0zNTA0MDYwNjU5NDNaMC4xFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEVMBMGA1UEAxMMc2lnc3RvcmUtdHNhMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE4ra2Z8hKNig2T9kFjCAToGG30jky+WQv3BzL+mKvh1SKNR/UwuwsfNCg4sryoYAd8E6isovVA3M4aoNdm9QDi50Z8nTEyvqgfDPtTIwXItfiW/AFf1V7uwkbkAoj0xxco2owaDAOBgNVHQ8BAf8EBAMCB4AwHQYDVR0OBBYEFIn9eUOHz9BlRsMCRscsc1t9tOsDMB8GA1UdIwQYMBaAFJjsAe9/u1H/1JUeb4qImFMHic6/MBYGA1UdJQEB/wQMMAoGCCsGAQUFBwMIMAoGCCqGSM49BAMDA2gAMGUCMDtpsV/6KaO0qyF/UMsX2aSUXKQFdoGTptQGc0ftq1csulHPGG6dsmyMNd3JB+G3EQIxAOajvBcjpJmKb4Nv+2Taoj8Uc5+b6ih6FXCCKraSqupe07zqswMcXJTe1cExvHvvlw=="
+              },
+              {
+                "rawBytes": "MIIB9zCCAXygAwIBAgIUV7f0GLDOoEzIh8LXSW80OJiUp14wCgYIKoZIzj0EAwMwOTEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MSAwHgYDVQQDExdzaWdzdG9yZS10c2Etc2VsZnNpZ25lZDAeFw0yNTA0MDgwNjU5NDNaFw0zNTA0MDYwNjU5NDNaMDkxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEgMB4GA1UEAxMXc2lnc3RvcmUtdHNhLXNlbGZzaWduZWQwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAAQUQNtfRT/ou3YATa6wB/kKTe70cfJwyRIBovMnt8RcJph/COE82uyS6FmppLLL1VBPGcPfpQPYJNXzWwi8icwhKQ6W/Qe2h3oebBb2FHpwNJDqo+TMaC/tdfkv/ElJB72jRTBDMA4GA1UdDwEB/wQEAwIBBjASBgNVHRMBAf8ECDAGAQH/AgEAMB0GA1UdDgQWBBSY7AHvf7tR/9SVHm+KiJhTB4nOvzAKBggqhkjOPQQDAwNpADBmAjEAwGEGrfGZR1cen1R8/DTVMI943LssZmJRtDp/i7SfGHmGRP6gRbuj9vOK3b67Z0QQAjEAuT2H673LQEaHTcyQSZrkp4mX7WwkmF+sVbkYY5mXN+RMH13KUEHHOqASaemYWK/E"
+              }
+            ]
+          },
+          "subject": {
+            "commonName": "sigstore-tsa-selfsigned",
+            "organization": "sigstore.dev"
+          },
+          "uri": "https://timestamp.sigstore.dev/api/v1/timestamp",
+          "validFor": {
+            "start": "2025-07-04T00:00:00Z"
+          }
+        }
+      ],
+      "tlogs": [
+        {
+          "baseUrl": "https://rekor.sigstore.dev",
+          "hashAlgorithm": "SHA2_256",
+          "logId": {
+            "keyId": "wNI9atQGlz+VWfO6LRygH4QUfY/8W4RFwiT5i5WRgB0="
+          },
+          "publicKey": {
+            "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+            "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2G2Y+2tabdTV5BcGiBIx0a9fAFwrkBbmLSGtks4L3qX6yYY0zufBnhC8Ur/iy55GhWP/9A/bY2LhC30M9+RYtw==",
+            "validFor": {
+              "start": "2021-01-12T11:53:27Z"
+            }
+          }
+        },
+        {
+          "baseUrl": "https://log2025-1.rekor.sigstore.dev",
+          "hashAlgorithm": "SHA2_256",
+          "logId": {
+            "keyId": "zxGZFVvd0FEmjR8WrFwMdcAJ9vtaY/QXf44Y1wUeP6A="
+          },
+          "publicKey": {
+            "keyDetails": "PKIX_ED25519",
+            "rawBytes": "MCowBQYDK2VwAyEAt8rlp1knGwjfbcXAYPYAkn0XiLz1x8O4t0YkEhie244=",
+            "validFor": {
+              "start": "2025-09-23T00:00:00Z"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "kind": "sigstore",
+  "vector_id": "intoto-sigstore-pypi-wrong-identity"
+}

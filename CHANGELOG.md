@@ -23,6 +23,54 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Added
 
+- **in-toto v1.0 layouts (`attestation/layout.py`).** Signed layout and
+  link metadata over OLPC canonical JSON (keyids = sha256 of the canonical key
+  object), steps with thresholds, expected materials/products/command,
+  inspections (opt-in with `run_inspections=True` and an `artifact_dir`),
+  artifact rules `CREATE`/`DELETE`/`MODIFY`/`ALLOW`/`DISALLOW`/`REQUIRE`/
+  `MATCH ... [IN src] WITH (MATERIALS|PRODUCTS) [IN dst] FROM step`, threshold
+  equality, sublayouts, and links as legacy metadata or Link v0.3 DSSE
+  envelopes. Cross-checked bidirectionally against the reference
+  implementation (in-toto 3.1.0): layouts and links produced here verify with
+  `in_toto.verifylib.in_toto_verify` and the reference's verify here.
+- **More in-toto predicate validators.** Link v0.3, Test Result v0.1, Runtime
+  Trace v0.2, SCAI v0.3, Release v0.1, Vulnerabilities v0.1/v0.2, SPDX 2.3/3
+  and CycloneDX 1.x (with subject hash association), all dispatched from
+  `validate_predicate` and summarised by `summarize_statement`.
+- **TUF v1.0 verification (`attestation/tuf.py`).** Offline root, targets,
+  snapshot and timestamp verification: role thresholds, expiry, root rotation
+  (old and new root roles, one version at a time), timestamp -> snapshot ->
+  targets consistency with optional raw-byte length/hash checks, target file
+  hashes and rollback floors. Ed25519, ECDSA (PEM or raw point) and RSA keys.
+  Tested against the real Sigstore root metadata v1, v15 and v16, including
+  the v15 -> v16 rotation.
+- **X.509 signing and certificate constraints (ITE-7, `attestation/x509.py`).**
+  Layout `trustBundles` (roots and intermediates), step `cert_constraints`
+  (common name, DNS names, emails, organizations, URIs, trust bundle ids;
+  `"*"` wildcard, `[]` requires absence), certificate signatures on metadata
+  and chain verification leaf -> intermediates -> root inside a bundle.
+  Key and certificate signers count together toward a step's threshold.
+- **Offline Sigstore and PEP 740 verification (`attestation/sigstore.py`).**
+  DSSE signature with the leaf certificate, Fulcio chain to the Sigstore
+  trusted root at the Rekor integrated time, Rekor signed entry timestamp,
+  RFC 6962 inclusion proof and signed checkpoint (with the 4-byte log-id key
+  hint), optional SAN identity and Fulcio issuer constraints, and Statement +
+  predicate validation. Tested against the real PyPI PEP 740 provenance for
+  pip 25.0 and the real Sigstore trusted root.
+- **Rego policies through OPA (`attestation/rego.py`).** A
+  `dirgha-attestation-policy/1` policy may carry a `rego` block (`policy`,
+  optional `query`, default `data.dirgha.allow`); verification evaluates it
+  with `opa eval` (`PATH` or `DIRGHA_WITNESS_OPA`) with the verification
+  context as `input`, and fails closed with `rego_unavailable` when `opa`
+  is absent. The result carries a `rego` summary covered by `result_digest`.
+- **Producer CLI verbs.** `dirgha-witness layout sign|verify`,
+  `dirgha-witness run` (record a Link v0.3 attestation, optional
+  `--execute`), `dirgha-witness record start|stop` (two-phase recording),
+  `dirgha-witness sign` (add or verify metadata signatures) and
+  `dirgha-witness trust tuf|sigstore` (offline trust-root verification).
+- **Release workflow.** `.github/workflows/release.yml` builds the sdist and
+  wheel on a `v*` tag, checks the wheel installs and runs `conformance`, and
+  publishes through PyPI trusted publishing (`pypi` environment).
 - **in-toto attestation layer (`attestation/`).** Statement v1
   (`https://in-toto.io/Statement/v1`), DSSE v1.0.2 envelopes (PAE, Ed25519
   signatures, multi-signature, keyid = sha256(pubkey) as a hint only),
@@ -47,16 +95,20 @@ All notable changes to Hetu are recorded here. Entries are newest first.
   data. `schemas/__init__.py` makes the schema directory a package. The PyPI
   name `dirgha-witness` is not yet published.
 - **Attestation conformance suite.** `conformance/run_attestations.py` and
-  `conformance/attestation_vectors/` (20 vectors: 7 accept, 13 refuse) cover
+  `conformance/attestation_vectors/` (47 vectors: 21 accept, 26 refuse) cover
   DSSE signatures, PAE binding, multi-signature envelopes, Statement and
-  DigestSet validation, SLSA provenance, VSA, SVR, bundles and policy
-  evaluation. The IR v0 suite keeps its 16 vectors.
+  DigestSet validation, SLSA provenance, VSA, SVR, the extra predicate types,
+  bundles, policy evaluation, layouts, TUF roots and Sigstore/PEP 740
+  provenance. The IR v0 suite keeps its 16 vectors.
 - **Docs and policy.** `docs/attestations.md`, `docs/cli.md`,
   `docs/known-limits.md`, `SECURITY.md`; README quickstart fixed
   (`cd hetu-subnet`, lock-check arguments) and the attestation section added.
 - **Tests.** `tests/test_attestation.py`, `tests/test_attestation_policy.py`,
-  `tests/test_attestation_conformance.py`, `tests/test_cli.py` and
-  `tests/test_packaging.py`.
+  `tests/test_attestation_conformance.py`, `tests/test_cli.py`,
+  `tests/test_packaging.py`, `tests/test_attestation_predicates.py`,
+  `tests/test_layout.py`, `tests/test_tuf.py`, `tests/test_x509.py`,
+  `tests/test_sigstore.py`, `tests/test_rego.py` and
+  `tests/test_cli_producer.py`.
 - **HET-04 external anchor client with an injectable transport.**
   `ledger.net` defines `HttpRequest`/`HttpResponse`, a stdlib
   `UrllibTransport` and typed fail-closed errors. `ledger.rfc3161` builds an

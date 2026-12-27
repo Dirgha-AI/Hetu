@@ -10,7 +10,7 @@ Each vector is static JSON data::
 
     {
       "vector_id": "intoto/valid-dsse-statement",
-      "kind": "envelope" | "statement" | "predicate" | "bundle" | "policy" | "layout",
+      "kind": "envelope" | "statement" | "predicate" | "bundle" | "policy" | "layout" | "tuf" | "sigstore",
       "description": "...",
       "input": { ... },
       "trusted_keys": {"<keyid>": "<64 hex pubkey>"},   // optional
@@ -45,12 +45,14 @@ from attestation import (  # noqa: E402
     verify_attestations,
     verify_envelope,
     verify_layout,
+    verify_sigstore_document,
+    verify_tuf_chain,
 )
 
 EXIT_OK = 0
 EXIT_MISMATCH = 1
 EXIT_USAGE = 2
-KINDS = ("envelope", "statement", "predicate", "bundle", "policy", "layout")
+KINDS = ("envelope", "statement", "predicate", "bundle", "policy", "layout", "tuf", "sigstore")
 
 
 @dataclass(frozen=True)
@@ -244,6 +246,38 @@ def _evaluate(kind: str, document: Any, trusted_keys: Any) -> None:
         if not result.ok:
             reason = result.errors[0] if result.errors else "layout verification failed"
             raise AttestationError("layout_failed", "layout", "layout verification failed: %s" % reason)
+        return
+    if kind == "tuf":
+        if not isinstance(document, Mapping):
+            raise AttestationError("invalid_tuf", "$", "tuf vector input must be an object")
+        now = document.get("now")
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise AttestationError("invalid_tuf", "now", "tuf vector requires integer now")
+        result = verify_tuf_chain(
+            document.get("root"),
+            trusted_root=document.get("trusted_root"),
+            targets=document.get("targets"),
+            snapshot=document.get("snapshot"),
+            timestamp=document.get("timestamp"),
+            now=now,
+            trusted_versions=document.get("trusted_versions"),
+        )
+        if not result.ok:
+            raise AttestationError("tuf_rollback", "tuf", "tuf verification failed: %s" % "; ".join(result.errors))
+        return
+    if kind == "sigstore":
+        if not isinstance(document, Mapping):
+            raise AttestationError("invalid_sigstore", "$", "sigstore vector input must be an object")
+        results = verify_sigstore_document(
+            document.get("document"),
+            document.get("trusted_root"),
+            identity=document.get("identity"),
+            issuer=document.get("issuer"),
+            now=document.get("now"),
+        )
+        if not results or not all(item.ok for item in results):
+            detail = results[0].errors[0] if results and results[0].errors else "sigstore verification failed"
+            raise AttestationError("sigstore_failed", "sigstore", "sigstore verification failed: %s" % detail)
         return
     raise AttestationError("invalid_bundle", "kind", "unknown vector kind %r" % (kind,))
 

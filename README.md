@@ -62,7 +62,9 @@ dirgha-witness verify --bundle bundle.intoto.jsonl --policy policy.json --now 17
 dirgha-witness inspect bundle.intoto.jsonl --keys trusted.json --json
 ```
 
-Predicate types validated: SLSA build provenance v1, SLSA Verification Summary Attestation, Simple Verification Result v0.2, and the Dirgha receipt and verdict predicates. Bundles are JSON Lines (`.intoto.jsonl`); policies are `dirgha-attestation-policy/1` JSON (optionally DSSE-signed). The attestation conformance suite has 20 vectors (7 accept, 13 refuse); the IR v0 suite keeps its 16.
+Predicate types validated: SLSA build provenance v1, SLSA Verification Summary Attestation, Simple Verification Result v0.2, Link v0.3, Test Result v0.1, Runtime Trace v0.2, SCAI v0.3, Release v0.1, Vulnerabilities v0.1/v0.2, SPDX 2.3/3, CycloneDX 1.x, and the Dirgha receipt and verdict predicates. Bundles are JSON Lines (`.intoto.jsonl`); policies are `dirgha-attestation-policy/1` JSON (optionally DSSE-signed, optionally with a Rego block evaluated through `opa`).
+
+Beyond the modern attestation path, the layer verifies in-toto v1.0 layouts (steps, inspections, artifact rules, thresholds, sublayouts), TUF v1.0 root metadata (rotation and rollback protection), X.509 certificate signers (ITE-7 trust bundles and certificate constraints) and Sigstore/PEP 740 provenance offline (Fulcio chain, Rekor signed entry timestamp, inclusion proof and checkpoint, identity constraints). The attestation conformance suite has 47 vectors (21 accept, 26 refuse); the IR v0 suite keeps its 16.
 
 ## Install
 
@@ -104,24 +106,27 @@ The checkpoint and witness runbook, with the signing recipe, rotation and exit c
 
 ## Command-line tools
 
-The repository ships one script, `hetu-subnet/dirgha-witness`, with six verbs, and the monitor runs as a module from `hetu-subnet/`:
+The repository ships one script, `hetu-subnet/dirgha-witness`, with eleven verbs, and the monitor runs as a module from `hetu-subnet/`:
 
 ```bash
 python3 hetu-subnet/dirgha-witness anchor timestamp --url https://tsa.example/ --head 7.head.json
 python3 hetu-subnet/dirgha-witness attest receipt --receipt receipt.json --key <64-hex> --out receipt.intoto.json
 python3 hetu-subnet/dirgha-witness verify --bundle bundle.intoto.jsonl --policy policy.json --json
 python3 hetu-subnet/dirgha-witness inspect bundle.intoto.jsonl --json
+python3 hetu-subnet/dirgha-witness layout verify layout.json --link build.env.json --owner-key <64-hex> --json
+python3 hetu-subnet/dirgha-witness trust tuf --root root.json --now 1798761600 --json
+python3 hetu-subnet/dirgha-witness trust sigstore provenance.json --trusted-root trusted_root.json --identity <SAN> --issuer <issuer> --json
 python3 hetu-subnet/dirgha-witness conformance --json
 python3 hetu-subnet/dirgha-witness version
 cd hetu-subnet && python3 -m monitor.cli monitor --log path/to/log --once
 ```
 
-`anchor` submits an epoch anchor hash to an external timestamp or transparency-log service and verifies the proof locally; see [`docs/external-anchor-client.md`](docs/external-anchor-client.md). `attest`, `verify` and `inspect` cover the in-toto attestation layer; see [`docs/cli.md`](docs/cli.md). `monitor` watches a public log's signed checkpoints offline; see [`docs/monitor.md`](docs/monitor.md). The replay image is `dirgha-witness-replay:verify` and the override is `DIRGHA_WITNESS_REPLAY_IMAGE`. The PyPI package named `hetu` is unrelated to this project.
+`anchor` submits an epoch anchor hash to an external timestamp or transparency-log service and verifies the proof locally; see [`docs/external-anchor-client.md`](docs/external-anchor-client.md). `attest`, `verify`, `inspect`, `layout`, `run`, `record`, `sign` and `trust` cover the in-toto attestation layer; see [`docs/cli.md`](docs/cli.md). `monitor` watches a public log's signed checkpoints offline; see [`docs/monitor.md`](docs/monitor.md). The replay image is `dirgha-witness-replay:verify` and the override is `DIRGHA_WITNESS_REPLAY_IMAGE`. The PyPI package named `hetu` is unrelated to this project.
 
 ## Status and roadmap
 
 - **Verification runs offline today.** The core engine, the conformance kit, the Merkle ledger, checkpoint signing and threshold witnesses are tested offline.
-- **Attestation interop runs offline today.** in-toto Statement v1, DSSE v1.0.2, bundles, SLSA provenance/VSA/SVR predicates and policy verification are implemented and tested; keyless Sigstore signing, Rekor inclusion proofs, TUF root distribution and the legacy layout verifier are not yet implemented (see [`docs/known-limits.md`](docs/known-limits.md)).
+- **Attestation interop runs offline today.** in-toto Statement v1, DSSE v1.0.2, bundles, the predicate set above, policy verification (with optional Rego through `opa`), in-toto v1.0 layouts, TUF root metadata, X.509 signers (ITE-7) and offline Sigstore/PEP 740 verification (Fulcio chain, Rekor SET, inclusion proof and checkpoint) are implemented and tested; keyless signing (an OIDC/Fulcio flow) and a network TUF client are not implemented (see [`docs/known-limits.md`](docs/known-limits.md)).
 - **The transport tier is loopback today.** It is tested offline; network deployment is planned.
 - **The verifier is not a detector.** It adjudicates a counterexample someone produced. Finding the counterexample is Dirgha Guard's job, and the two are separate on purpose: a verifier that also guesses is a verifier you have to trust.
 - **Settlement on a public network is planned.** The settlement state machine and audit receipts are in the tree; the bonded challenge path is scheduled.

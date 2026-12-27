@@ -1,6 +1,6 @@
 # Command-line reference — `dirgha-witness`
 
-One console script, six verbs. Every verb exits with:
+One console script, eleven verbs. Every verb exits with:
 
 | Exit code | Meaning |
 |---|---|
@@ -80,9 +80,90 @@ dirgha-witness inspect bundle.intoto.jsonl [--keys trusted.json] [--key HEX ...]
 - With trusted keys the summary reports `valid` and `valid_signers` per
   envelope; without them `valid` is `null`.
 
+## `dirgha-witness layout`
+
+Sign a layout or link body, or verify a signed in-toto v1.0 layout against link
+metadata.
+
+```bash
+dirgha-witness layout sign layout.body.json --key <64-hex> [--out FILE] [--json]
+dirgha-witness layout verify layout.json --link FILE ... --owner-key HEX ... [--owner-keys FILE] [--sublayout STEP=FILE ...] [--run-inspections --artifacts DIR] [--now UNIX] [--json]
+```
+
+- `layout sign` validates the body (`_type: "layout"` or `"link"`) and
+  writes signed metadata (`{"signatures", "signed"}`).
+- `layout verify` accepts `--link` files that are single metadata objects,
+  DSSE envelopes, JSON arrays of either, or JSON Lines bundles.
+- `--owner-key` / `--owner-keys` are the layout owner's Ed25519 public keys.
+- Inspections run only with `--run-inspections --artifacts DIR`; without them
+  a layout that declares inspections is refused.
+- Exit 0 when the layout verifies, 1 when it is refused, 2 for usage errors.
+
+## `dirgha-witness run`
+
+Record a signed Link v0.3 attestation for a step.
+
+```bash
+dirgha-witness run --step NAME --key <64-hex> [--material PATH ...] [--product PATH ...] [--out FILE] [--json] [--execute] --command CMD [ARGS ...]
+```
+
+- `--material` and `--product` accept files or directories (hashed with
+  SHA-256; directory entries are keyed by their path).
+- `--command` must be the last option; its arguments are recorded verbatim.
+- `--execute` runs the command between hashing materials and products and
+  refuses when it exits non-zero.
+- Without `--out` the DSSE envelope is printed to stdout.
+
+## `dirgha-witness record`
+
+Two-phase link recording.
+
+```bash
+dirgha-witness record start --step NAME --key <64-hex> --material PATH ... [--out FILE] [--json]
+dirgha-witness record stop --step NAME --key <64-hex> --product PATH ... [--unfinished FILE] [--out FILE] [--json]
+```
+
+- `record start` writes a signed unfinished link (default
+  `.<step>.<keyid8>.link-unfinished`) with the materials.
+- `record stop` verifies the unfinished link's signature with the given key,
+  hashes the products and emits the signed Link v0.3 DSSE envelope.
+
+## `dirgha-witness sign`
+
+Add a signature to layout/link metadata, or verify metadata signatures.
+
+```bash
+dirgha-witness sign metadata.json --key <64-hex> [--out FILE] [--json]
+dirgha-witness sign metadata.json --verify --key <64-hex> ... [--json]
+```
+
+- Signing adds one signature per `--key` over the OLPC canonical JSON of
+  `signed` (replacing an existing signature with the same keyid) and writes
+  in place unless `--out` is given.
+- `--verify` checks that every given public key has a valid signature; exit 0
+  when all verify, 1 otherwise.
+
+## `dirgha-witness trust`
+
+Verify trust roots offline.
+
+```bash
+dirgha-witness trust tuf --root root.json [--trusted-root OLD.json] [--targets targets.json] [--snapshot snapshot.json] [--timestamp timestamp.json] [--raw-targets FILE] [--raw-snapshot FILE] [--target-file NAME=PATH ...] [--trusted-version ROLE=N ...] [--now UNIX] [--json]
+dirgha-witness trust sigstore DOCUMENT --trusted-root trusted_root.json [--identity SAN] [--issuer URI] [--now UNIX] [--json]
+```
+
+- `trust tuf` verifies a TUF v1.0 metadata chain: root self-signature
+  threshold and expiry, rotation from `--trusted-root` (old and new root
+  roles), timestamp -> snapshot -> targets consistency, optional raw-byte
+  length/hash checks, target file hashes and rollback floors.
+- `trust sigstore` verifies a Sigstore bundle or a PEP 740 provenance
+  document: DSSE signature, Fulcio chain to the trusted root, Rekor SET,
+  inclusion proof and checkpoint, optional `--identity` and `--issuer`.
+- Exit 0 when verified, 1 when refused, 2 for usage errors.
+
 ## `dirgha-witness conformance`
 
-Run the IR v0 suite (16 vectors) and the in-toto attestation suite (20 vectors).
+Run the IR v0 suite (16 vectors) and the in-toto attestation suite (47 vectors).
 
 ```bash
 dirgha-witness conformance [--vectors DIR] [--attestation-vectors DIR] [--json]

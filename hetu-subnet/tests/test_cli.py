@@ -368,13 +368,13 @@ class InspectAndConformanceCliTest(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["ir"]["total"], 16)
         self.assertEqual(payload["ir"]["passed"], 16)
-        self.assertEqual(payload["attestation"]["total"], 40)
-        self.assertEqual(payload["attestation"]["passed"], 40)
+        self.assertEqual(payload["attestation"]["total"], 47)
+        self.assertEqual(payload["attestation"]["passed"], 47)
 
         code, out, err = _run(["conformance"])
         self.assertEqual(code, 0, err)
         self.assertIn("IR v0 conformance: 16/16 passed", out)
-        self.assertIn("attestation conformance: 40/40 passed", out)
+        self.assertIn("attestation conformance: 47/47 passed", out)
 
         code, out, err = _run(["conformance", "--vectors", "/nonexistent"])
         self.assertEqual(code, 2)
