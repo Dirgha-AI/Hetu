@@ -1,0 +1,20 @@
+name: Drift gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drift-gate:
+    uses: Dirgha-AI/.github/.github/workflows/drift-gate.yml@main
+    with:
+      repo-name: Hetu
