@@ -180,5 +180,16 @@ class TamperTest(unittest.TestCase):
         self.assert_fails("pay.receipt_signature")
 
 
+class TestScanFixtures(unittest.TestCase):
+    """The scan target must be tracked in git, not only present on a dev box."""
+
+    def test_scan_target_files_exist(self):
+        target = SPINE / "fixtures" / "target"
+        for rel in ("Dockerfile", "deploy/deployment.yaml", "src/payments/charge.py"):
+            path = target / rel
+            self.assertTrue(path.is_file(), f"missing scan fixture {path}")
+            self.assertGreater(path.stat().st_size, 0, f"empty scan fixture {path}")
+
+
 if __name__ == "__main__":
     unittest.main()
