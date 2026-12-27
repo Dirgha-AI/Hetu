@@ -34,7 +34,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -45,6 +45,15 @@ from .dsse import Envelope, parse_envelope, verify_envelope
 from .errors import AttestationError
 from .predicates import validate_link
 from .statement import PREDICATE_LINK_V03, validate_statement, validate_timestamp, timestamp_to_unix
+from .x509 import (
+    CertConstraints,
+    TrustBundle,
+    X509Signer,
+    certificate_matches_constraints,
+    validate_cert_constraints,
+    validate_trust_bundles,
+    verify_metadata_signatures_x509,
+)
 
 LAYOUT_TYPE = "layout"
 LINK_TYPE = "link"
@@ -304,9 +313,10 @@ class Step:
     expected_materials: tuple[tuple[str, ...], ...]
     expected_products: tuple[tuple[str, ...], ...]
     expected_command: tuple[str, ...]
+    cert_constraints: tuple[CertConstraints, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "name": self.name,
             "threshold": self.threshold,
             "pubkeys": list(self.pubkeys),
@@ -314,6 +324,9 @@ class Step:
             "expected_products": [list(rule) for rule in self.expected_products],
             "expected_command": list(self.expected_command),
         }
+        if self.cert_constraints:
+            payload["cert_constraints"] = [item.as_dict() for item in self.cert_constraints]
+        return payload
 
 
 @dataclass(frozen=True)
@@ -340,15 +353,26 @@ class Layout:
     steps: tuple[Step, ...]
     inspections: tuple[Inspection, ...]
     raw: Mapping[str, Any]
+    trust_bundles: Mapping[str, TrustBundle] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "expires": self.expires,
             "readme": self.readme,
             "keys": dict(self.keys),
             "steps": [step.as_dict() for step in self.steps],
             "inspections": [item.as_dict() for item in self.inspections],
         }
+        if self.trust_bundles:
+            payload["trustBundles"] = {
+                bundle_id: {
+                    "bundleid": bundle.bundle_id,
+                    "roots": list(bundle.roots),
+                    "intermediates": list(bundle.intermediates),
+                }
+                for bundle_id, bundle in self.trust_bundles.items()
+            }
+        return payload
 
 
 @dataclass(frozen=True)
@@ -400,6 +424,7 @@ def validate_layout(document: Any) -> Layout:
         keyid: _pubkey_from_key_object(keyid, value, "keys.%s" % keyid)
         for keyid, value in keys_raw.items()
     }
+    trust_bundles = validate_trust_bundles(document.get("trustBundles", document.get("trust_bundles")))
     steps_raw = document.get("steps")
     if not isinstance(steps_raw, list):
         raise AttestationError("invalid_layout", "steps", "must be an array")
@@ -420,13 +445,26 @@ def validate_layout(document: Any) -> Layout:
         threshold = item.get("threshold")
         if not isinstance(threshold, int) or isinstance(threshold, bool) or threshold < 1:
             raise AttestationError("invalid_layout", path + ".threshold", "must be an integer >= 1")
-        pubkeys = item.get("pubkeys")
-        if not isinstance(pubkeys, list) or not pubkeys:
+        cert_constraints = validate_cert_constraints(item.get("cert_constraints", item.get("certConstraints")))
+        for constraint_index, constraint in enumerate(cert_constraints):
+            if constraint.trust_bundle_ids is None or "*" in constraint.trust_bundle_ids:
+                continue
+            for bundle_id in constraint.trust_bundle_ids:
+                if bundle_id not in trust_bundles:
+                    raise AttestationError(
+                        "invalid_layout",
+                        "%s.cert_constraints[%d].trustBundleIds" % (path, constraint_index),
+                        "bundle %r is not declared in trustBundles" % bundle_id,
+                    )
+        pubkeys = item.get("pubkeys", [])
+        if not isinstance(pubkeys, list):
+            raise AttestationError("invalid_layout", path + ".pubkeys", "must be an array of keyids")
+        if not pubkeys and not cert_constraints:
             raise AttestationError("invalid_layout", path + ".pubkeys", "must be a non-empty array of keyids")
         for keyid in pubkeys:
             if not isinstance(keyid, str) or keyid not in keys:
                 raise AttestationError("invalid_layout", path + ".pubkeys", "keyid %r is not declared in keys" % (keyid,))
-        if threshold > len(set(pubkeys)):
+        if not cert_constraints and threshold > len(set(pubkeys)):
             raise AttestationError("invalid_layout", path + ".threshold", "exceeds the declared functionaries")
         expected_command = item.get("expected_command", [])
         if expected_command is None:
@@ -441,6 +479,7 @@ def validate_layout(document: Any) -> Layout:
                 expected_materials=_rules_list(item.get("expected_materials"), path + ".expected_materials"),
                 expected_products=_rules_list(item.get("expected_products"), path + ".expected_products"),
                 expected_command=tuple(expected_command),
+                cert_constraints=cert_constraints,
             )
         )
     inspections_raw = document.get("inspect", [])
@@ -479,6 +518,7 @@ def validate_layout(document: Any) -> Layout:
         steps=tuple(steps),
         inspections=tuple(inspections),
         raw=copy.deepcopy(dict(document)),
+        trust_bundles=trust_bundles,
     )
 
 
@@ -628,9 +668,10 @@ def _hash_tree(root: Path, paths: Sequence[str]) -> dict[str, dict[str, str]]:
 def _load_links(
     links: Sequence[Mapping[str, Any]],
     layout: Layout,
-) -> tuple[dict[str, list[tuple[tuple[str, ...], Link]]], list[str]]:
+    now: int,
+) -> tuple[dict[str, list[tuple[tuple[str, ...], tuple[X509Signer, ...], Link]]], list[str]]:
     """Verify link signatures against the layout keys; group by step name."""
-    grouped: dict[str, list[tuple[tuple[str, ...], Link]]] = {}
+    grouped: dict[str, list[tuple[tuple[str, ...], tuple[X509Signer, ...], Link]]] = {}
     errors: list[str] = []
     for index, item in enumerate(links):
         if not isinstance(item, Mapping):
@@ -648,18 +689,26 @@ def _load_links(
             except AttestationError as exc:
                 errors.append("link[%d]: %s" % (index, exc))
                 continue
-            grouped.setdefault(link.name, []).append((verification.valid_signers, link))
+            grouped.setdefault(link.name, []).append((verification.valid_signers, (), link))
             continue
         try:
             signers = verify_metadata_signatures(item, layout.keys)
-            if not signers:
-                errors.append("link[%d]: no signature verified against a layout key" % index)
+            x509_signers: tuple[X509Signer, ...] = ()
+            raw_signatures = item.get("signatures")
+            if layout.trust_bundles and isinstance(raw_signatures, list) and any(
+                isinstance(signature, Mapping) and isinstance(signature.get("certificate"), str)
+                for signature in raw_signatures
+            ):
+                x509_result = verify_metadata_signatures_x509(item, layout.trust_bundles, None, now=now)
+                x509_signers = x509_result.signers
+            if not signers and not x509_signers:
+                errors.append("link[%d]: no signature verified against a layout key or trust bundle" % index)
                 continue
             link = validate_link_metadata(item.get("signed"))
         except AttestationError as exc:
             errors.append("link[%d]: %s" % (index, exc))
             continue
-        grouped.setdefault(link.name, []).append((signers, link))
+        grouped.setdefault(link.name, []).append((signers, x509_signers, link))
     return grouped, errors
 
 
@@ -712,22 +761,34 @@ def _verify_layout_full(
             {},
         )
 
-    grouped, link_errors = _load_links(links, layout)
+    grouped, link_errors = _load_links(links, layout, now)
     errors.extend(link_errors)
     step_results: list[ItemResult] = []
     reduced: dict[str, Link] = {}
     for step in layout.steps:
-        authorized = [
-            (signers, link)
-            for signers, link in grouped.get(step.name, [])
-            if set(signers) & set(step.pubkeys)
-        ]
+        authorized = []
+        for keyids, x509s, link in grouped.get(step.name, []):
+            matched_keyids = [keyid for keyid in keyids if keyid in step.pubkeys]
+            matched_x509 = [
+                signer
+                for signer in x509s
+                if any(
+                    certificate_matches_constraints(signer.certificate, constraint, signer.bundle_id)
+                    for constraint in step.cert_constraints
+                )
+            ]
+            if matched_keyids or matched_x509:
+                authorized.append((matched_keyids, matched_x509, link))
         signer_ids: list[str] = []
-        for signers, _link in authorized:
-            for signer in signers:
-                if signer in step.pubkeys and signer not in signer_ids:
-                    signer_ids.append(signer)
-        links_for_step = [link for _signers, link in authorized]
+        for matched_keyids, matched_x509, _link in authorized:
+            for keyid in matched_keyids:
+                if keyid not in signer_ids:
+                    signer_ids.append(keyid)
+            for signer in matched_x509:
+                identity = "x509:" + signer.certificate_sha256
+                if identity not in signer_ids:
+                    signer_ids.append(identity)
+        links_for_step = [link for _keyids, _x509s, link in authorized]
         sub_errors: list[str] = []
         for item in (sublayouts or {}).get(step.name, ()):
             try:

@@ -139,6 +139,19 @@ from .tuf import (
     verify_timestamp,
     verify_tuf_chain,
 )
+from .x509 import (
+    CertConstraints,
+    TrustBundle,
+    X509Signer,
+    X509Verification,
+    certificate_keyid,
+    certificate_matches_constraints,
+    certificate_sha256,
+    sign_metadata_with_certificate,
+    validate_cert_constraints,
+    validate_trust_bundles,
+    verify_metadata_signatures_x509,
+)
 from .statement import (
     KNOWN_PREDICATE_TYPES,
     PREDICATE_CYCLONEDX_V1,
@@ -174,6 +187,17 @@ from .statement import (
 
 __all__ = [
     "AttestationError",
+    "CertConstraints",
+    "TrustBundle",
+    "X509Signer",
+    "X509Verification",
+    "certificate_keyid",
+    "certificate_matches_constraints",
+    "certificate_sha256",
+    "sign_metadata_with_certificate",
+    "validate_cert_constraints",
+    "validate_trust_bundles",
+    "verify_metadata_signatures_x509",
     "ROLE_NAMES",
     "TUF_SPEC_MAJOR",
     "TufKey",
