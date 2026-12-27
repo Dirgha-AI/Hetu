@@ -1,0 +1,80 @@
+name: spine-ci
+
+on:
+  push:
+    paths: ["spine/**", ".github/workflows/spine-ci.yml"]
+  pull_request:
+    paths: ["spine/**", ".github/workflows/spine-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Dirgha-AI/lokahi
+          ref: 28c3b58011a9818722cb605a932361357e1695bb
+          path: lokahi
+      - uses: actions/setup-python@a26af69be951a213d495a3c4e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Install the verifier closure and Lokahi
+        run: |
+          pip install --require-hashes -r hetu-subnet/requirements.txt
+          pip install --no-deps -e lokahi
+      - name: Golden bundle verifier tests
+        run: python3 -m unittest discover -s spine/tests -v
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Dirgha-AI/lokahi
+          ref: 28c3b58011a9818722cb605a932361357e1695bb
+          path: lokahi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Dirgha-AI/arniko
+          ref: 9bb19cb2ee5b30ed92b1cbe7e0859701f56a247a
+          path: arniko
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Dirgha-AI/abundance
+          ref: da1383e6fbd53d2f2f4db0e1cc8f25fdd78b5423
+          path: abundance
+      - uses: actions/setup-python@a26af69be951a213d495a3c4e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: |
+          pip install --require-hashes -r hetu-subnet/requirements.txt
+          pip install --no-deps -e lokahi
+          pip install --no-deps -e .
+      - name: Install pnpm
+        run: npm install -g pnpm@12.11.2
+      - name: Build Arniko (TypeScript only)
+        working-directory: arniko
+        env:
+          ARNIKO_SKIP_NATIVE_BUILD: "1"
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Install Abundance
+        working-directory: abundance
+        run: npm ci --no-audit --no-fund
+      - name: Chaos suite (kill/restart, tamper, replay, offline copy)
+        run: python3 spine/chaos.py --out /tmp/spine-chaos
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: spine-chaos-report
+          path: /tmp/spine-chaos/chaos-report.json

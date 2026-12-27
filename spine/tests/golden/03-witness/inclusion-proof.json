@@ -1,0 +1,11 @@
+{
+  "index": 3,
+  "kind": "inclusion",
+  "leaf_hex": "f52ce33df53492c54b69d8547d05d9524e252466326473608dd62912d204775a",
+  "proof": [
+    "9dea78344ea39b7a0a1cc4066c03d652bbe0e2281f23bc148dedddc6674879bf",
+    "5e5a66d4bda34ffb6219e92a32f422ba0b1569229cdcb26873da629a1cf93e75"
+  ],
+  "root_hex": "a93498e2abf1c53a87632bae21506dc4088ea4eb4fd2596868a726b96d8e47b9",
+  "tree_size": 4
+}

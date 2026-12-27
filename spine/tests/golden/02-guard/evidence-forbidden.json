@@ -1,0 +1,114 @@
+{
+  "action_digest": null,
+  "approvals": [],
+  "chain": {
+    "algorithm": "sha256(canonical-version(entry without hash))",
+    "prev_entry": {
+      "action_digest": "47333a6b5093fc6ddac1eec9a5e864bed27640bab8c8509abe7a71fbe441a6b7",
+      "content_classifier": {
+        "classifier": {
+          "name": "regex-secrets",
+          "profile": "advisory",
+          "version": "1"
+        },
+        "findings": [],
+        "input_digest": "ee43928add195f62a05fa91739b859d07e5bb0986038508c2557cb22fde7f50b",
+        "phase": "arguments",
+        "v": 1,
+        "verdict": "clear"
+      },
+      "declared_by": null,
+      "hash": "0517dc22139aaf75b0edd34effaba2ff87c434d252213e42ffcb07a51b0c7fb0",
+      "node": "spine:agent-gateway",
+      "on_fail": "noop",
+      "outcome": "ALLOW",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "quorum_met": 0,
+      "quorum_required": 0,
+      "reasons": [
+        "within_manifest"
+      ],
+      "requester": "agent:mcp-client",
+      "seq": 0,
+      "tool": "scan.report",
+      "ts": 1800000000,
+      "verdict": "compliant"
+    },
+    "prev_hash": "0517dc22139aaf75b0edd34effaba2ff87c434d252213e42ffcb07a51b0c7fb0",
+    "seq": 1
+  },
+  "claims": {
+    "does_not_prove": [
+      "software correctness (see the test suite and conformance suite)",
+      "that signing keys belong to distinct people (R3 attestation)",
+      "that a tool server described its schema truthfully at call time"
+    ],
+    "proves": [
+      "decision record integrity",
+      "decision links to the previous record",
+      "manifest signature",
+      "approval signatures bind to the action digest"
+    ]
+  },
+  "created_at": 1800000000,
+  "decision": {
+    "declared_by": null,
+    "explain_trace_digest": "sha256:e1e71dede42c503fd40362f15ad9f8bdcf9b5ff2059839d83813e8b1469db20b",
+    "hash": "3d53d7e42a5389ee041c9b4b20478aa50e3e8881e16d15e150a6e2ce5ea8c05a",
+    "node": "spine:agent-gateway",
+    "on_fail": "filter",
+    "outcome": "FORBIDDEN",
+    "prev": "0517dc22139aaf75b0edd34effaba2ff87c434d252213e42ffcb07a51b0c7fb0",
+    "quorum_met": 0,
+    "quorum_required": 0,
+    "reasons": [
+      "tool_not_in_manifest:shell.exec"
+    ],
+    "requester": "agent:mcp-client",
+    "rule_id": "G.tool_not_in_manifest",
+    "seq": 1,
+    "tool": "shell.exec",
+    "ts": 1800000000,
+    "verdict": "forbidden"
+  },
+  "format": "lokahi-evidence/1",
+  "manifest": {
+    "approval_window_seconds": 900,
+    "exceptions": {
+      "safety_critical": 2,
+      "window_hours": 24
+    },
+    "expires": "2030-01-01T00:00:00Z",
+    "forbidden_targets": [
+      "protest_history"
+    ],
+    "informational": [
+      "payment_intent",
+      "scan_report"
+    ],
+    "jurisdiction": "IN-DL",
+    "node": "spine:agent-gateway",
+    "residency": [
+      "IN"
+    ],
+    "signature": "985f7ec1041cf8df2b4866a7098db998f64102548eddfc150c881fc4e6e262dc9d89a82a795f86b8d03fd58ba82c3bf015befb9948e117573f13918a8ffb4701",
+    "steward": "did:web:dirgha.example/spine",
+    "tools": {
+      "pay.x402": {
+        "args": {
+          "amount_tusd8": "payment_intent",
+          "payee": "payment_intent",
+          "resource": "payment_intent"
+        },
+        "class": "irreversible"
+      },
+      "scan.report": {
+        "args": {
+          "scan_id": "scan_report"
+        },
+        "class": "read"
+      }
+    }
+  },
+  "node": "spine:agent-gateway"
+}

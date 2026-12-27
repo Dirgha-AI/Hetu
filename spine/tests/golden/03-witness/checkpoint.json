@@ -1,0 +1,31 @@
+{
+  "epoch": 1,
+  "head_digest": "92b60d1faf22f70eddada4ac044ac92436e33b342d1bafd4f19a094ba45b84ca",
+  "issued_at": 1800000000,
+  "netuid": 0,
+  "prev_head_digest": null,
+  "root_hex": "a93498e2abf1c53a87632bae21506dc4088ea4eb4fd2596868a726b96d8e47b9",
+  "schema": "hetu-checkpoint/1",
+  "signature": {
+    "alg": "ed25519",
+    "checkpoint_digest": "c08389aa25fe7a02c71937e6bc26c019a0271dbbc6c2103fae4d946263d6042c",
+    "hash": "blake3",
+    "pubkey": "e8fc1d37305338b773704af95ec1b2bf4ba6f3d46f8bdeb641c5bc5ecfaf3aa1",
+    "sig": "5b469f3f3a92b6aaf0b14c972646a9bb7b1e2e2256ff7d1e7c2d3c9e7ca6d901fde7f2d1bb9767feea5011b842640430792c8954a1f980c90a16bd96d65e8c03"
+  },
+  "signer": "e8fc1d37305338b773704af95ec1b2bf4ba6f3d46f8bdeb641c5bc5ecfaf3aa1",
+  "tree_size": 4,
+  "verdicts_digest": "0162d79b99208bf3a1100bab70e91f1d601fd30447b71b286b8bd17fb3de7102",
+  "witnesses": [
+    {
+      "alg": "ed25519",
+      "pubkey": "1a0fad54e2568171580e5a265a14a917739eeb6aca8f650f983365e49234c474",
+      "sig": "046ee46f5c1590dd053150252a33c784fc32dc7a2d2bcf62c150166d37d64d0d93346df03af8d23f00619eeff2e434e9229f2ec9d84ea7956ec0a36f453f8e02"
+    },
+    {
+      "alg": "ed25519",
+      "pubkey": "d6177f8949b0bbac3e3651f292b7da1115546662d111489693d30201c43182a9",
+      "sig": "5b837e5e0332c1045223f2d80708b021ff9fcb791d09bdf689465413a51f8b755eea42bfb1b909a9c4cc43af5a30e5482764c703f1b890752fe2160d74ab0906"
+    }
+  ]
+}

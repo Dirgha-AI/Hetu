@@ -1,0 +1,44 @@
+{
+  "body": {
+    "decision": "ALLOW",
+    "guard": {
+      "approved_action_digest": "511e76044a044586f1830356ae969da079c1fba6cf3fc75256e0fefa8eccfd75",
+      "approved_amount_tusd8": 25,
+      "approved_seq": 3,
+      "dak_head": "0164deb462c671a1292f3fbccad391bf1ab32d014502a0834cefcf19d52a2956",
+      "dak_policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+      "forbidden_reasons": [
+        "tool_not_in_manifest:shell.exec"
+      ],
+      "forbidden_seq": 1,
+      "ledger_count": 4,
+      "ledger_head": "e59cc4b5f916e0c81670fb537e912dac392ebbec804e85dee33a8d170f69d3aa",
+      "manifest_sha256": "2fa7e18fd2b2536dc1bd2dd7b7eb561ff764a65d5983bb1c51b223b37b382537",
+      "scitt_statement_sha256": "3c2d6569cf2088cf03775eb8bada4a1904d13f2e918e7c437502bd8a69b1ea16"
+    },
+    "policy": {
+      "attestation_policy": "spine-attestation-policy",
+      "dak_policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98"
+    },
+    "scan": {
+      "blake3": "966248b44a3c32954c588d331b286ac26def388a09eb025feb7fe7158859173f",
+      "coverage_complete": true,
+      "findings": 29,
+      "schema": "arniko.findings/2",
+      "sha256": "37427d6c5612dbf1ae5812f80ec3b46194c5a8a990c6073fd4ca0b6fcb947cd8"
+    },
+    "schema": "spine.spine-receipt/1"
+  },
+  "issued_at": 1800000000,
+  "issuer": "67e26d7c615dd75b8b73c3a30ce9aa9cb6a13030b0e194452653ef07e48977c8",
+  "receipt_id": "urn:uuid:35335335-3535-4353-8353-353353353353",
+  "schema": "hetu-receipt/1",
+  "signature": {
+    "alg": "ed25519",
+    "canonicalisation": "RFC8785",
+    "hash": "blake3",
+    "pubkey": "67e26d7c615dd75b8b73c3a30ce9aa9cb6a13030b0e194452653ef07e48977c8",
+    "receipt_digest": "f52ce33df53492c54b69d8547d05d9524e252466326473608dd62912d204775a",
+    "sig": "20dd862222d4e209fef61cf46bbafb3f8db991ccd9c764d653378a6b121fa2ab43b2292db718bc5eac497c42f4da678912828c3ddd19f054895b5e517f1ce306"
+  }
+}

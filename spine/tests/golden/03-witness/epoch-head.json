@@ -1,0 +1,18 @@
+{
+  "epoch": 1,
+  "issued_at": 1800000000,
+  "netuid": 0,
+  "prev_head_digest": null,
+  "root_hex": "a93498e2abf1c53a87632bae21506dc4088ea4eb4fd2596868a726b96d8e47b9",
+  "signature": {
+    "alg": "ed25519",
+    "canonicalisation": "RFC8785",
+    "hash": "blake3",
+    "head_digest": "92b60d1faf22f70eddada4ac044ac92436e33b342d1bafd4f19a094ba45b84ca",
+    "pubkey": "e8fc1d37305338b773704af95ec1b2bf4ba6f3d46f8bdeb641c5bc5ecfaf3aa1",
+    "sig": "b8fbe12a81106614a5577e69d816b78de4835c0ec7be758afca130a117d61880dfca43da9bb4ede353d09fccd41f2a2df427987b8ed979ae11c8db614b2eea0d"
+  },
+  "signer": "e8fc1d37305338b773704af95ec1b2bf4ba6f3d46f8bdeb641c5bc5ecfaf3aa1",
+  "tree_size": 4,
+  "verdicts_digest": "0162d79b99208bf3a1100bab70e91f1d601fd30447b71b286b8bd17fb3de7102"
+}

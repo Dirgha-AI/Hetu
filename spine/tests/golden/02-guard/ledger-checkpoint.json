@@ -1,0 +1,11 @@
+{
+  "entry_count": 4,
+  "format": "lokahi-checkpoint/1",
+  "head_hash": "e59cc4b5f916e0c81670fb537e912dac392ebbec804e85dee33a8d170f69d3aa",
+  "ledger_algorithm": "sha256(canonical-version(entry without hash))",
+  "node": "spine:agent-gateway",
+  "seq": 3,
+  "signature": "2c258e6a260f4f250c0d250f62c3c2e22b6e09124bbd429203a4290c111a06f3fbfa484e6366c3a6815fa3de8df7b8c63ce0b633d6306fa200b6c15a121e7e0e",
+  "signature_algorithm": "ed25519",
+  "ts": 1800000000
+}

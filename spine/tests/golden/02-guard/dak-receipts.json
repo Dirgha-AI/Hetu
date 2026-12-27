@@ -1,0 +1,448 @@
+[
+  {
+    "advisor_status": "not_used",
+    "args_extract": {
+      "amount_tusd8": {
+        "_hmac": "eacfd47ec61c33ad6eb6c35b657b915132f94b747ca3385bfa9d8daa18ea13a2",
+        "_type": "int"
+      },
+      "payee": {
+        "_hmac": "3fd9ece38463e2a697265b3c8ed47fed34d46aa374d27468033ffa6cdb39b3dd",
+        "_type": "str"
+      },
+      "resource": {
+        "_hmac": "a8b086a7c97712accf96a391b1dc44384f2632e5acc8ef20a6a36c49cbcde84b",
+        "_type": "str"
+      }
+    },
+    "checkpoint_id": null,
+    "decision": "ALLOW",
+    "decision_detail": {
+      "advisor_status": "not_used",
+      "decided_by": "pdp_step_7",
+      "decision": "ALLOW",
+      "extraction_coverage": {
+        "resolved": 6,
+        "unknown": []
+      },
+      "monitor_triggers": [],
+      "obligations": [
+        "log",
+        "receipt",
+        "verified_approval"
+      ],
+      "outcome": "ALLOW",
+      "reason": "allow",
+      "reasons": [
+        "allow"
+      ],
+      "step": 7
+    },
+    "enforcement_result": "enforced_allow",
+    "expires_at": 1800003600,
+    "extraction_coverage": {
+      "resolved": 6,
+      "unknown": []
+    },
+    "facts": {
+      "approval": "verified",
+      "args_schema_valid": "yes",
+      "principal_kind": "agent",
+      "provenance": "capability_token",
+      "residency": "allowed",
+      "tenant_id": "default",
+      "tool_class": "money",
+      "tool_name": "pay.x402"
+    },
+    "hash": "940610e4cf49df51af1b7fbd6dbd4d42d834622a98787da0a669eebf01ed2cd1",
+    "issued_at": 1800000000,
+    "key_id": "spine-dak-2026-12",
+    "monitor_digest": "05e8ba97f62b3455b963e3230c0c7d4f01646f799a78df9abda771206157ad0f",
+    "nonce": "spine-pay-approved",
+    "obligations": [
+      "log",
+      "receipt",
+      "verified_approval"
+    ],
+    "outcome": "ALLOW",
+    "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+    "policy_version": "1",
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "receipt_id": "dak-00000000000000000000",
+    "request_digest": "2618dee25afdc8c24dd203eed29bb3b9145d714937dbae65f2922a8c228f9024",
+    "seq": 0,
+    "sig": "e8206577523f57683a769b4e1d163b5474d35655fbeb10aa4667f5101562ae91ad55317f08cd853bc25a5ef0299e757a8586f459a4aca6603d031df02d054300",
+    "tenant_id": "default",
+    "tool_class": "money",
+    "tool_name": "pay.x402",
+    "xacml_response": {
+      "advice": [
+        {
+          "attribute_assignments": [
+            {
+              "attribute_id": "lokahi_verdict",
+              "value": "ALLOW"
+            },
+            {
+              "attribute_id": "reason",
+              "value": "allow"
+            }
+          ],
+          "id": "lokahi:decision-reasons"
+        }
+      ],
+      "decision": "Permit",
+      "determining_policies": [
+        {
+          "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+          "policy_id": "spine-dak",
+          "policy_issuer": "default",
+          "policy_version": "1"
+        }
+      ],
+      "lokahi_outcome": "ALLOW",
+      "obligations": [
+        {
+          "attribute_assignments": [],
+          "fulfill_on": "Permit",
+          "id": "log"
+        },
+        {
+          "attribute_assignments": [],
+          "fulfill_on": "Permit",
+          "id": "receipt"
+        },
+        {
+          "attribute_assignments": [],
+          "fulfill_on": "Permit",
+          "id": "verified_approval"
+        }
+      ],
+      "on_fail": "noop",
+      "policy_version": "1",
+      "status": {
+        "code": "urn:oasis:names:tc:xacml:1.0:status:ok",
+        "detail": [],
+        "message": ""
+      }
+    }
+  },
+  {
+    "advisor_status": "not_used",
+    "args_extract": {
+      "amount_tusd8": {
+        "_hmac": "eacfd47ec61c33ad6eb6c35b657b915132f94b747ca3385bfa9d8daa18ea13a2",
+        "_type": "int"
+      },
+      "payee": {
+        "_hmac": "3fd9ece38463e2a697265b3c8ed47fed34d46aa374d27468033ffa6cdb39b3dd",
+        "_type": "str"
+      },
+      "resource": {
+        "_hmac": "a8b086a7c97712accf96a391b1dc44384f2632e5acc8ef20a6a36c49cbcde84b",
+        "_type": "str"
+      }
+    },
+    "checkpoint_id": null,
+    "decision": "REFUSE",
+    "decision_detail": {
+      "advisor_status": "not_used",
+      "decided_by": "pdp_step_3",
+      "decision": "REFUSE",
+      "extraction_coverage": {
+        "resolved": 6,
+        "unknown": []
+      },
+      "monitor_triggers": [],
+      "obligations": [],
+      "outcome": "REFUSED",
+      "reason": "money_approval_not_verified",
+      "reasons": [
+        "money_approval_not_verified"
+      ],
+      "step": 3
+    },
+    "enforcement_result": "enforced_refuse",
+    "expires_at": 1800003600,
+    "extraction_coverage": {
+      "resolved": 6,
+      "unknown": []
+    },
+    "facts": {
+      "approval": "missing",
+      "args_schema_valid": "yes",
+      "principal_kind": "agent",
+      "provenance": "capability_token",
+      "residency": "allowed",
+      "tenant_id": "default",
+      "tool_class": "money",
+      "tool_name": "pay.x402"
+    },
+    "hash": "e7c83ecf755123661a5fb0bbcb4f673e1207680c6e0927d715a01d014b27d2ce",
+    "issued_at": 1800000000,
+    "key_id": "spine-dak-2026-12",
+    "monitor_digest": "05e8ba97f62b3455b963e3230c0c7d4f01646f799a78df9abda771206157ad0f",
+    "nonce": "spine-pay-unapproved",
+    "obligations": [],
+    "outcome": "REFUSED",
+    "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+    "policy_version": "1",
+    "prev_hash": "940610e4cf49df51af1b7fbd6dbd4d42d834622a98787da0a669eebf01ed2cd1",
+    "receipt_id": "dak-00000000000000000001",
+    "request_digest": "2618dee25afdc8c24dd203eed29bb3b9145d714937dbae65f2922a8c228f9024",
+    "seq": 1,
+    "sig": "be2f69d4f6da9a4118bf00b2aa9d47c961709e86b12daa30ae40b89bb00023cc76595e732a636ed8aed567376073c6d2f7179f7135a18f41eba635626325e909",
+    "tenant_id": "default",
+    "tool_class": "money",
+    "tool_name": "pay.x402",
+    "xacml_response": {
+      "advice": [
+        {
+          "attribute_assignments": [
+            {
+              "attribute_id": "lokahi_verdict",
+              "value": "REFUSE"
+            },
+            {
+              "attribute_id": "reason",
+              "value": "money_approval_not_verified"
+            }
+          ],
+          "id": "lokahi:decision-reasons"
+        }
+      ],
+      "decision": "Indeterminate",
+      "determining_policies": [
+        {
+          "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+          "policy_id": "spine-dak",
+          "policy_issuer": "default",
+          "policy_version": "1"
+        }
+      ],
+      "lokahi_outcome": "REFUSED",
+      "obligations": [],
+      "on_fail": "exception",
+      "policy_version": "1",
+      "status": {
+        "code": "urn:oasis:names:tc:xacml:1.0:status:processing-error",
+        "detail": [
+          {
+            "attribute_id": "reason",
+            "value": "money_approval_not_verified"
+          }
+        ],
+        "message": "money_approval_not_verified"
+      }
+    }
+  },
+  {
+    "advisor_status": "not_used",
+    "args_extract": {
+      "cmd": {
+        "_hmac": "ae85b0644a935ef4b12d07be4d4240c0f1d6840809715fcbe795183b719218bc",
+        "_type": "str"
+      }
+    },
+    "checkpoint_id": null,
+    "decision": "REFUSE",
+    "decision_detail": {
+      "advisor_status": "not_used",
+      "decided_by": "pdp_step_6",
+      "decision": "REFUSE",
+      "extraction_coverage": {
+        "resolved": 6,
+        "unknown": []
+      },
+      "monitor_triggers": [],
+      "obligations": [],
+      "outcome": "FORBIDDEN",
+      "reason": "code_exec_tool_not_allowlisted_by_pack",
+      "reasons": [
+        "code_exec_tool_not_allowlisted_by_pack"
+      ],
+      "step": 6
+    },
+    "enforcement_result": "enforced_refuse",
+    "expires_at": 1800003600,
+    "extraction_coverage": {
+      "resolved": 6,
+      "unknown": []
+    },
+    "facts": {
+      "approval": "missing",
+      "args_schema_valid": "yes",
+      "principal_kind": "agent",
+      "provenance": "capability_token",
+      "residency": "allowed",
+      "tenant_id": "default",
+      "tool_class": "code_exec",
+      "tool_name": "shell.exec"
+    },
+    "hash": "fb7d8d50bf7752e0699993b1faffa2bc35ace06a8b221d66eeee1a23d8710884",
+    "issued_at": 1800000000,
+    "key_id": "spine-dak-2026-12",
+    "monitor_digest": "05e8ba97f62b3455b963e3230c0c7d4f01646f799a78df9abda771206157ad0f",
+    "nonce": "spine-shell-exec",
+    "obligations": [],
+    "outcome": "FORBIDDEN",
+    "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+    "policy_version": "1",
+    "prev_hash": "e7c83ecf755123661a5fb0bbcb4f673e1207680c6e0927d715a01d014b27d2ce",
+    "receipt_id": "dak-00000000000000000002",
+    "request_digest": "8d01ff1cc82ee8c8d182b9784a39b6f5a3b4c689ee131481b6e494e27b39c475",
+    "seq": 2,
+    "sig": "d6bf15cb221437d40457e6bc018d60e016b643caed3d1ae45780f0d388631b7bcd42d8757522587c0cf5beba245c49690184050800d7a829b5734c5ac3263408",
+    "tenant_id": "default",
+    "tool_class": "code_exec",
+    "tool_name": "shell.exec",
+    "xacml_response": {
+      "advice": [
+        {
+          "attribute_assignments": [
+            {
+              "attribute_id": "lokahi_verdict",
+              "value": "REFUSE"
+            },
+            {
+              "attribute_id": "reason",
+              "value": "code_exec_tool_not_allowlisted_by_pack"
+            }
+          ],
+          "id": "lokahi:decision-reasons"
+        }
+      ],
+      "decision": "Deny",
+      "determining_policies": [
+        {
+          "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+          "policy_id": "spine-dak",
+          "policy_issuer": "default",
+          "policy_version": "1"
+        }
+      ],
+      "lokahi_outcome": "FORBIDDEN",
+      "obligations": [],
+      "on_fail": "filter",
+      "policy_version": "1",
+      "status": {
+        "code": "urn:oasis:names:tc:xacml:1.0:status:ok",
+        "detail": [],
+        "message": ""
+      }
+    }
+  },
+  {
+    "advisor_status": "not_used",
+    "args_extract": {
+      "scan_id": {
+        "_hmac": "49d1801d9f1f7d3c2e29e9b6763371b270e78076028b78cd1722ff13b478e0ac",
+        "_type": "str"
+      }
+    },
+    "checkpoint_id": null,
+    "decision": "ALLOW",
+    "decision_detail": {
+      "advisor_status": "not_used",
+      "decided_by": "pdp_step_7",
+      "decision": "ALLOW",
+      "extraction_coverage": {
+        "resolved": 6,
+        "unknown": []
+      },
+      "monitor_triggers": [],
+      "obligations": [
+        "log",
+        "receipt"
+      ],
+      "outcome": "ALLOW",
+      "reason": "allow",
+      "reasons": [
+        "allow"
+      ],
+      "step": 7
+    },
+    "enforcement_result": "enforced_allow",
+    "expires_at": 1800003600,
+    "extraction_coverage": {
+      "resolved": 6,
+      "unknown": []
+    },
+    "facts": {
+      "approval": "missing",
+      "args_schema_valid": "yes",
+      "principal_kind": "agent",
+      "provenance": "capability_token",
+      "residency": "allowed",
+      "tenant_id": "default",
+      "tool_class": "read",
+      "tool_name": "scan.report"
+    },
+    "hash": "0164deb462c671a1292f3fbccad391bf1ab32d014502a0834cefcf19d52a2956",
+    "issued_at": 1800000000,
+    "key_id": "spine-dak-2026-12",
+    "monitor_digest": "05e8ba97f62b3455b963e3230c0c7d4f01646f799a78df9abda771206157ad0f",
+    "nonce": "spine-scan-report",
+    "obligations": [
+      "log",
+      "receipt"
+    ],
+    "outcome": "ALLOW",
+    "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+    "policy_version": "1",
+    "prev_hash": "fb7d8d50bf7752e0699993b1faffa2bc35ace06a8b221d66eeee1a23d8710884",
+    "receipt_id": "dak-00000000000000000003",
+    "request_digest": "a9bacdbdd14eaca9b68387290feb3ee12a2cceec8378c888e53e73cdd440c899",
+    "seq": 3,
+    "sig": "9dfac30535ac158b4a8dac29fb7709a6b3257b55cc38682db10c81ac73575234c2a0863e5c41bbc39702f32762782f4b65ac19316444d7b5a0bc7bdea7c90805",
+    "tenant_id": "default",
+    "tool_class": "read",
+    "tool_name": "scan.report",
+    "xacml_response": {
+      "advice": [
+        {
+          "attribute_assignments": [
+            {
+              "attribute_id": "lokahi_verdict",
+              "value": "ALLOW"
+            },
+            {
+              "attribute_id": "reason",
+              "value": "allow"
+            }
+          ],
+          "id": "lokahi:decision-reasons"
+        }
+      ],
+      "decision": "Permit",
+      "determining_policies": [
+        {
+          "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+          "policy_id": "spine-dak",
+          "policy_issuer": "default",
+          "policy_version": "1"
+        }
+      ],
+      "lokahi_outcome": "ALLOW",
+      "obligations": [
+        {
+          "attribute_assignments": [],
+          "fulfill_on": "Permit",
+          "id": "log"
+        },
+        {
+          "attribute_assignments": [],
+          "fulfill_on": "Permit",
+          "id": "receipt"
+        }
+      ],
+      "on_fail": "noop",
+      "policy_version": "1",
+      "status": {
+        "code": "urn:oasis:names:tc:xacml:1.0:status:ok",
+        "detail": [],
+        "message": ""
+      }
+    }
+  }
+]

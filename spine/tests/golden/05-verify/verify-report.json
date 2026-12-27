@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "detail": "arniko.findings/2",
+      "name": "scan.schema",
+      "passed": true
+    },
+    {
+      "detail": "sha256 37427d6c5612dbf1 blake3 966248b44a3c3295",
+      "name": "scan.digest",
+      "passed": true
+    },
+    {
+      "detail": "2/2 scanners completed, 29 findings",
+      "name": "scan.coverage",
+      "passed": true
+    },
+    {
+      "detail": "ed25519 verified, sha256 2fa7e18fd2b2536d",
+      "name": "guard.manifest_signature",
+      "passed": true
+    },
+    {
+      "detail": "4 entries, head e59cc4b5f916e0c8",
+      "name": "guard.ledger_chain",
+      "passed": true
+    },
+    {
+      "detail": "status=current seq=3",
+      "name": "guard.ledger_checkpoint",
+      "passed": true
+    },
+    {
+      "detail": "7/7 checks, seq 1 forbidden",
+      "name": "guard.evidence_pack",
+      "passed": true
+    },
+    {
+      "detail": "4 receipts, policy 0f9c4b9787dcf2f4",
+      "name": "guard.dak_chain",
+      "passed": true
+    },
+    {
+      "detail": "4 statements, approved sha256 3c2d6569cf2088cf",
+      "name": "guard.scitt_statements",
+      "passed": true
+    },
+    {
+      "detail": "hetu-receipt/1 f52ce33df53492c5",
+      "name": "witness.receipt_signature",
+      "passed": true
+    },
+    {
+      "detail": "policy 6af9b7bf3aaa435e, 1 envelope(s)",
+      "name": "witness.attestation",
+      "passed": true
+    },
+    {
+      "detail": "leaf 3 of 4 under root a93498e2abf1c53a",
+      "name": "witness.merkle_inclusion",
+      "passed": true
+    },
+    {
+      "detail": "epoch 1 root a93498e2abf1c53a",
+      "name": "witness.epoch_head",
+      "passed": true
+    },
+    {
+      "detail": "2 witnesses, threshold 2",
+      "name": "witness.checkpoint",
+      "passed": true
+    },
+    {
+      "detail": "ingest=accepted, replay=duplicate, store=1",
+      "name": "witness.receipt_ingest",
+      "passed": true
+    },
+    {
+      "detail": "ed25519 over RFC 8785 bytes, sha256 d8c17c6cb33487c9",
+      "name": "pay.receipt_signature",
+      "passed": true
+    },
+    {
+      "detail": "2 settled (50.00 tUSD8), 3 blocked; per-tx 30, daily 50",
+      "name": "pay.caps",
+      "passed": true
+    },
+    {
+      "detail": "witness f52ce33df53492c5, guard action 511e76044a044586, first settled 25.00 tUSD8",
+      "name": "pay.binding",
+      "passed": true
+    },
+    {
+      "detail": "receipt body digests match scan, guard ledger, SCITT statement, DAK chain",
+      "name": "spine.binding",
+      "passed": true
+    }
+  ],
+  "ok": true,
+  "passed": 19,
+  "schema": "spine.verify-report/1",
+  "total": 19
+}

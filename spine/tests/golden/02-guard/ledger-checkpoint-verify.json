@@ -1,0 +1,43 @@
+{
+  "checkpoint_seq": 3,
+  "checks": [
+    {
+      "check": "format",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "checkpoint consistency",
+      "detail": "checkpoint fields agree with each other and the ledger node",
+      "passed": true
+    },
+    {
+      "check": "checkpoint signature",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "chain sequence",
+      "detail": "entries are seq 0..n-1 in order",
+      "passed": true
+    },
+    {
+      "check": "entry hashes",
+      "detail": "every entry hash recomputes",
+      "passed": true
+    },
+    {
+      "check": "chain link",
+      "detail": "every entry links to its predecessor",
+      "passed": true
+    },
+    {
+      "check": "head anchor",
+      "detail": "checkpoint is the chain tail at seq 3 (head e59cc4b5f916\u2026)",
+      "passed": true
+    }
+  ],
+  "head_seq": 3,
+  "ok": true,
+  "status": "current"
+}

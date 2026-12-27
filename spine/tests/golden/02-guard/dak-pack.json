@@ -1,0 +1,31 @@
+{
+  "allowlisted_code_exec_tools": [],
+  "deny_tools": [
+    "shell.exec"
+  ],
+  "description": "Spine demo DAK pack: scan report read, payment intent money, shell exec denied.",
+  "expires_at": "2030-01-01T00:00:00Z",
+  "flood": {
+    "max_irreversible_in_window": 100,
+    "window_seconds": 3600
+  },
+  "money_cap_minor": null,
+  "obligations_by_tool_class": {
+    "money": [
+      "log",
+      "receipt",
+      "verified_approval"
+    ],
+    "read": [
+      "log",
+      "receipt"
+    ]
+  },
+  "pack_id": "spine-dak",
+  "tool_class_map": {
+    "pay.x402": "money",
+    "scan.report": "read",
+    "shell.exec": "code_exec"
+  },
+  "version": "1"
+}
