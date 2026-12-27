@@ -37,6 +37,7 @@ from verifier.verify_witness import CanonicalisationError, _crypto, _is_hex64, b
 
 from .dsse import Envelope, keyid_for_pubkey, pae, parse_envelope, verify_envelope
 from .errors import AttestationError
+from .rego import DEFAULT_QUERY, evaluate_rego
 from .predicates import (
     OpaqueSummary,
     PredicateSummary,
@@ -220,7 +221,7 @@ def _validate_requirement(value: Any, index: int, keys: Mapping[str, Any], seen:
 def validate_policy(document: Any) -> dict[str, Any]:
     """Validate a ``dirgha-attestation-policy/1`` document; return a clean copy."""
     raw = _load_json_object(document, "policy")
-    unknown = sorted(set(raw) - {"schema", "name", "expires", "keys", "requirements"})
+    unknown = sorted(set(raw) - {"schema", "name", "expires", "keys", "requirements", "rego"})
     if unknown:
         raise _fail("invalid_policy", "$", "unknown field(s): %s" % ", ".join(unknown))
     if raw.get("schema") != POLICY_SCHEMA:
@@ -240,13 +241,31 @@ def validate_policy(document: Any) -> dict[str, Any]:
     requirements = [
         _validate_requirement(item, index, keys, seen) for index, item in enumerate(requirements_raw)
     ]
-    return {
+    rego = None
+    rego_raw = raw.get("rego")
+    if rego_raw is not None:
+        if not isinstance(rego_raw, Mapping):
+            raise _fail("invalid_policy", "rego", "must be an object with policy and optional query")
+        unknown_rego = sorted(set(rego_raw) - {"policy", "query"})
+        if unknown_rego:
+            raise _fail("invalid_policy", "rego", "unknown field(s): %s" % ", ".join(unknown_rego))
+        policy_source = rego_raw.get("policy")
+        if not isinstance(policy_source, str) or not policy_source.strip():
+            raise _fail("invalid_policy", "rego.policy", "must be a non-empty Rego module")
+        query = rego_raw.get("query", DEFAULT_QUERY)
+        if not isinstance(query, str) or not query.strip():
+            raise _fail("invalid_policy", "rego.query", "must be a non-empty query")
+        rego = {"policy": policy_source, "query": query}
+    validated = {
         "schema": POLICY_SCHEMA,
         "name": name,
         "expires": expires,
         "keys": keys,
         "requirements": requirements,
     }
+    if rego is not None:
+        validated["rego"] = rego
+    return validated
 
 
 def _load_json_object(document: Any, what: str) -> Mapping[str, Any]:
@@ -381,9 +400,10 @@ class VerificationResult:
     matched_subjects: tuple[dict[str, Any], ...]
     result_digest: str
     error: str | None = None
+    rego: Mapping[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "ok": self.ok,
             "error": self.error,
             "policy_name": self.policy_name,
@@ -394,6 +414,9 @@ class VerificationResult:
             "matched_subjects": [copy.deepcopy(dict(item)) for item in self.matched_subjects],
             "result_digest": self.result_digest,
         }
+        if self.rego is not None:
+            payload["rego"] = copy.deepcopy(dict(self.rego))
+        return payload
 
 
 def _key_state(key: Mapping[str, Any], now: int) -> str:
@@ -680,7 +703,29 @@ def verify_attestations(
             )
         )
 
-    ok = all(item.ok for item in requirement_results)
+    rego_summary: dict[str, Any] | None = None
+    rego_error: str | None = None
+    rego_ok = True
+    if validated.get("rego"):
+        input_document = {
+            "policy": {"name": validated["name"], "digest": digest},
+            "now": now,
+            "requirements": [item.as_dict() for item in requirement_results],
+            "envelopes": [item.as_dict() for item in envelope_results],
+            "matched_subjects": [copy.deepcopy(dict(matched_subject_keys[key])) for key in sorted(matched_subject_keys)],
+            "statements": [valid_statements[index][0].to_json() for index in sorted(valid_statements)],
+        }
+        try:
+            evaluation = evaluate_rego(validated["rego"]["policy"], validated["rego"]["query"], input_document)
+            rego_summary = evaluation.as_dict()
+            rego_ok = evaluation.allow
+            if not rego_ok:
+                rego_error = "rego_denied"
+        except AttestationError as exc:
+            rego_summary = {"allow": False, "query": validated["rego"]["query"], "error": str(exc)}
+            rego_ok = False
+            rego_error = exc.code
+    ok = all(item.ok for item in requirement_results) and rego_ok
     result = VerificationResult(
         ok=ok,
         policy_name=validated["name"],
@@ -690,7 +735,8 @@ def verify_attestations(
         envelopes=tuple(envelope_results),
         matched_subjects=tuple(matched_subject_keys[key] for key in sorted(matched_subject_keys)),
         result_digest="",
-        error=None,
+        error=rego_error if not ok else None,
+        rego=rego_summary,
     )
     return _with_digest(result)
 
@@ -709,4 +755,5 @@ def _with_digest(result: VerificationResult) -> VerificationResult:
         matched_subjects=result.matched_subjects,
         result_digest=digest,
         error=result.error,
+        rego=result.rego,
     )

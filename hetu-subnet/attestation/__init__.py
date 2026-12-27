@@ -167,6 +167,13 @@ from .sigstore import (
     verify_sigstore_bundle,
     verify_sigstore_document,
 )
+from .rego import (
+    DEFAULT_QUERY,
+    OPA_ENV,
+    RegoResult,
+    evaluate_rego,
+    opa_path,
+)
 from .statement import (
     KNOWN_PREDICATE_TYPES,
     PREDICATE_CYCLONEDX_V1,
@@ -202,6 +209,11 @@ from .statement import (
 
 __all__ = [
     "AttestationError",
+    "DEFAULT_QUERY",
+    "OPA_ENV",
+    "RegoResult",
+    "evaluate_rego",
+    "opa_path",
     "PEP740_PAYLOAD_TYPE",
     "RekorEntry",
     "SigstoreCA",
