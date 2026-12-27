@@ -40,6 +40,7 @@ from typing import Any, Callable
 
 from verifier.verify_witness import _crypto, _is_hex64, blake3_hex, canonicalise
 
+from .canonical import canonical_json_olpc
 from .dsse import Envelope, parse_envelope, verify_envelope
 from .errors import AttestationError
 from .predicates import validate_link
@@ -55,49 +56,6 @@ _DEFAULT_INSPECTION_TIMEOUT = 60
 # --------------------------------------------------------------------------- #
 # OLPC canonical JSON and in-toto key ids
 # --------------------------------------------------------------------------- #
-
-
-def _olpc_string(value: str) -> str:
-    out = ['"']
-    for ch in value:
-        if ch == '"':
-            out.append('\\"')
-        elif ch == "\\":
-            out.append("\\\\")
-        elif ord(ch) < 0x20:
-            out.append("\\u%04x" % ord(ch))
-        else:
-            out.append(ch)
-    out.append('"')
-    return "".join(out)
-
-
-def _olpc(value: Any) -> str:
-    if value is None:
-        return "null"
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if isinstance(value, str):
-        return _olpc_string(value)
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, float):
-        raise AttestationError("invalid_layout", "$", "floats are not permitted in signed metadata")
-    if isinstance(value, (list, tuple)):
-        return "[" + ",".join(_olpc(item) for item in value) + "]"
-    if isinstance(value, Mapping):
-        for key in value:
-            if not isinstance(key, str):
-                raise AttestationError("invalid_layout", "$", "object keys must be strings")
-        return "{" + ",".join(_olpc_string(key) + ":" + _olpc(value[key]) for key in sorted(value)) + "}"
-    raise AttestationError("invalid_layout", "$", "unsupported type %s" % type(value).__name__)
-
-
-def canonical_json_olpc(value: Any) -> bytes:
-    """OLPC canonical JSON, the canonicalisation in-toto and TUF sign over."""
-    return _olpc(value).encode("utf-8")
 
 
 def in_toto_keyid(pubkey_hex: str) -> str:

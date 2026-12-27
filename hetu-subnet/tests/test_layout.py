@@ -126,7 +126,7 @@ class CanonicalJsonTest(unittest.TestCase):
         self.assertEqual(canonical_json_olpc({"b": 1, "a": "x"}), b'{"a":"x","b":1}')
         self.assertEqual(canonical_json_olpc({"z": [True, False, None], "a": {"y": 2, "x": 1}}), b'{"a":{"x":1,"y":2},"z":[true,false,null]}')
         self.assertEqual(canonical_json_olpc("caf\u00e9"), '"caf\u00e9"'.encode("utf-8"))
-        self.assertEqual(canonical_json_olpc("a\nb\"c\\d"), b'"a\\u000ab\\"c\\\\d"')
+        self.assertEqual(canonical_json_olpc("a\nb\"c\\d"), b'"a\nb\\"c\\\\d"')
         self.assertEqual(canonical_json_olpc({}), b"{}")
         self.assertEqual(canonical_json_olpc([]), b"[]")
 

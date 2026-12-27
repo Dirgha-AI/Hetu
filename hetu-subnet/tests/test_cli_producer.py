@@ -483,5 +483,40 @@ class SignCliTest(unittest.TestCase):
             self.assertEqual(code, 2)
 
 
+class TrustCliTest(unittest.TestCase):
+    FIXTURES = ROOT / "tests" / "fixtures" / "tuf"
+
+    def test_trust_tuf_verifies_real_sigstore_roots(self):
+        v16 = self.FIXTURES / "sigstore-root-v16.json"
+        v15 = self.FIXTURES / "sigstore-root-v15.json"
+        v1 = self.FIXTURES / "sigstore-root-v1.json"
+        code, out, err = _run(["trust", "tuf", "--root", str(v16), "--now", str(NOW), "--json"])
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["root_version"], 16)
+
+        code, out, err = _run(
+            ["trust", "tuf", "--root", str(v16), "--trusted-root", str(v15), "--now", str(NOW), "--json"]
+        )
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["root_version"], 16)
+
+        code, out, err = _run(["trust", "tuf", "--root", str(v16), "--trusted-root", str(v1), "--now", str(NOW)])
+        self.assertEqual(code, 1)
+        self.assertIn("refused", err)
+        self.assertIn("jumps", err)
+
+        code, out, err = _run(
+            ["trust", "tuf", "--root", str(v16), "--now", str(timestamp_to_unix("2027-05-01T00:00:00Z"))]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("expired", err)
+
+        code, out, err = _run(["trust", "tuf", "--root", str(v16), "--now", str(NOW), "--target-file", "missing=x"])
+        self.assertEqual(code, 2)
+        self.assertIn("not listed", err)
+
+
 if __name__ == "__main__":
     unittest.main()

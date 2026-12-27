@@ -1048,6 +1048,107 @@ def _sign_main(argv: list[str]) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# trust
+# --------------------------------------------------------------------------- #
+
+
+def _trust_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirgha-witness trust",
+        description="Verify trust roots offline: TUF metadata chains and Sigstore bundles.",
+    )
+    sub = parser.add_subparsers(dest="verb", required=True)
+
+    tuf = sub.add_parser("tuf", help="verify a TUF root/targets/snapshot/timestamp chain offline")
+    tuf.add_argument("--root", required=True, type=Path, help="root metadata JSON")
+    tuf.add_argument("--trusted-root", type=Path, default=None, help="previously trusted root metadata JSON")
+    tuf.add_argument("--targets", type=Path, default=None, help="targets metadata JSON")
+    tuf.add_argument("--snapshot", type=Path, default=None, help="snapshot metadata JSON")
+    tuf.add_argument("--timestamp", type=Path, default=None, help="timestamp metadata JSON")
+    tuf.add_argument("--raw-targets", type=Path, default=None, help="exact targets.json bytes for length/hash checks")
+    tuf.add_argument("--raw-snapshot", type=Path, default=None, help="exact snapshot.json bytes for length/hash checks")
+    tuf.add_argument("--target-file", action="append", default=[], metavar="NAME=PATH", help="verify a target file against targets metadata (repeatable)")
+    tuf.add_argument("--trusted-version", action="append", default=[], metavar="ROLE=N", help="rollback floor for targets/snapshot/timestamp (repeatable)")
+    tuf.add_argument("--now", type=int, default=None, help="Unix seconds for expiry checks (default: current time)")
+    tuf.add_argument("--json", action="store_true", help="print the verification result as JSON")
+    return parser
+
+
+def _trust_main(argv: list[str]) -> int:
+    from attestation import AttestationError, verify_target_file, verify_tuf_chain
+
+    args = _trust_parser().parse_args(argv)
+    try:
+        if args.verb == "tuf":
+            root = _read_json(args.root, "root metadata")
+            trusted_root = _read_json(args.trusted_root, "trusted root metadata") if args.trusted_root else None
+            targets = _read_json(args.targets, "targets metadata") if args.targets else None
+            snapshot = _read_json(args.snapshot, "snapshot metadata") if args.snapshot else None
+            timestamp = _read_json(args.timestamp, "timestamp metadata") if args.timestamp else None
+            raw: dict[str, bytes] = {}
+            if args.raw_targets is not None:
+                raw["targets"] = args.raw_targets.read_bytes()
+            if args.raw_snapshot is not None:
+                raw["snapshot"] = args.raw_snapshot.read_bytes()
+            trusted_versions: dict[str, int] = {}
+            for value in args.trusted_version:
+                role, separator, number = value.partition("=")
+                if not separator or role not in ("targets", "snapshot", "timestamp") or not number.isdigit():
+                    raise CliError("--trusted-version must be ROLE=N with ROLE in targets/snapshot/timestamp")
+                trusted_versions[role] = int(number)
+            now = int(time.time()) if args.now is None else args.now
+            result = verify_tuf_chain(
+                root,
+                trusted_root=trusted_root,
+                targets=targets,
+                snapshot=snapshot,
+                timestamp=timestamp,
+                now=now,
+                raw=raw or None,
+                trusted_versions=trusted_versions or None,
+            )
+            checked: list[str] = []
+            for value in args.target_file:
+                name, separator, rest = value.partition("=")
+                if not separator or not name or not rest:
+                    raise CliError("--target-file must be NAME=PATH, got %r" % (value,))
+                target = result.targets.get(name)
+                if target is None:
+                    raise CliError("target %r is not listed in targets metadata" % name)
+                verify_target_file(target, Path(rest).read_bytes())
+                checked.append(name)
+            if args.json:
+                payload = result.as_dict()
+                payload["checked_targets"] = checked
+                print(json.dumps(payload, indent=2, sort_keys=True))
+            else:
+                print(
+                    "tuf %s: root v%d, targets v%s, snapshot v%s, timestamp v%s"
+                    % (
+                        "ok" if result.ok else "REFUSED",
+                        result.root_version,
+                        result.targets_version if result.targets_version is not None else "-",
+                        result.snapshot_version if result.snapshot_version is not None else "-",
+                        result.timestamp_version if result.timestamp_version is not None else "-",
+                    )
+                )
+                for name in sorted(result.targets):
+                    print("  target %s" % name)
+                for name in checked:
+                    print("  verified target file %s" % name)
+                for error in result.errors:
+                    print("  error: %s" % error)
+            return EXIT_OK if result.ok else EXIT_REFUSED
+        raise CliError("unknown trust verb %r" % args.verb)
+    except AttestationError as exc:
+        sys.stderr.write("trust refused: %s\n" % exc)
+        return EXIT_REFUSED
+    except (CliError, OSError, ValueError) as exc:
+        sys.stderr.write("trust error: %s\n" % exc)
+        return EXIT_USAGE
+
+
+# --------------------------------------------------------------------------- #
 # version and dispatch
 # --------------------------------------------------------------------------- #
 
@@ -1063,7 +1164,7 @@ def _version_main(argv: list[str]) -> int:
     return EXIT_OK
 
 
-_VERBS = ("anchor", "attest", "verify", "inspect", "layout", "run", "record", "sign", "conformance", "version")
+_VERBS = ("anchor", "attest", "verify", "inspect", "layout", "run", "record", "sign", "trust", "conformance", "version")
 
 
 def _print_help() -> None:
@@ -1078,6 +1179,7 @@ def _print_help() -> None:
         "  run          record a signed Link v0.3 attestation for a step\n"
         "  record       two-phase link recording: start hashes materials, stop hashes products\n"
         "  sign         add a signature to layout/link metadata, or verify metadata signatures\n"
+        "  trust        verify TUF metadata chains and Sigstore bundles offline\n"
         "  conformance  run the IR v0 and in-toto attestation conformance suites\n"
         "  version      print the Dirgha Witness version\n\n"
         "exit codes: 0 verified/accepted, 1 refused, 2 usage or unreadable input"
@@ -1111,6 +1213,8 @@ def main(argv: list[str] | None = None, *, transport: Transport | None = None) -
         return _record_main(argv[1:])
     if verb == "sign":
         return _sign_main(argv[1:])
+    if verb == "trust":
+        return _trust_main(argv[1:])
     if verb == "conformance":
         return _conformance_main(argv[1:])
     if verb == "version":
