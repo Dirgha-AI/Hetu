@@ -12,10 +12,11 @@ Runs the real spine (``run_spine.py``) and the offline verifier
   pay crash       the abundance adapter SIGKILLs itself after 2 and after 4
                   spend decisions; --resume replays the plan from the journal
                   and must reach the same decisions
-  tamper          16 mutations across every artifact (scan, manifest, ledger,
+  tamper          20 mutations across every artifact (scan, manifest, ledger,
                   truncation, evidence pack, DAK receipt, SCITT statement,
                   witness receipt, attestation, inclusion proof, epoch head,
-                  checkpoint, pay receipt, rogue re-signs, binding re-signs)
+                  checkpoint, pay receipt, rogue re-signs, binding re-signs,
+                  rogue attestation policy, rogue witness policy)
   replay          the witness receipt ingests once and is an idempotent
                   duplicate after that
   offline copy    the verifier passes on a copy with no private keys and no
@@ -318,6 +319,57 @@ def _tamper_pay_caps_resigned(run: Path, priv: dict[str, Any]) -> None:
     _dump(path, doc)
 
 
+def _tamper_attestation_policy_rogue(run: Path, _priv: dict[str, Any]) -> None:
+    from attestation.predicates import receipt_statement
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    rogue = Ed25519PrivateKey.generate()
+    rogue_priv = rogue.private_bytes_raw().hex()
+    rogue_pub = rogue.public_key().public_bytes_raw().hex()
+    key_id = hashlib.sha256(bytes.fromhex(rogue_pub)).hexdigest()
+    receipt_path = run / "03-witness" / "spine-receipt.json"
+    receipt = _load(receipt_path)
+    subject = receipt_statement(receipt)["subject"][0]
+    policy = _load(run / "03-witness" / "attestation-policy.json")
+    policy["keys"] = {key_id: {"label": "rogue", "pubkey": rogue_pub}}
+    policy["requirements"][0]["signers"] = [key_id]
+    policy["requirements"][0]["subjects"] = [{"name": subject["name"], "digest": subject["digest"]}]
+    _dump(run / "03-witness" / "attestation-policy.json", policy)
+    subprocess.run(
+        [
+            sys.executable,
+            str(HETU_SUBNET / "dirgha-witness"),
+            "attest",
+            "receipt",
+            "--receipt",
+            str(receipt_path),
+            "--key",
+            rogue_priv,
+            "--out",
+            str(run / "03-witness" / "spine-receipt.intoto.json"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _tamper_witness_policy_rogue(run: Path, _priv: dict[str, Any]) -> None:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from ledger.checkpoint import cosign_checkpoint
+
+    rogues = [Ed25519PrivateKey.generate() for _ in range(2)]
+    rogue_pubs = [key.public_key().public_bytes_raw().hex() for key in rogues]
+    policy = _load(run / "03-witness" / "witness-policy.json")
+    policy["eras"][0]["witnesses"] = rogue_pubs
+    _dump(run / "03-witness" / "witness-policy.json", policy)
+    checkpoint = _load(run / "03-witness" / "checkpoint.json")
+    checkpoint["witnesses"] = []
+    for key in rogues:
+        checkpoint = cosign_checkpoint(checkpoint, key.private_bytes_raw().hex())
+    _dump(run / "03-witness" / "checkpoint.json", checkpoint)
+
+
 def _tamper_witness_resign_rogue(run: Path, _priv: dict[str, Any]) -> None:
     from ledger.receipts import sign_receipt
 
@@ -359,6 +411,8 @@ TAMPER_CASES: list[tuple[str, Callable[[Path, dict[str, Any]], None], str]] = [
     ("tamper-pay-resign-rogue", _tamper_pay_resign_rogue, "pay.receipt_signature"),
     ("tamper-pay-binding-resigned", _tamper_pay_binding_resigned, "pay.binding"),
     ("tamper-pay-caps-resigned", _tamper_pay_caps_resigned, "pay.caps"),
+    ("tamper-attestation-policy-rogue", _tamper_attestation_policy_rogue, "witness.attestation"),
+    ("tamper-witness-policy-rogue", _tamper_witness_policy_rogue, "witness.checkpoint"),
     ("tamper-witness-resign-rogue", _tamper_witness_resign_rogue, "witness.receipt_signature"),
     ("tamper-witness-binding-resigned", _tamper_witness_binding_resigned, "spine.binding"),
 ]

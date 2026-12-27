@@ -21,7 +21,7 @@ the Abundance bank engine — not mocks.
 | 2. Guard | Lokahi | Signed manifest; gateway decides `scan.report` (allow), `shell.exec` (forbidden: not in manifest), `pay.x402` (escalate), then `pay.x402` with 3 bound Ed25519 approvals (allow). Ledger checkpoint, evidence pack, 4 DAK receipts + checkpoints, 4 SCITT-shaped signed statements | `02-guard/manifest.json`, `ledger.jsonl`, `ledger-checkpoint.json`, `evidence-forbidden.json`, `dak-receipts.json`, `scitt-statements.json`, `guard-summary.json` |
 | 3. Witness SCITT | Hetu | `hetu-receipt/1` envelope binding the scan digest, guard ledger head, approved action digest and SCITT statement digest; in-toto DSSE attestation (`dirgha-witness attest receipt`); policy verification (`dirgha-witness verify`); RFC 6962 Merkle tree over the four digests with an inclusion proof for the receipt; signed epoch head; 2-of-3 cosigned checkpoint; receipt-store ingest + idempotent replay | `03-witness/spine-receipt.json`, `spine-receipt.intoto.json`, `attestation-policy.json`, `inclusion-proof.json`, `epoch-head.json`, `checkpoint.json`, `witness-summary.json` |
 | 4. Pay spend cap | Abundance | In-memory `AbundanceBankEngine`: payer with 30 tUSD8 per-tx cap and 50 tUSD8 daily cap; 25 tUSD8 settles twice, a third 25 tUSD8 is blocked by the daily cap, a replay of the first paymentId is blocked by the same cap, a 40 tUSD8 listing is blocked by the per-tx cap. Spend receipt signed with abundance's canonical Ed25519 helper and bound to the witness receipt digest and guard action digest | `04-pay/spend-receipt.json`, `spend-decisions.json`, `audit-log.json`, `journal.jsonl` |
-| 5. Offline verify | `verify_spine.py` | Recomputes every digest and signature from bytes on disk using only `keys/pubkeys.json`; no private keys, no network, no subprocess | `05-verify/verify-report.json`, `verify.log` |
+| 5. Offline verify | `verify_spine.py` | Recomputes every digest and signature from bytes on disk using only `keys/pubkeys.json`; the attestation policy and witness policy are pinned to the keys in `pubkeys.json`, so rewriting either policy fails; no private keys, no network, no subprocess | `05-verify/verify-report.json`, `verify.log` |
 
 A clean run prints `SPINE VERIFIED (19/19 checks)` and exits 0.
 
@@ -72,7 +72,7 @@ python3 spine/verify_spine.py --run /tmp/spine-run --json   # machine report
 python3 spine/chaos.py --out /tmp/spine-chaos
 ```
 
-31 scenarios, all against the real spine and verifier:
+33 scenarios, all against the real spine and verifier:
 
 - **baseline** — one clean run, 19/19 checks.
 - **kill/restart** — `SIGKILL` before and after the state update at each stage
@@ -81,12 +81,14 @@ python3 spine/chaos.py --out /tmp/spine-chaos
 - **pay crash** — the Abundance adapter `SIGKILL`s itself after 2 and after 4
   spend decisions; `--resume` replays the plan from `journal.jsonl` and must
   reach the same five decisions (2 settled, 3 blocked, 50 tUSD8 spent).
-- **tamper** — 18 mutations: scan findings, guard manifest, ledger entry,
+- **tamper** — 20 mutations: scan findings, guard manifest, ledger entry,
   ledger truncation, evidence pack, DAK receipt, SCITT statement, witness
   receipt, attestation signature, inclusion proof, epoch head, checkpoint
-  quorum, pay receipt, rogue re-signs of the pay and witness receipts, and
+  quorum, pay receipt, rogue re-signs of the pay and witness receipts,
   re-signed binding/caps mutations that keep the signature valid so the
-  binding and cap checks are exercised on their own.
+  binding and cap checks are exercised on their own, a rogue attestation
+  policy with a rogue re-attestation, and a rogue witness policy with rogue
+  cosignatures.
 - **replay** — the witness receipt ingests once and is an idempotent duplicate
   after that (store size stays 1).
 - **offline copy** — the verifier passes on a copy with no private keys and no

@@ -5,14 +5,17 @@
 
 Reads only the run directory's public artifacts and ``keys/pubkeys.json``.
 It never reads ``keys/privkeys.json``, never opens a socket and never calls a
-subprocess. Every check recomputes from bytes on disk:
+subprocess. Every check recomputes from bytes on disk and is self-contained:
+a missing or malformed artifact fails that check by name instead of crashing
+the verifier.
 
   scan     arniko.findings/2 schema, sha256/blake3 digests, coverage, counts
   guard    manifest signature, ledger hash chain, signed ledger checkpoint,
            evidence pack, DAK receipt chain, SCITT signed statements
-  witness  hetu-receipt/1 signature, in-toto DSSE attestation against policy,
-           RFC 6962 Merkle inclusion proof, signed epoch head, 2-of-3
-           checkpoint, receipt-store ingest + idempotent replay
+  witness  hetu-receipt/1 signature, in-toto DSSE attestation against a policy
+           pinned to pubkeys.json, RFC 6962 Merkle inclusion proof, signed
+           epoch head, 2-of-3 checkpoint pinned to pubkeys.json, receipt-store
+           ingest + idempotent replay
   pay      Ed25519 signature over RFC 8785 canonical bytes, spend-cap
            recomputation (per-tx, daily, balance), audit events
   binding  witness receipt body digests == artifacts; pay receipt binds the
@@ -132,6 +135,7 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
     report = Report()
 
     from attestation import load_envelopes_file, load_policy_file, verify_attestations
+    from attestation.predicates import receipt_statement
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
     from ledger.checkpoint import verify_checkpoint
     from ledger.head import verify_head
@@ -150,57 +154,108 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
     from lokahi_scitt import verify_statement
     from verifier.verify_witness import canonicalise
 
-    pub = _read_json(run_dir / "keys" / "pubkeys.json")
+    def pubkeys() -> dict[str, Any]:
+        return _read_json(run_dir / "keys" / "pubkeys.json")
+
+    def findings() -> dict[str, Any]:
+        return _read_json(run_dir / "01-scan" / "arniko-findings.json")
+
+    def scan_summary() -> dict[str, Any]:
+        return _read_json(run_dir / "01-scan" / "scan-summary.json")
+
+    def guard_summary() -> dict[str, Any]:
+        return _read_json(run_dir / "02-guard" / "guard-summary.json")
+
+    def ledger_entries() -> list[dict[str, Any]]:
+        text = (run_dir / "02-guard" / "ledger.jsonl").read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    def dak_pack() -> PolicyPack:
+        return PolicyPack.from_dict(_read_json(run_dir / "02-guard" / "dak-pack.json"))
+
+    def dak_receipts() -> list[dict[str, Any]]:
+        return _read_json(run_dir / "02-guard" / "dak-receipts.json")
+
+    def dak_checkpoints() -> list[dict[str, Any]]:
+        return _read_json(run_dir / "02-guard" / "dak-checkpoints.json")
+
+    def scitt_statements() -> list[dict[str, Any]]:
+        return _read_json(run_dir / "02-guard" / "scitt-statements.json")
+
+    def witness_receipt() -> dict[str, Any]:
+        return _read_json(run_dir / "03-witness" / "spine-receipt.json")
+
+    def witness_summary() -> dict[str, Any]:
+        return _read_json(run_dir / "03-witness" / "witness-summary.json")
+
+    def pay_receipt() -> dict[str, Any]:
+        return _read_json(run_dir / "04-pay" / "spend-receipt.json")
+
+    def approved_statement_sha() -> str:
+        summary = guard_summary()
+        statements = scitt_statements()
+        return _sha256_bytes(canonical_jcs(statements[summary["scitt_approved_index"]]))
+
+    def expected_leaves() -> list[str]:
+        return [
+            _sha256_file(run_dir / "01-scan" / "arniko-findings.json"),
+            ledger_entries()[-1]["hash"],
+            approved_statement_sha(),
+            receipt_digest(witness_receipt()),
+        ]
+
+    def expected_root() -> str:
+        leaves = [bytes.fromhex(value) for value in expected_leaves()]
+        return MerkleTree.from_leaves(leaves).root_hex()
 
     # ------------------------------------------------------------------ scan
-    findings_path = run_dir / "01-scan" / "arniko-findings.json"
-    scan_summary = _read_json(run_dir / "01-scan" / "scan-summary.json")
-    findings_doc = _read_json(findings_path)
-    report.add(
-        "scan.schema",
-        findings_doc.get("schema") == "arniko.findings/2",
-        str(findings_doc.get("schema")),
-    )
-    scan_sha = _sha256_file(findings_path)
-    scan_blake = _blake3_file(findings_path)
-    report.add(
-        "scan.digest",
-        scan_sha == scan_summary["sha256"] and scan_blake == scan_summary["blake3"],
-        f"sha256 {scan_sha[:16]} blake3 {scan_blake[:16]}",
-    )
-    coverage = findings_doc["coverage"]
-    scanners = findings_doc["scanners"]
-    coverage_ok = (
-        coverage.get("complete") is True
-        and coverage.get("completed") == len(scanners)
-        and all(scanner["status"] == "completed" for scanner in scanners)
-        and len(findings_doc["findings"]) == findings_doc["summary"]["total"] == scan_summary["findings"]
-    )
-    report.add(
-        "scan.coverage",
-        coverage_ok,
-        f"{coverage.get('completed')}/{len(scanners)} scanners completed, {len(findings_doc['findings'])} findings",
-    )
+    def check_scan_schema() -> tuple[bool, str]:
+        doc = findings()
+        return doc.get("schema") == "arniko.findings/2", str(doc.get("schema"))
+
+    report.attempt("scan.schema", check_scan_schema)
+
+    def check_scan_digest() -> tuple[bool, str]:
+        path = run_dir / "01-scan" / "arniko-findings.json"
+        summary = scan_summary()
+        sha = _sha256_file(path)
+        blake = _blake3_file(path)
+        return (
+            sha == summary["sha256"] and blake == summary["blake3"],
+            f"sha256 {sha[:16]} blake3 {blake[:16]}",
+        )
+
+    report.attempt("scan.digest", check_scan_digest)
+
+    def check_scan_coverage() -> tuple[bool, str]:
+        doc = findings()
+        summary = scan_summary()
+        coverage = doc["coverage"]
+        scanners = doc["scanners"]
+        passed = (
+            coverage.get("complete") is True
+            and coverage.get("completed") == len(scanners)
+            and all(scanner["status"] == "completed" for scanner in scanners)
+            and len(doc["findings"]) == doc["summary"]["total"] == summary["findings"]
+        )
+        return passed, f"{coverage.get('completed')}/{len(scanners)} scanners completed, {len(doc['findings'])} findings"
+
+    report.attempt("scan.coverage", check_scan_coverage)
 
     # ----------------------------------------------------------------- guard
-    manifest_path = run_dir / "02-guard" / "manifest.json"
-    manifest_doc = _read_json(manifest_path)
-    guard_summary = _read_json(run_dir / "02-guard" / "guard-summary.json")
-    entries = [
-        json.loads(line)
-        for line in (run_dir / "02-guard" / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    manifest = Manifest.from_dict(manifest_doc)
-    manifest_verifier = Ed25519Verifier.from_public_bytes(bytes.fromhex(pub["manifest"]))
-    manifest_sha = _sha256_file(manifest_path)
-    report.add(
-        "guard.manifest_signature",
-        manifest.verify(manifest_verifier) and manifest_sha == guard_summary["manifest_sha256"],
-        f"ed25519 verified, sha256 {manifest_sha[:16]}",
-    )
+    def check_manifest() -> tuple[bool, str]:
+        path = run_dir / "02-guard" / "manifest.json"
+        manifest = Manifest.from_dict(_read_json(path))
+        verifier = Ed25519Verifier.from_public_bytes(bytes.fromhex(pubkeys()["manifest"]))
+        sha = _sha256_file(path)
+        passed = manifest.verify(verifier) and sha == guard_summary()["manifest_sha256"]
+        return passed, f"ed25519 verified, sha256 {sha[:16]}"
+
+    report.attempt("guard.manifest_signature", check_manifest)
 
     def check_ledger_chain() -> tuple[bool, str]:
+        entries = ledger_entries()
+        summary = guard_summary()
         previous = GENESIS
         for index, entry in enumerate(entries):
             if entry.get("seq") != index or entry.get("prev") != previous:
@@ -208,7 +263,7 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
             if _entry_hash(entry) != entry.get("hash"):
                 return False, f"entry {index}: hash does not recompute"
             previous = entry["hash"]
-        if entries[-1]["hash"] != guard_summary["ledger_head"] or len(entries) != guard_summary["ledger_count"]:
+        if entries[-1]["hash"] != summary["ledger_head"] or len(entries) != summary["ledger_count"]:
             return False, "ledger head or count disagrees with guard-summary"
         if entries[1]["verdict"] != "forbidden" or entries[3]["verdict"] != "compliant":
             return False, "expected entry 1 forbidden and entry 3 compliant"
@@ -218,7 +273,9 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
 
     def check_ledger_checkpoint() -> tuple[bool, str]:
         checkpoint = _read_json(run_dir / "02-guard" / "ledger-checkpoint.json")
-        result = verify_ledger_checkpoint(checkpoint, entries, key="ed25519pub:" + pub["manifest"])
+        result = verify_ledger_checkpoint(
+            checkpoint, ledger_entries(), key="ed25519pub:" + pubkeys()["manifest"]
+        )
         return (
             result.ok and result.status == "current",
             f"status={result.status} seq={result.checkpoint_seq}",
@@ -227,106 +284,138 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
     report.attempt("guard.ledger_checkpoint", check_ledger_checkpoint)
 
     def check_evidence() -> tuple[bool, str]:
-        evidence_path = run_dir / "02-guard" / "evidence-forbidden.json"
-        pack = _read_json(evidence_path)
-        result = verify_evidence(pack, manifest_key="ed25519pub:" + pub["manifest"])
+        path = run_dir / "02-guard" / "evidence-forbidden.json"
+        pack = _read_json(path)
+        summary = guard_summary()
+        result = verify_evidence(pack, manifest_key="ed25519pub:" + pubkeys()["manifest"])
         decision = pack.get("decision", {})
         passed = (
             result.ok
-            and decision.get("seq") == guard_summary["forbidden_seq"]
+            and decision.get("seq") == summary["forbidden_seq"]
             and decision.get("verdict") == "forbidden"
-            and decision.get("reasons") == guard_summary["forbidden_reasons"]
-            and _sha256_file(evidence_path) == guard_summary["evidence_sha256"]
+            and decision.get("reasons") == summary["forbidden_reasons"]
+            and _sha256_file(path) == summary["evidence_sha256"]
         )
-        return passed, f"{sum(1 for c in result.checks if c['passed'])}/{len(result.checks)} checks, seq {decision.get('seq')} {decision.get('verdict')}"
+        return (
+            passed,
+            f"{sum(1 for c in result.checks if c['passed'])}/{len(result.checks)} checks, "
+            f"seq {decision.get('seq')} {decision.get('verdict')}",
+        )
 
     report.attempt("guard.evidence_pack", check_evidence)
 
-    dak_pack_doc = _read_json(run_dir / "02-guard" / "dak-pack.json")
-    dak_pack = PolicyPack.from_dict(dak_pack_doc)
-    dak_receipts = _read_json(run_dir / "02-guard" / "dak-receipts.json")
-    dak_checkpoints = _read_json(run_dir / "02-guard" / "dak-checkpoints.json")
-    dak_verifier = Ed25519Verifier.from_public_bytes(bytes.fromhex(pub["dak"]))
-
     def check_dak_chain() -> tuple[bool, str]:
+        pack = dak_pack()
+        receipts = dak_receipts()
+        verifier = Ed25519Verifier.from_public_bytes(bytes.fromhex(pubkeys()["dak"]))
         result = verify_receipt_chain(
-            dak_receipts,
-            dak_checkpoints,
-            keys={DAK_KEY_ID: dak_verifier},
+            receipts,
+            dak_checkpoints(),
+            keys={DAK_KEY_ID: verifier},
             now=eval_now,
-            expected_policy_digest=dak_pack.digest,
+            expected_policy_digest=pack.digest,
         )
+        summary = guard_summary()
         passed = (
             result.ok
-            and dak_receipts[-1]["hash"] == guard_summary["dak_head"]
-            and dak_pack.digest == guard_summary["dak_policy_digest"]
+            and receipts[-1]["hash"] == summary["dak_head"]
+            and pack.digest == summary["dak_policy_digest"]
         )
         failed = [c["check"] for c in result.checks if not c["passed"]]
-        return passed, f"{len(dak_receipts)} receipts, policy {dak_pack.digest[:16]}" + (f", failed {failed}" if failed else "")
+        return (
+            passed,
+            f"{len(receipts)} receipts, policy {pack.digest[:16]}" + (f", failed {failed}" if failed else ""),
+        )
 
     report.attempt("guard.dak_chain", check_dak_chain)
 
-    scitt_statements = _read_json(run_dir / "02-guard" / "scitt-statements.json")
-    scitt_keys = {SCITT_KEY_ID: pub["scitt"], DAK_KEY_ID: dak_verifier}
-
     def check_scitt() -> tuple[bool, str]:
+        pack = dak_pack()
+        receipts = dak_receipts()
+        checkpoints = dak_checkpoints()
+        statements = scitt_statements()
+        summary = guard_summary()
+        dak_verifier = Ed25519Verifier.from_public_bytes(bytes.fromhex(pubkeys()["dak"]))
+        keys = {SCITT_KEY_ID: pubkeys()["scitt"], DAK_KEY_ID: dak_verifier}
         failed: list[str] = []
-        for index, statement in enumerate(scitt_statements):
+        for index, statement in enumerate(statements):
             result = verify_statement(
                 statement,
-                keys=scitt_keys,
+                keys=keys,
                 now=eval_now,
-                expected_policy_digest=dak_pack.digest,
-                receipt_chain=dak_receipts,
-                receipt_checkpoints=dak_checkpoints,
+                expected_policy_digest=pack.digest,
+                receipt_chain=receipts,
+                receipt_checkpoints=checkpoints,
             )
             if not result.ok:
-                failed.append(f"statement {index}: " + ",".join(c["check"] for c in result.checks if not c["passed"]))
-        approved_index = guard_summary["scitt_approved_index"]
-        approved_sha = _sha256_bytes(canonical_jcs(scitt_statements[approved_index]))
+                failed.append(
+                    f"statement {index}: "
+                    + ",".join(c["check"] for c in result.checks if not c["passed"])
+                )
+        approved_sha = _sha256_bytes(canonical_jcs(statements[summary["scitt_approved_index"]]))
         passed = (
             not failed
-            and approved_sha == guard_summary["scitt_approved_sha256"]
-            and len(scitt_statements) == guard_summary["scitt_statements"]
+            and approved_sha == summary["scitt_approved_sha256"]
+            and len(statements) == summary["scitt_statements"]
         )
-        return passed, f"{len(scitt_statements)} statements, approved sha256 {approved_sha[:16]}" + (f", failed {failed}" if failed else "")
+        return (
+            passed,
+            f"{len(statements)} statements, approved sha256 {approved_sha[:16]}"
+            + (f", failed {failed}" if failed else ""),
+        )
 
     report.attempt("guard.scitt_statements", check_scitt)
 
     # --------------------------------------------------------------- witness
-    witness_summary = _read_json(run_dir / "03-witness" / "witness-summary.json")
-    receipt_path = run_dir / "03-witness" / "spine-receipt.json"
-    receipt = _read_json(receipt_path)
-    witness_pub = pub["witness"]
-    receipt_digest_hex = receipt_digest(receipt)
-    report.add(
-        "witness.receipt_signature",
-        verify_receipt(receipt, witness_pub) and receipt_digest_hex == witness_summary["receipt_digest"],
-        f"hetu-receipt/1 {receipt_digest_hex[:16]}",
-    )
+    def check_receipt_signature() -> tuple[bool, str]:
+        receipt = witness_receipt()
+        digest = receipt_digest(receipt)
+        passed = (
+            verify_receipt(receipt, pubkeys()["witness"])
+            and digest == witness_summary()["receipt_digest"]
+        )
+        return passed, f"hetu-receipt/1 {digest[:16]}"
+
+    report.attempt("witness.receipt_signature", check_receipt_signature)
 
     def check_attestation() -> tuple[bool, str]:
+        keys = pubkeys()
+        receipt = witness_receipt()
+        policy_path = run_dir / "03-witness" / "attestation-policy.json"
+        policy = _read_json(policy_path)
+        key_id = hashlib.sha256(bytes.fromhex(keys["witness"])).hexdigest()
+        policy_keys = policy.get("keys", {})
+        if set(policy_keys) != {key_id} or policy_keys[key_id].get("pubkey") != keys["witness"]:
+            return False, "attestation policy keys are not pinned to the pubkeys.json witness key"
+        requirements = policy.get("requirements", [])
+        if len(requirements) != 1 or requirements[0].get("signers") != [key_id]:
+            return False, "attestation policy signers are not pinned to the witness key id"
+        subject = receipt_statement(receipt)["subject"][0]
+        subjects = requirements[0].get("subjects", [])
+        if len(subjects) != 1 or subjects[0].get("name") != subject["name"] or subjects[0].get("digest") != subject["digest"]:
+            return False, "attestation policy subject is not the receipt statement subject"
         envelopes = load_envelopes_file(str(run_dir / "03-witness" / "spine-receipt.intoto.json"))
-        policy, _info = load_policy_file(str(run_dir / "03-witness" / "attestation-policy.json"))
-        result = verify_attestations(envelopes, policy, now=eval_now)
-        return result.ok, f"policy {result.policy_digest[:16]}, {len(envelopes)} envelope(s)"
+        loaded_policy, _info = load_policy_file(str(policy_path))
+        result = verify_attestations(envelopes, loaded_policy, now=eval_now)
+        return (
+            result.ok,
+            f"policy {result.policy_digest[:16]}, {len(envelopes)} envelope(s), signer pinned {key_id[:12]}",
+        )
 
     report.attempt("witness.attestation", check_attestation)
 
-    approved_sha = _sha256_bytes(canonical_jcs(scitt_statements[guard_summary["scitt_approved_index"]]))
-    leaves_hex = [scan_sha, entries[-1]["hash"], approved_sha, receipt_digest_hex]
-    leaves = [bytes.fromhex(value) for value in leaves_hex]
-    tree = MerkleTree.from_leaves(leaves)
-    root_hex = tree.root_hex()
-
     def check_merkle() -> tuple[bool, str]:
+        leaves_hex = expected_leaves()
+        leaves = [bytes.fromhex(value) for value in leaves_hex]
+        tree = MerkleTree.from_leaves(leaves)
+        root_hex = tree.root_hex()
         bundle = _read_json(run_dir / "03-witness" / "inclusion-proof.json")
         head = _read_json(run_dir / "03-witness" / "epoch-head.json")
         proof = [bytes.fromhex(node) for node in bundle["proof"]]
         passed = (
             bundle["kind"] == "inclusion"
             and bundle["root_hex"] == root_hex == head["root_hex"]
-            and bundle["leaf_hex"] == receipt_digest_hex
+            and bundle["leaf_hex"] == leaves_hex[3]
             and bundle["index"] == 3
             and bundle["tree_size"] == 4
             and verify_inclusion(leaves[3], 3, 4, proof, root_hex)
@@ -337,22 +426,41 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
 
     def check_head() -> tuple[bool, str]:
         head = _read_json(run_dir / "03-witness" / "epoch-head.json")
-        passed = verify_head(head, pub["head"]) and head["root_hex"] == root_hex and head["tree_size"] == 4
+        root_hex = expected_root()
+        passed = (
+            verify_head(head, pubkeys()["head"])
+            and head["root_hex"] == root_hex
+            and head["tree_size"] == 4
+        )
         return passed, f"epoch {head['epoch']} root {head['root_hex'][:16]}"
 
     report.attempt("witness.epoch_head", check_head)
 
     def check_checkpoint() -> tuple[bool, str]:
+        keys = pubkeys()
         head = _read_json(run_dir / "03-witness" / "epoch-head.json")
         checkpoint = _read_json(run_dir / "03-witness" / "checkpoint.json")
         witness_policy = _read_json(run_dir / "03-witness" / "witness-policy.json")
-        summary = verify_checkpoint(checkpoint, witness_policy, head=head, head_key=pub["head"])
-        passed = summary["ok"] and summary["witness_count"] >= summary["threshold"] and summary["threshold"] == 2
-        return passed, f"{summary['witness_count']} witnesses, threshold {summary['threshold']}"
+        eras = witness_policy.get("eras", [])
+        if (
+            len(eras) != 1
+            or eras[0].get("from_epoch") != 0
+            or eras[0].get("threshold") != 2
+            or eras[0].get("witnesses") != keys["checkpoint_witnesses"]
+        ):
+            return False, "witness policy is not pinned to pubkeys.json checkpoint witnesses (threshold 2)"
+        summary = verify_checkpoint(checkpoint, witness_policy, head=head, head_key=keys["head"])
+        passed = (
+            summary["ok"]
+            and summary["witness_count"] >= summary["threshold"]
+            and summary["threshold"] == 2
+        )
+        return passed, f"{summary['witness_count']} witnesses, threshold {summary['threshold']}, pinned to pubkeys.json"
 
     report.attempt("witness.checkpoint", check_checkpoint)
 
     def check_ingest() -> tuple[bool, str]:
+        receipt = witness_receipt()
         trust = _read_json(run_dir / "03-witness" / "receipt-trust.json")
         info = verify_receipt_document(receipt, trust, now=eval_now, max_age_s=86400)
         store = ReceiptStore()
@@ -369,29 +477,30 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
     report.attempt("witness.receipt_ingest", check_ingest)
 
     # ------------------------------------------------------------------- pay
-    pay_path = run_dir / "04-pay" / "spend-receipt.json"
-    pay_receipt = _read_json(pay_path)
-    pay_payload = pay_receipt["payload"]
-
     def check_pay_signature() -> tuple[bool, str]:
-        public_key = load_pem_public_key(pay_receipt["public_key_pem"].encode("ascii"))
-        signature = base64.b64decode(pay_receipt["signature"])
-        canonical = canonicalise(pay_payload)
+        receipt = pay_receipt()
+        public_key = load_pem_public_key(receipt["public_key_pem"].encode("ascii"))
+        signature = base64.b64decode(receipt["signature"])
+        canonical = canonicalise(receipt["payload"])
         public_key.verify(signature, canonical)
-        digest_ok = pay_receipt["canonical_digest_sha256"] == _sha256_bytes(canonical)
-        key_ok = pay_receipt["public_key_pem"].strip() == pub["pay_pem"].strip()
-        return digest_ok and key_ok, f"ed25519 over RFC 8785 bytes, sha256 {pay_receipt['canonical_digest_sha256'][:16]}"
+        digest_ok = receipt["canonical_digest_sha256"] == _sha256_bytes(canonical)
+        key_ok = receipt["public_key_pem"].strip() == pubkeys()["pay_pem"].strip()
+        return (
+            digest_ok and key_ok,
+            f"ed25519 over RFC 8785 bytes, sha256 {receipt['canonical_digest_sha256'][:16]}",
+        )
 
     report.attempt("pay.receipt_signature", check_pay_signature)
 
     def check_pay_caps() -> tuple[bool, str]:
-        entity = pay_payload["entity"]
+        payload = pay_receipt()["payload"]
+        entity = payload["entity"]
         per_tx = int(entity["perTxLimitMicro"])
         daily = int(entity["dailySpendLimitMicro"])
         running = 0
         problems: list[str] = []
         settled_count = 0
-        for intent in pay_payload["intents"]:
+        for intent in payload["intents"]:
             name = intent["intent"]
             amount = int(intent["amountMicro"])
             audit = intent.get("audit", {})
@@ -420,44 +529,57 @@ def verify_run(run_dir: Path | str, now: int | None = None) -> Report:
             problems.append(f"dailySpentMicro {entity['dailySpentMicro']} != settled total {running}")
         if int(entity["balanceMicro"]) != int(entity["initialBalanceMicro"]) - running:
             problems.append("balanceMicro != initialBalanceMicro - settled total")
-        if settled_count != 2 or len(pay_payload["intents"]) != 5:
-            problems.append(f"expected 2 settled of 5, got {settled_count} of {len(pay_payload['intents'])}")
+        if settled_count != 2 or len(payload["intents"]) != 5:
+            problems.append(f"expected 2 settled of 5, got {settled_count} of {len(payload['intents'])}")
         return not problems, (
             f"{settled_count} settled ({running / 1e6:.2f} tUSD8), "
-            f"{len(pay_payload['intents']) - settled_count} blocked; per-tx {per_tx / 1e6:.0f}, daily {daily / 1e6:.0f}"
+            f"{len(payload['intents']) - settled_count} blocked; per-tx {per_tx / 1e6:.0f}, daily {daily / 1e6:.0f}"
             + (f"; problems: {problems}" if problems else "")
         )
 
     report.attempt("pay.caps", check_pay_caps)
 
     def check_pay_binding() -> tuple[bool, str]:
-        approved_digest = guard_summary["approved_action_digest"]
-        settled = [intent for intent in pay_payload["intents"] if intent["settled"]]
+        payload = pay_receipt()["payload"]
+        summary = guard_summary()
+        entries = ledger_entries()
+        receipt_digest_hex = receipt_digest(witness_receipt())
+        approved_digest = summary["approved_action_digest"]
+        settled = [intent for intent in payload["intents"] if intent["settled"]]
         passed = (
-            pay_payload["witness_receipt_digest"] == receipt_digest_hex
-            and pay_payload["guard_action_digest"] == approved_digest == entries[3].get("action_digest")
-            and int(pay_payload["approved_amount_tusd8"]) == int(guard_summary["approved_amount_tusd8"])
+            payload["witness_receipt_digest"] == receipt_digest_hex
+            and payload["guard_action_digest"] == approved_digest == entries[3].get("action_digest")
+            and int(payload["approved_amount_tusd8"]) == int(summary["approved_amount_tusd8"])
             and bool(settled)
-            and int(settled[0]["amountMicro"]) == int(pay_payload["approved_amount_tusd8"]) * 1_000_000
+            and int(settled[0]["amountMicro"]) == int(payload["approved_amount_tusd8"]) * 1_000_000
         )
-        return passed, f"witness {receipt_digest_hex[:16]}, guard action {approved_digest[:16]}, first settled {settled[0]['amountMicro'] / 1e6:.2f} tUSD8"
+        return (
+            passed,
+            f"witness {receipt_digest_hex[:16]}, guard action {approved_digest[:16]}, "
+            f"first settled {settled[0]['amountMicro'] / 1e6:.2f} tUSD8",
+        )
 
     report.attempt("pay.binding", check_pay_binding)
 
     # --------------------------------------------------------------- binding
     def check_spine_binding() -> tuple[bool, str]:
+        receipt = witness_receipt()
         body = receipt["body"]
+        doc = findings()
+        summary = guard_summary()
+        entries = ledger_entries()
+        receipts = dak_receipts()
         passed = (
-            body["scan"]["sha256"] == scan_sha
-            and body["scan"]["blake3"] == scan_blake
-            and body["scan"]["findings"] == len(findings_doc["findings"])
-            and body["guard"]["manifest_sha256"] == manifest_sha
+            body["scan"]["sha256"] == _sha256_file(run_dir / "01-scan" / "arniko-findings.json")
+            and body["scan"]["blake3"] == _blake3_file(run_dir / "01-scan" / "arniko-findings.json")
+            and body["scan"]["findings"] == len(doc["findings"])
+            and body["guard"]["manifest_sha256"] == _sha256_file(run_dir / "02-guard" / "manifest.json")
             and body["guard"]["ledger_head"] == entries[-1]["hash"]
             and body["guard"]["ledger_count"] == len(entries)
             and body["guard"]["approved_action_digest"] == entries[3].get("action_digest")
-            and body["guard"]["dak_head"] == dak_receipts[-1]["hash"]
-            and body["guard"]["scitt_statement_sha256"] == approved_sha
-            and body["policy"]["dak_policy_digest"] == dak_pack.digest
+            and body["guard"]["dak_head"] == receipts[-1]["hash"]
+            and body["guard"]["scitt_statement_sha256"] == approved_statement_sha()
+            and body["policy"]["dak_policy_digest"] == dak_pack().digest
         )
         return passed, "receipt body digests match scan, guard ledger, SCITT statement, DAK chain"
 
