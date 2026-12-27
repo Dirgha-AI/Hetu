@@ -152,6 +152,21 @@ from .x509 import (
     validate_trust_bundles,
     verify_metadata_signatures_x509,
 )
+from .sigstore import (
+    PEP740_PAYLOAD_TYPE,
+    RekorEntry,
+    SigstoreCA,
+    SigstoreIdentity,
+    SigstoreTLog,
+    SigstoreTrustedRoot,
+    SigstoreVerification,
+    certificate_identity,
+    parse_trusted_root,
+    verify_pep740_provenance,
+    verify_rekor_entry,
+    verify_sigstore_bundle,
+    verify_sigstore_document,
+)
 from .statement import (
     KNOWN_PREDICATE_TYPES,
     PREDICATE_CYCLONEDX_V1,
@@ -187,6 +202,19 @@ from .statement import (
 
 __all__ = [
     "AttestationError",
+    "PEP740_PAYLOAD_TYPE",
+    "RekorEntry",
+    "SigstoreCA",
+    "SigstoreIdentity",
+    "SigstoreTLog",
+    "SigstoreTrustedRoot",
+    "SigstoreVerification",
+    "certificate_identity",
+    "parse_trusted_root",
+    "verify_pep740_provenance",
+    "verify_rekor_entry",
+    "verify_sigstore_bundle",
+    "verify_sigstore_document",
     "CertConstraints",
     "TrustBundle",
     "X509Signer",

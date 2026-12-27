@@ -1071,14 +1071,60 @@ def _trust_parser() -> argparse.ArgumentParser:
     tuf.add_argument("--trusted-version", action="append", default=[], metavar="ROLE=N", help="rollback floor for targets/snapshot/timestamp (repeatable)")
     tuf.add_argument("--now", type=int, default=None, help="Unix seconds for expiry checks (default: current time)")
     tuf.add_argument("--json", action="store_true", help="print the verification result as JSON")
+
+    sigstore = sub.add_parser("sigstore", help="verify a Sigstore bundle or PEP 740 provenance offline")
+    sigstore.add_argument("document", type=Path, help="Sigstore bundle or PEP 740 provenance JSON")
+    sigstore.add_argument("--trusted-root", required=True, type=Path, help="Sigstore trusted_root.json")
+    sigstore.add_argument("--identity", default=None, help="required certificate SAN email or URI")
+    sigstore.add_argument("--issuer", default=None, help="required Fulcio issuer")
+    sigstore.add_argument("--now", type=int, default=None, help="Unix seconds used when no tlog entry is present")
+    sigstore.add_argument("--json", action="store_true", help="print the verification results as JSON")
     return parser
 
 
 def _trust_main(argv: list[str]) -> int:
-    from attestation import AttestationError, verify_target_file, verify_tuf_chain
+    from attestation import (
+        AttestationError,
+        parse_trusted_root,
+        verify_sigstore_document,
+        verify_target_file,
+        verify_tuf_chain,
+    )
 
     args = _trust_parser().parse_args(argv)
     try:
+        if args.verb == "sigstore":
+            document = _read_json(args.document, "Sigstore document")
+            trusted_root = parse_trusted_root(_read_json(args.trusted_root, "trusted root"))
+            results = verify_sigstore_document(
+                document,
+                trusted_root,
+                identity=args.identity,
+                issuer=args.issuer,
+                now=args.now,
+            )
+            ok = bool(results) and all(item.ok for item in results)
+            if args.json:
+                print(json.dumps({"ok": ok, "results": [item.as_dict() for item in results]}, indent=2, sort_keys=True))
+            else:
+                for index, item in enumerate(results):
+                    statement = item.statement or {}
+                    print(
+                        "sigstore[%d] %s: %s, %d tlog entr%s, identity %s"
+                        % (
+                            index,
+                            "ok" if item.ok else "REFUSED",
+                            statement.get("predicateType", "?"),
+                            len(item.entries),
+                            "y" if len(item.entries) == 1 else "ies",
+                            (item.identity.uris or item.identity.emails or ("issuer=" + str(item.identity.issuer),))[0]
+                            if item.identity is not None
+                            else "-",
+                        )
+                    )
+                    for error in item.errors:
+                        print("  error: %s" % error)
+            return EXIT_OK if ok else EXIT_REFUSED
         if args.verb == "tuf":
             root = _read_json(args.root, "root metadata")
             trusted_root = _read_json(args.trusted_root, "trusted root metadata") if args.trusted_root else None

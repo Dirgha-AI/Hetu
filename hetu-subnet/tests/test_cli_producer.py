@@ -517,6 +517,41 @@ class TrustCliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("not listed", err)
 
+    def test_trust_sigstore_verifies_real_pypi_provenance(self):
+        fixtures = ROOT / "tests" / "fixtures" / "sigstore"
+        document = fixtures / "pypi-pip-25.0-provenance.json"
+        root = fixtures / "sigstore-trusted-root.json"
+        identity = "https://github.com/pypa/pip/.github/workflows/release.yml@refs/tags/25.0"
+        issuer = "https://token.actions.githubusercontent.com"
+        code, out, err = _run(
+            [
+                "trust",
+                "sigstore",
+                str(document),
+                "--trusted-root",
+                str(root),
+                "--identity",
+                identity,
+                "--issuer",
+                issuer,
+                "--json",
+            ]
+        )
+        self.assertEqual(code, 0, err + out)
+        payload = json.loads(out)
+        self.assertTrue(payload["ok"])
+        result = payload["results"][0]
+        self.assertEqual(result["publisher"]["repository"], "pypa/pip")
+        self.assertTrue(result["entries"][0]["inclusion_verified"])
+        self.assertEqual(result["statement"]["predicateType"], "https://docs.pypi.org/attestations/publish/v1")
+
+        code, out, err = _run(
+            ["trust", "sigstore", str(document), "--trusted-root", str(root), "--identity", "https://github.com/other/repo"]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("REFUSED", out)
+        self.assertIn("does not match the required identity", out)
+
 
 if __name__ == "__main__":
     unittest.main()
