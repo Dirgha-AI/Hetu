@@ -10,6 +10,7 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 - **GitHub Actions pinned to commit SHAs.** Every `uses:` in `.github/workflows/dirgha-witness-ci.yml` and `.github/workflows/release.yml` is pinned to a full 40-hex commit SHA (9 references, including `pypa/gh-action-pypi-publish`). Regression test: `hetu-subnet/tests/test_workflow_pins.py`.
 
 ### Changed
+- **Parchment banner removed.** `assets/banner.png` and the README image line added in #13 are removed.
 
 - **Repository frozen; witness module moved to Lokahi (28 December 2026).**
   Dirgha Witness is now the internal package `lokahi.witness` in
