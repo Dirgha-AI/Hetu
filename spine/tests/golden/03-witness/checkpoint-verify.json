@@ -1,0 +1,14 @@
+{
+  "checkpoint_digest": "c08389aa25fe7a02c71937e6bc26c019a0271dbbc6c2103fae4d946263d6042c",
+  "epoch": 1,
+  "era_digest": "c2679eca425153cc7c8e40613ba042072ddc2da50d21717cbe94f7ea24790904",
+  "era_from_epoch": 0,
+  "head_digest": "92b60d1faf22f70eddada4ac044ac92436e33b342d1bafd4f19a094ba45b84ca",
+  "ok": true,
+  "threshold": 2,
+  "witness_count": 2,
+  "witnesses": [
+    "1a0fad54e2568171580e5a265a14a917739eeb6aca8f650f983365e49234c474",
+    "d6177f8949b0bbac3e3651f292b7da1115546662d111489693d30201c43182a9"
+  ]
+}

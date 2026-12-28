@@ -1,0 +1,38 @@
+{
+  "approval_window_seconds": 900,
+  "exceptions": {
+    "safety_critical": 2,
+    "window_hours": 24
+  },
+  "expires": "2030-01-01T00:00:00Z",
+  "forbidden_targets": [
+    "protest_history"
+  ],
+  "informational": [
+    "payment_intent",
+    "scan_report"
+  ],
+  "jurisdiction": "IN-DL",
+  "node": "spine:agent-gateway",
+  "residency": [
+    "IN"
+  ],
+  "signature": "985f7ec1041cf8df2b4866a7098db998f64102548eddfc150c881fc4e6e262dc9d89a82a795f86b8d03fd58ba82c3bf015befb9948e117573f13918a8ffb4701",
+  "steward": "did:web:dirgha.example/spine",
+  "tools": {
+    "pay.x402": {
+      "args": {
+        "amount_tusd8": "payment_intent",
+        "payee": "payment_intent",
+        "resource": "payment_intent"
+      },
+      "class": "irreversible"
+    },
+    "scan.report": {
+      "args": {
+        "scan_id": "scan_report"
+      },
+      "class": "read"
+    }
+  }
+}

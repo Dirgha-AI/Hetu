@@ -1,0 +1,19 @@
+{
+  "approvers": {
+    "steward:finance": "7dd75a59907ee0824a09d88eaf631e83fea24fa798ff018181b0d8b2a70f0805",
+    "steward:ops": "4c2c4b5df570ba2c266f9a47f469daa6512ac0ef9dc6842137a6702b29551e76",
+    "steward:security": "51217caf6513e7c3658eec66fd5645e707e4ad70917fc59c2f2562cabf357895"
+  },
+  "checkpoint_witnesses": [
+    "1a0fad54e2568171580e5a265a14a917739eeb6aca8f650f983365e49234c474",
+    "d6177f8949b0bbac3e3651f292b7da1115546662d111489693d30201c43182a9",
+    "8d21811ebdf445dc4e548f6d9d7ed53823547907dbdbda0ff9c44f859da984ae"
+  ],
+  "dak": "ffc982bb3aa03a7111a8298ad8b9accd026119f6ed279ce3def356f52b335305",
+  "head": "e8fc1d37305338b773704af95ec1b2bf4ba6f3d46f8bdeb641c5bc5ecfaf3aa1",
+  "manifest": "eb550f132392a60cc8d51a5c7f8f39d1bc33764fdf7e6c8894c0b2cc94f2cca7",
+  "pay_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAD0uvocDlQc5j75NuFBpgiaqOVU9rXtoUZNhO44pVVoY=\n-----END PUBLIC KEY-----\n",
+  "schema": "spine.pubkeys/1",
+  "scitt": "fe41328f11ad80d568b51b22cf349ed252cc28b9bc439afe77f4ad319fdea4af",
+  "witness": "67e26d7c615dd75b8b73c3a30ce9aa9cb6a13030b0e194452653ef07e48977c8"
+}

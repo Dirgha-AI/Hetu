@@ -1,0 +1,1986 @@
+{
+  "$schema": "urn:arniko:findings:2",
+  "bindings": [],
+  "coverage": {
+    "analysis": {
+      "graph": {
+        "reason": null,
+        "status": "off"
+      },
+      "indexed": 0,
+      "notAnalysed": [
+        {
+          "count": 1,
+          "files": [
+            "src/payments/charge.py"
+          ],
+          "reason": "analysis_not_run"
+        }
+      ],
+      "seen": 1
+    },
+    "capabilities": [
+      {
+        "id": "iac",
+        "reason": null,
+        "required": true,
+        "scanners": [
+          "arniko-iac"
+        ],
+        "status": "findings"
+      },
+      {
+        "id": "secrets",
+        "reason": null,
+        "required": true,
+        "scanners": [
+          "arniko-secrets"
+        ],
+        "status": "ran_clean"
+      }
+    ],
+    "complete": true,
+    "completed": 2,
+    "failed": 0,
+    "failedScanners": [],
+    "inScope": [
+      "iac",
+      "secrets"
+    ],
+    "notLocated": 0,
+    "requested": 2,
+    "skipped": 0,
+    "skippedScanners": [],
+    "unverified": []
+  },
+  "engine": {
+    "binders": [],
+    "contract": "arniko.findings/2",
+    "judges": [
+      {
+        "id": "J0",
+        "kind": "deterministic",
+        "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+        "version": "0"
+      }
+    ],
+    "name": "arniko",
+    "version": "0.3.0"
+  },
+  "findings": [
+    {
+      "category": "SECRETS",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_fb5ab44fa60b05d2",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "No ENV or ARG instruction holds a credential-shaped literal: the negated condition held: _derived.env_literals",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_NO_SECRET_LITERAL",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "critical",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "No ENV or ARG instruction holds a credential-shaped literal"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_7d76fcecdb65bcf6",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container does not run privileged: the negated condition held: spec.template.spec.containers.*.securityContext.privileged, spec.jobTemplate.spec.template.spec.containers.*.securityContext.privileged, spec.containers.*.securityContext.privileged",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_PRIVILEGED_CONTAINER",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "critical",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container does not run privileged"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_7f5ff47a1138960d",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "The last USER instruction is not root: _derived.runs_as_root does not satisfy is_false",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_LAST_USER_NOT_ROOT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "high",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "The last USER instruction is not root"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_1b51e335edc29da9",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "No RUN instruction pipes a download into a shell: the negated condition held: instructions.*.args",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_NO_CURL_PIPE_SHELL",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "high",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "No RUN instruction pipes a download into a shell"
+    },
+    {
+      "category": "NETWORKING",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_ecfd69dac7a7ef52",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod does not share the host network namespace: the negated condition held: spec.template.spec.hostNetwork, spec.jobTemplate.spec.template.spec.hostNetwork, spec.hostNetwork",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_HOST_NETWORK",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "high",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod does not share the host network namespace"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_6678eea3afed82fc",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container forbids privilege escalation: spec.template.spec.containers.*.securityContext.allowPrivilegeEscalation does not satisfy is_false",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_PRIVILEGE_ESCALATION",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "high",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container forbids privilege escalation"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_72cb72cf51ed4fe8",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod requires a non-root user: spec.template.spec.securityContext.runAsNonRoot does not satisfy is_true (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_RUN_AS_NON_ROOT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "high",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod requires a non-root user"
+    },
+    {
+      "category": "SUPPLY_CHAIN",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_6e63a678a422b9d1",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "Base image is pinned rather than left on the latest tag: _derived.base_images.*.tag does not satisfy not_equals \"latest\"",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_BASE_IMAGE_TAGGED",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Base image is pinned rather than left on the latest tag"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_f706513292d65c4f",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "No RUN instruction makes a path world-writable: the negated condition held: instructions.*.args",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_NO_WORLD_WRITABLE",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "No RUN instruction makes a path world-writable"
+    },
+    {
+      "category": "IAM",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_22879f48292aa1c6",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod does not mount the service account token: spec.template.spec.automountServiceAccountToken does not satisfy is_false (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_AUTOMOUNT_TOKEN",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod does not mount the service account token"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_8f90183f3a2a0dad",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Resource is not created in the default namespace: metadata.namespace does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_DEFAULT_NAMESPACE",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Resource is not created in the default namespace"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_7a2f0cd933bad3c3",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container drops all Linux capabilities: spec.template.spec.containers.*.securityContext.capabilities.drop does not satisfy contains \"ALL\" (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_DROP_CAPABILITIES",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container drops all Linux capabilities"
+    },
+    {
+      "category": "SUPPLY_CHAIN",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_a9d22a568b89e09d",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container image is pinned by digest: spec.template.spec.containers.*.image does not satisfy contains \"@sha256:\"",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_IMAGE_DIGEST",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container image is pinned by digest"
+    },
+    {
+      "category": "SUPPLY_CHAIN",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_fbc86469375f9e32",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container image is pinned to a tag other than latest: spec.template.spec.containers.*.image does not satisfy regex_match \"^(?!.*:latest$).*(:[A-Za-z0-9_][A-Za-z0-9_.-]*|@sha256:[0-9a-f]{64})$\"",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_IMAGE_LATEST",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container image is pinned to a tag other than latest"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_1ce83dabaa6f62be",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container declares a memory limit: spec.template.spec.containers.*.resources.limits.memory does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_MEMORY_LIMITS",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container declares a memory limit"
+    },
+    {
+      "category": "IAM",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_493a016424ac6f06",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod names a service account other than default: spec.template.spec.serviceAccountName does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_POD_DEFAULT_SERVICE_ACCOUNT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod names a service account other than default"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_6fa3e671ccd0b96f",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod declares a pod-level security context: the negated condition held: spec.template.spec.securityContext",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_POD_SECURITY_CONTEXT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod declares a pod-level security context"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_d9216453c703bc79",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container uses a read-only root filesystem: spec.template.spec.containers.*.securityContext.readOnlyRootFilesystem does not satisfy is_true (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_READ_ONLY_ROOT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container uses a read-only root filesystem"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_c35721e98d0694ad",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container declares a CPU limit: spec.template.spec.containers.*.resources.limits.cpu does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_RESOURCE_LIMITS",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container declares a CPU limit"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_f4051e8afe473c10",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod sets a seccomp profile: spec.template.spec.securityContext.seccompProfile.type does not satisfy within [\"RuntimeDefault\",\"DockerDefault\",\"Localhost\"] (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_SECCOMP_PROFILE",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "medium",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod sets a seccomp profile"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_321835104b5f6ddc",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "Dockerfile defines a healthcheck: _derived.has_healthcheck does not satisfy is_true",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_HEALTHCHECK",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Dockerfile defines a healthcheck"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_0c48d62f87a90027",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "Dockerfile uses COPY rather than ADD for local files: _derived.uses_add does not satisfy is_false",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_NO_ADD",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Dockerfile uses COPY rather than ADD for local files"
+    },
+    {
+      "category": "SUPPLY_CHAIN",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_8ca1ab4dadcdac29",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "Dockerfile",
+        "line": 1
+      },
+      "message": "No RUN instruction uses the APT package manager: _derived.run_text does not satisfy not_regex_match \"\\\\bapt(-get)?\\\\s\"",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_DOCKER_NO_APT",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "No RUN instruction uses the APT package manager"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_a7a6f1a407b6c9b1",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container requests CPU: spec.template.spec.containers.*.resources.requests.cpu does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_CPU_REQUESTS",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container requests CPU"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_cac620ed17de384d",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Pod runs as a high UID: spec.template.spec.securityContext.runAsUser does not satisfy greater_than_or_equal 10000 (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_HIGH_UID",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Pod runs as a high UID"
+    },
+    {
+      "category": "SUPPLY_CHAIN",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_557f72d2285bfacc",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container pulls its image on every start: spec.template.spec.containers.*.imagePullPolicy does not satisfy equals \"Always\" (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_IMAGE_PULL_POLICY",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container pulls its image on every start"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_4c446e6cb9237bfa",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container declares a liveness probe: the negated condition held: spec.template.spec.containers.*.livenessProbe",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_LIVENESS_PROBE",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container declares a liveness probe"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_8c0f57f6543d23cc",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container requests memory: spec.template.spec.containers.*.resources.requests.memory does not satisfy exists (the attribute is not set)",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_MEMORY_REQUESTS",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container requests memory"
+    },
+    {
+      "category": "GENERAL_SECURITY",
+      "cwe": null,
+      "excerpt": null,
+      "id": "fnd_a3b79720f4b96f80",
+      "judgement": {
+        "confidence": "low",
+        "disagreement": null,
+        "evidence": [
+          {
+            "kind": "scanner_output",
+            "ref": "arniko-iac"
+          }
+        ],
+        "judges": [
+          {
+            "confidence": "low",
+            "discarded": false,
+            "discardedReason": null,
+            "evidence": [
+              {
+                "kind": "unanalysed",
+                "ref": "graph_unavailable:graph_analysis_unavailable"
+              }
+            ],
+            "id": "J0",
+            "kind": "deterministic",
+            "promptHash": "sha256:c0944626a1a459e8710392de6b6329bd486a59481c2b0ce98421c9577dbfe997",
+            "responseHash": "sha256:a0362443770852b42cc0eb65c406ba4ebea1416e64f000f88d85a82bf58836b1",
+            "verdict": "present",
+            "version": "0"
+          }
+        ],
+        "model": {
+          "agreement": "none",
+          "dissent": [],
+          "verdict": null
+        },
+        "rule": "scanner_reported",
+        "verdict": "present"
+      },
+      "location": {
+        "column": null,
+        "file": "deploy/deployment.yaml",
+        "line": 1
+      },
+      "message": "Container declares a readiness probe: the negated condition held: spec.template.spec.containers.*.readinessProbe",
+      "owasp": null,
+      "path": null,
+      "remediation": null,
+      "rule": "ARNIKO_K8S_READINESS_PROBE",
+      "ruleSource": null,
+      "ruleSources": null,
+      "scanner": "arniko-iac",
+      "severity": "low",
+      "state": "present",
+      "stateSupport": {
+        "kind": "scanner_output",
+        "ref": "arniko-iac"
+      },
+      "suppression": null,
+      "title": "Container declares a readiness probe"
+    }
+  ],
+  "policy": null,
+  "risk": {
+    "counts": {
+      "critical": 2,
+      "high": 5,
+      "info": 0,
+      "low": 9,
+      "medium": 13
+    },
+    "level": "critical",
+    "score": 62
+  },
+  "ruleSets": {
+    "excluded": [],
+    "packs": [
+      {
+        "digest": "sha256:a80cd0f82d65cc14d4f4fe9a2827f444ee7a4f5d7b51bd1e1caf0539bcdd7e39",
+        "id": "arniko-secrets",
+        "licence": "Apache-2.0 OR MPL-2.0",
+        "locator": "rules/secrets/arniko-secrets.yml",
+        "redistributable": true,
+        "rules": 203,
+        "source": "arniko-secrets",
+        "version": "2.2.0"
+      }
+    ]
+  },
+  "scan": {
+    "completedAt": "2026-12-27T17:25:03.857Z",
+    "durationMs": 217,
+    "error": null,
+    "id": "17cfc939-8336-4045-812d-e96a574c0434",
+    "startedAt": "2026-12-27T17:25:03.640Z",
+    "status": "completed",
+    "target": {
+      "digest": null,
+      "kind": "path",
+      "value": "/data/work/sanc-353/Hetu/spine/fixtures/target"
+    }
+  },
+  "scanners": [
+    {
+      "durationMs": 133,
+      "failureKind": null,
+      "findings": 29,
+      "id": "arniko-iac",
+      "reason": null,
+      "skipReason": null,
+      "status": "completed",
+      "version": null
+    },
+    {
+      "durationMs": 205,
+      "failureKind": null,
+      "findings": 0,
+      "id": "arniko-secrets",
+      "reason": null,
+      "skipReason": null,
+      "status": "completed",
+      "version": null
+    }
+  ],
+  "schema": "arniko.findings/2",
+  "states": {
+    "exploitable": 0,
+    "not_applicable": 0,
+    "present": 29,
+    "reachable": 0,
+    "unknown": 0,
+    "unreachable": 0
+  },
+  "summary": {
+    "critical": 2,
+    "high": 5,
+    "info": 0,
+    "low": 9,
+    "medium": 13,
+    "total": 29
+  },
+  "suppressions": {
+    "baseline": 0,
+    "ignored": [],
+    "inline": 0,
+    "sources": [],
+    "total": 0,
+    "vex": 0
+  }
+}

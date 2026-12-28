@@ -1,0 +1,32 @@
+{
+  "expires": 1800086400,
+  "keys": {
+    "9e0a56d646af6a8a5fe011fac0f9d286146dfcfa1ba132f3d075929d28ff6e04": {
+      "label": "spine-witness",
+      "pubkey": "67e26d7c615dd75b8b73c3a30ce9aa9cb6a13030b0e194452653ef07e48977c8"
+    }
+  },
+  "name": "spine-attestation-policy",
+  "requirements": [
+    {
+      "constraints": {
+        "max_age_s": 86400
+      },
+      "id": "spine-receipt",
+      "predicate_type": "https://dirgha.ai/attestation/receipt/v1",
+      "signers": [
+        "9e0a56d646af6a8a5fe011fac0f9d286146dfcfa1ba132f3d075929d28ff6e04"
+      ],
+      "subjects": [
+        {
+          "digest": {
+            "blake3": "bb184ad556d362979cea919466d5d194bb74f82294ddc949b14800251023e48e",
+            "sha256": "5c9fc203ac655692ce5582238311ea8f6bc1c537c9b50ccb54ed6d491718f850"
+          },
+          "name": "urn:uuid:35335335-3535-4353-8353-353353353353"
+        }
+      ]
+    }
+  ],
+  "schema": "dirgha-attestation-policy/1"
+}

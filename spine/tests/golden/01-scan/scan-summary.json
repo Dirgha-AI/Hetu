@@ -1,0 +1,43 @@
+{
+  "blake3": "966248b44a3c32954c588d331b286ac26def388a09eb025feb7fe7158859173f",
+  "coverage": {
+    "complete": true,
+    "completed": 2,
+    "failed": 0,
+    "scanners": [
+      {
+        "findings": 29,
+        "id": "arniko-iac",
+        "status": "completed"
+      },
+      {
+        "findings": 0,
+        "id": "arniko-secrets",
+        "status": "completed"
+      }
+    ]
+  },
+  "engine": "arniko 0.3.0",
+  "findings": 29,
+  "findings_schema": "arniko.findings/2",
+  "scan_id": "17cfc939-8336-4045-812d-e96a574c0434",
+  "schema": "spine.scan-summary/1",
+  "severity": {
+    "critical": 2,
+    "high": 5,
+    "info": 0,
+    "low": 9,
+    "medium": 13,
+    "total": 29
+  },
+  "sha256": "37427d6c5612dbf1ae5812f80ec3b46194c5a8a990c6073fd4ca0b6fcb947cd8",
+  "states": {
+    "exploitable": 0,
+    "not_applicable": 0,
+    "present": 29,
+    "reachable": 0,
+    "unknown": 0,
+    "unreachable": 0
+  },
+  "target": "spine/fixtures/target"
+}

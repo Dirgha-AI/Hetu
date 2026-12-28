@@ -1,0 +1,35 @@
+{
+  "schema": "spine.state/1",
+  "stages": {
+    "guard": {
+      "attempts": 1,
+      "completed_at": 1798392304,
+      "duration_ms": 62,
+      "status": "complete"
+    },
+    "pay": {
+      "attempts": 1,
+      "completed_at": 1798392305,
+      "duration_ms": 677,
+      "status": "complete"
+    },
+    "scan": {
+      "attempts": 1,
+      "completed_at": 1798392303,
+      "duration_ms": 573,
+      "status": "complete"
+    },
+    "verify": {
+      "attempts": 1,
+      "completed_at": 1798392305,
+      "duration_ms": 26,
+      "status": "complete"
+    },
+    "witness": {
+      "attempts": 1,
+      "completed_at": 1798392304,
+      "duration_ms": 320,
+      "status": "complete"
+    }
+  }
+}

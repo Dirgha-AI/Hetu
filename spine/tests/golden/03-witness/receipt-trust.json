@@ -1,0 +1,13 @@
+{
+  "keys": [
+    {
+      "expires_at": 1800086400,
+      "label": "spine-witness",
+      "not_before": 1799996400,
+      "pubkey": "67e26d7c615dd75b8b73c3a30ce9aa9cb6a13030b0e194452653ef07e48977c8",
+      "revoked": false,
+      "revoked_at": null
+    }
+  ],
+  "schema": "hetu-key-trust/1"
+}

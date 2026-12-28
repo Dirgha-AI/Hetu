@@ -1,0 +1,76 @@
+{
+  "approved_action_digest": "511e76044a044586f1830356ae969da079c1fba6cf3fc75256e0fefa8eccfd75",
+  "approved_amount_tusd8": 25,
+  "approved_payee": "0x5e11e70000000000000000000000000000000001",
+  "approved_resource": "spine-depth-frame",
+  "approved_seq": 3,
+  "dak_head": "0164deb462c671a1292f3fbccad391bf1ab32d014502a0834cefcf19d52a2956",
+  "dak_policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98",
+  "dak_receipts": 4,
+  "decisions": {
+    "allow": "ALLOW",
+    "allow_read": "ALLOW",
+    "refuse_shell": "REFUSE",
+    "refuse_unapproved": "REFUSE"
+  },
+  "entries": [
+    {
+      "action_digest": "47333a6b5093fc6ddac1eec9a5e864bed27640bab8c8509abe7a71fbe441a6b7",
+      "hash": "0517dc22139aaf75b0edd34effaba2ff87c434d252213e42ffcb07a51b0c7fb0",
+      "outcome": "ALLOW",
+      "reasons": [
+        "within_manifest"
+      ],
+      "seq": 0,
+      "tool": "scan.report",
+      "verdict": "compliant"
+    },
+    {
+      "action_digest": null,
+      "hash": "3d53d7e42a5389ee041c9b4b20478aa50e3e8881e16d15e150a6e2ce5ea8c05a",
+      "outcome": "FORBIDDEN",
+      "reasons": [
+        "tool_not_in_manifest:shell.exec"
+      ],
+      "seq": 1,
+      "tool": "shell.exec",
+      "verdict": "forbidden"
+    },
+    {
+      "action_digest": "511e76044a044586f1830356ae969da079c1fba6cf3fc75256e0fefa8eccfd75",
+      "hash": "067e60ba33861c66c5a27b14076ee71a11855729f5f42be9fe7b8c1d1274c3bc",
+      "outcome": "REFUSED",
+      "reasons": [
+        "insufficient_disjoint_consent"
+      ],
+      "seq": 2,
+      "tool": "pay.x402",
+      "verdict": "escalate"
+    },
+    {
+      "action_digest": "511e76044a044586f1830356ae969da079c1fba6cf3fc75256e0fefa8eccfd75",
+      "hash": "e59cc4b5f916e0c81670fb537e912dac392ebbec804e85dee33a8d170f69d3aa",
+      "outcome": "ALLOW",
+      "reasons": [
+        "quorum_met"
+      ],
+      "seq": 3,
+      "tool": "pay.x402",
+      "verdict": "compliant"
+    }
+  ],
+  "evidence_sha256": "73cc2f1604011a330c235eaeb1c9b82e161bfb3c3a2a2b3b5ccae81adaf0ca36",
+  "forbidden_reasons": [
+    "tool_not_in_manifest:shell.exec"
+  ],
+  "forbidden_seq": 1,
+  "ledger_checkpoint_sha256": "0dd5a7588397baf008fdc5ef22104a8e0d4fda62dce48bc56812a035bd56470c",
+  "ledger_count": 4,
+  "ledger_head": "e59cc4b5f916e0c81670fb537e912dac392ebbec804e85dee33a8d170f69d3aa",
+  "manifest_node": "spine:agent-gateway",
+  "manifest_sha256": "2fa7e18fd2b2536dc1bd2dd7b7eb561ff764a65d5983bb1c51b223b37b382537",
+  "schema": "spine.guard-summary/1",
+  "scitt_approved_index": 0,
+  "scitt_approved_sha256": "3c2d6569cf2088cf03775eb8bada4a1904d13f2e918e7c437502bd8a69b1ea16",
+  "scitt_statements": 4
+}

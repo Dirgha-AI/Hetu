@@ -1,0 +1,51 @@
+{
+  "schema": "spine.spend-decisions/1",
+  "resumed": false,
+  "intents": [
+    {
+      "intent": "pay-1",
+      "amountMicro": 25000000,
+      "settled": true,
+      "reason": null,
+      "status": "settled",
+      "txId": "tx-b4b02acc"
+    },
+    {
+      "intent": "pay-2",
+      "amountMicro": 25000000,
+      "settled": true,
+      "reason": null,
+      "status": "settled",
+      "txId": "tx-241dfc9f"
+    },
+    {
+      "intent": "pay-3",
+      "amountMicro": 25000000,
+      "settled": false,
+      "reason": "Daily Spend Cap: 75.00 / 50.00 tUSD8",
+      "status": "blocked",
+      "txId": "tx-77e6140f"
+    },
+    {
+      "intent": "pay-3-replay",
+      "amountMicro": 25000000,
+      "settled": false,
+      "reason": "Daily Spend Cap: 75.00 / 50.00 tUSD8",
+      "status": "blocked",
+      "txId": "tx-fe0511a5"
+    },
+    {
+      "intent": "pay-4",
+      "amountMicro": 40000000,
+      "settled": false,
+      "reason": "Per-Transaction Cap: 40.00 <= 30.00 tUSD8",
+      "status": "blocked",
+      "txId": "tx-b4ed233a"
+    }
+  ],
+  "settled_count": 2,
+  "blocked_count": 3,
+  "settled_total_micro": 50000000,
+  "daily_spent_micro": 50000000,
+  "balance_micro": 50000000
+}

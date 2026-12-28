@@ -1,0 +1,14 @@
+{
+  "eras": [
+    {
+      "from_epoch": 0,
+      "threshold": 2,
+      "witnesses": [
+        "1a0fad54e2568171580e5a265a14a917739eeb6aca8f650f983365e49234c474",
+        "d6177f8949b0bbac3e3651f292b7da1115546662d111489693d30201c43182a9",
+        "8d21811ebdf445dc4e548f6d9d7ed53823547907dbdbda0ff9c44f859da984ae"
+      ]
+    }
+  ],
+  "schema": "hetu-witness-policy/1"
+}

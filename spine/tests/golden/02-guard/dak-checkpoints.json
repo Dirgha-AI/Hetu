@@ -1,0 +1,42 @@
+[
+  {
+    "checkpoint_id": "ckpt-00000000000000000000-940610e4cf49df51",
+    "hash": "4506afbd777c5673ca135f2352fa89181c2073e6d7d84294e689100a8bfa6089",
+    "head_hash": "940610e4cf49df51af1b7fbd6dbd4d42d834622a98787da0a669eebf01ed2cd1",
+    "key_id": "spine-dak-2026-12",
+    "seq": 0,
+    "sig": "39ecc4cee6c009f3611c1cbfe3580098af9e44971622a53ff4e31dda6ab915cd3eae8b941da519f10a1610d616e78ba1a360676c4d4743514a02977897070d00",
+    "tenant_id": "spine",
+    "ts": 1800000000
+  },
+  {
+    "checkpoint_id": "ckpt-00000000000000000001-e7c83ecf75512366",
+    "hash": "a1e4b243781af13ab4f40dbfc6cd6beeab5c6c7c808065da17c074effb3c370e",
+    "head_hash": "e7c83ecf755123661a5fb0bbcb4f673e1207680c6e0927d715a01d014b27d2ce",
+    "key_id": "spine-dak-2026-12",
+    "seq": 1,
+    "sig": "e97d3294addaf5ecd48565444d17ab8d71034db88d815eab5cc981f844ad051d555d4cdfcc40b3d6e717e4a319428b9f387fddb5efb072ca886b5801cc262804",
+    "tenant_id": "spine",
+    "ts": 1800000000
+  },
+  {
+    "checkpoint_id": "ckpt-00000000000000000002-fb7d8d50bf7752e0",
+    "hash": "8efa5886302acd6be77d7a9813177faee330aa97f3767d80075776f75598a85c",
+    "head_hash": "fb7d8d50bf7752e0699993b1faffa2bc35ace06a8b221d66eeee1a23d8710884",
+    "key_id": "spine-dak-2026-12",
+    "seq": 2,
+    "sig": "3707af5a2cdf88a73bbfdfaa215302ee89957210f394f38bb2c995e799f202524e415d649758f410fb42af0bee854beb3a981739fa56905ee1a04addd4d1b608",
+    "tenant_id": "spine",
+    "ts": 1800000000
+  },
+  {
+    "checkpoint_id": "ckpt-00000000000000000003-0164deb462c671a1",
+    "hash": "c8748adcee25ba8d06b1fc26b756d91c8eee33d5621e6fc1105e63f8761733e1",
+    "head_hash": "0164deb462c671a1292f3fbccad391bf1ab32d014502a0834cefcf19d52a2956",
+    "key_id": "spine-dak-2026-12",
+    "seq": 3,
+    "sig": "ed1bed2b3bd517a682110e7accfe6bc25bb625430d6f75da494d1c96c1435bc1c4a846ee36b8fb9d4cb5d4c2102e97af641771045bf1d67f9fb153297e5e570e",
+    "tenant_id": "spine",
+    "ts": 1800000000
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "check": "format",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "decision hash",
+      "detail": "stored 3d53d7e42a53 recomputed 3d53d7e42a53",
+      "passed": true
+    },
+    {
+      "check": "chain link",
+      "detail": "previous entry intact and referenced by this entry",
+      "passed": true
+    },
+    {
+      "check": "manifest signature",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "approval binding",
+      "detail": "no approvals in pack (fast-path decision)",
+      "passed": true
+    },
+    {
+      "check": "field consistency",
+      "detail": "repeated fields agree with the record",
+      "passed": true
+    },
+    {
+      "check": "pack coverage",
+      "detail": "no pack key supplied: created_at and claims are outside every check (pass pack_key= to cover the whole bundle with a signature)",
+      "passed": true
+    }
+  ],
+  "ok": true
+}

@@ -29,6 +29,17 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Added
 
+- **End-to-end spine proof (`spine/`).** One reproducible sandbox demo wires
+  Scan (Arniko) → Guard (Lokahi) → Witness SCITT (Hetu) → Pay spend cap
+  (Abundance) → offline verify. `spine/run_spine.py` runs the four real
+  components and writes a run directory; `spine/verify_spine.py` recomputes
+  every digest and signature offline from public keys only (19 checks);
+  `spine/chaos.py` runs 33 scenarios (SIGKILL before/after the state update at
+  each stage boundary, pay-adapter crash with journal replay, 20 tamper
+  mutations including rogue attestation and witness policies, receipt replay,
+  offline copy); `spine/tests/test_verify.py` runs
+  17 golden-bundle tests (including a guard that the scan fixtures are
+  tracked). See `spine/README.md`.
 - **in-toto v1.0 layouts (`attestation/layout.py`).** Signed layout and
   link metadata over OLPC canonical JSON (keyids = sha256 of the canonical key
   object), steps with thresholds, expected materials/products/command,

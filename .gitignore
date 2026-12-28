@@ -24,3 +24,6 @@ witness.json.replay.json
 .DS_Store
 .idea/
 .vscode/
+
+# spine demo scan target is source, not a Rust build directory
+!spine/fixtures/target/

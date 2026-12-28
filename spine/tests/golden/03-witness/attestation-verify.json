@@ -1,0 +1,48 @@
+{
+  "envelopes": [
+    {
+      "error": null,
+      "index": 0,
+      "payload_type": "application/vnd.in-toto+json",
+      "predicate_type": "https://dirgha.ai/attestation/receipt/v1",
+      "signers": [
+        "9e0a56d646af6a8a5fe011fac0f9d286146dfcfa1ba132f3d075929d28ff6e04"
+      ],
+      "valid": true
+    }
+  ],
+  "error": null,
+  "evaluated_at": 1800000060,
+  "matched_subjects": [
+    {
+      "digest": {
+        "blake3": "bb184ad556d362979cea919466d5d194bb74f82294ddc949b14800251023e48e",
+        "sha256": "5c9fc203ac655692ce5582238311ea8f6bc1c537c9b50ccb54ed6d491718f850"
+      },
+      "name": "urn:uuid:35335335-3535-4353-8353-353353353353"
+    }
+  ],
+  "ok": true,
+  "policy_digest": "6af9b7bf3aaa435e456c03f7f08f34bd5b129431370779560b15f893af28bb5c",
+  "policy_envelope": {
+    "envelope": false,
+    "payload_type": null,
+    "signers": []
+  },
+  "policy_name": "spine-attestation-policy",
+  "requirements": [
+    {
+      "detail": "",
+      "id": "spine-receipt",
+      "matched_envelopes": [
+        0
+      ],
+      "ok": true,
+      "reason": "satisfied",
+      "signers": [
+        "9e0a56d646af6a8a5fe011fac0f9d286146dfcfa1ba132f3d075929d28ff6e04"
+      ]
+    }
+  ],
+  "result_digest": "9a82f684ee74c8af2314c009c7bf304a82fcf1a8253653fa3a6a485e5f69e93c"
+}

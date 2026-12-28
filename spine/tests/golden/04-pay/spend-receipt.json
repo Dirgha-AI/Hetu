@@ -1,0 +1,312 @@
+{
+  "schema": "spine.signed-spend-receipt/1",
+  "payload": {
+    "schema": "spine.spend-receipt/1",
+    "witness_receipt_digest": "f52ce33df53492c54b69d8547d05d9524e252466326473608dd62912d204775a",
+    "guard_action_digest": "511e76044a044586f1830356ae969da079c1fba6cf3fc75256e0fefa8eccfd75",
+    "approved_amount_tusd8": 25,
+    "entity": {
+      "id": "ent-f8cacc25",
+      "legalName": "Spine Demo Payer",
+      "perTxLimitMicro": 30000000,
+      "dailySpendLimitMicro": 50000000,
+      "dailySpentMicro": 50000000,
+      "balanceMicro": 50000000,
+      "initialBalanceMicro": 100000000
+    },
+    "payee": {
+      "address": "0x71ea173ce06843eaa8ae3546c8cc58d0f7c582de",
+      "entityId": "ent-7f369b75",
+      "name": "Seller Agent"
+    },
+    "intents": [
+      {
+        "intent": "pay-1",
+        "amountMicro": 25000000,
+        "paymentId": "pay-455acd26-1",
+        "replayOf": null,
+        "settled": true,
+        "reason": null,
+        "status": "settled",
+        "txId": "tx-b4b02acc",
+        "txHash": "0xb3d5c8eb94bb0fb30216ae15223374a683d6c599f75fb970a9c3bee7e1882d53",
+        "policyChecks": [
+          {
+            "rule": "Emergency Kill Switch",
+            "passed": true,
+            "detail": "Disarmed — autonomous execution permitted"
+          },
+          {
+            "rule": "Per-Transaction Cap",
+            "passed": true,
+            "detail": "25.00 <= 30.00 tUSD8"
+          },
+          {
+            "rule": "Daily Spend Cap",
+            "passed": true,
+            "detail": "25.00 / 50.00 tUSD8"
+          },
+          {
+            "rule": "Treasury Solvency",
+            "passed": true,
+            "detail": "Available 100.00 tUSD8"
+          },
+          {
+            "rule": "Payee Settlement History",
+            "passed": true,
+            "detail": "Payee verified in entity allowlist"
+          },
+          {
+            "rule": "Cedar Authorization",
+            "passed": true,
+            "detail": "allow — Cedar permit(s): permit_entity_spend"
+          },
+          {
+            "rule": "On-Chain Finality",
+            "passed": true,
+            "detail": "Sandbox mode — synthetic txHash"
+          }
+        ],
+        "audit": {
+          "action": "X402_PAYMENT_SETTLED",
+          "outcome": "allowed",
+          "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0xb3d5c8eb94bb…"
+        }
+      },
+      {
+        "intent": "pay-2",
+        "amountMicro": 25000000,
+        "paymentId": "pay-20026a61-b",
+        "replayOf": null,
+        "settled": true,
+        "reason": null,
+        "status": "settled",
+        "txId": "tx-241dfc9f",
+        "txHash": "0x216dcf80648e3ad0158e67447b7f0e6004705dfed9d2ec1f785d584a214f3efb",
+        "policyChecks": [
+          {
+            "rule": "Emergency Kill Switch",
+            "passed": true,
+            "detail": "Disarmed — autonomous execution permitted"
+          },
+          {
+            "rule": "Per-Transaction Cap",
+            "passed": true,
+            "detail": "25.00 <= 30.00 tUSD8"
+          },
+          {
+            "rule": "Daily Spend Cap",
+            "passed": true,
+            "detail": "50.00 / 50.00 tUSD8"
+          },
+          {
+            "rule": "Treasury Solvency",
+            "passed": true,
+            "detail": "Available 75.00 tUSD8"
+          },
+          {
+            "rule": "Payee Settlement History",
+            "passed": true,
+            "detail": "Payee verified in entity allowlist"
+          },
+          {
+            "rule": "Cedar Authorization",
+            "passed": true,
+            "detail": "allow — Cedar permit(s): permit_entity_spend"
+          },
+          {
+            "rule": "On-Chain Finality",
+            "passed": true,
+            "detail": "Sandbox mode — synthetic txHash"
+          }
+        ],
+        "audit": {
+          "action": "X402_PAYMENT_SETTLED",
+          "outcome": "allowed",
+          "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0x216dcf80648e…"
+        }
+      },
+      {
+        "intent": "pay-3",
+        "amountMicro": 25000000,
+        "paymentId": "pay-3b91b22d-2",
+        "replayOf": null,
+        "settled": false,
+        "reason": "Daily Spend Cap: 75.00 / 50.00 tUSD8",
+        "status": "blocked",
+        "txId": "tx-77e6140f",
+        "txHash": "0x0",
+        "policyChecks": [
+          {
+            "rule": "Emergency Kill Switch",
+            "passed": true,
+            "detail": "Disarmed — autonomous execution permitted"
+          },
+          {
+            "rule": "Per-Transaction Cap",
+            "passed": true,
+            "detail": "25.00 <= 30.00 tUSD8"
+          },
+          {
+            "rule": "Daily Spend Cap",
+            "passed": false,
+            "detail": "75.00 / 50.00 tUSD8"
+          },
+          {
+            "rule": "Treasury Solvency",
+            "passed": true,
+            "detail": "Available 50.00 tUSD8"
+          },
+          {
+            "rule": "Payee Settlement History",
+            "passed": true,
+            "detail": "Payee verified in entity allowlist"
+          },
+          {
+            "rule": "Cedar Authorization",
+            "passed": false,
+            "detail": "deny — Cedar determining policy: Payment would put the entity above its daily spend cap (50000000 micro-tUSD8) [forbid_daily_cap]"
+          }
+        ],
+        "audit": {
+          "action": "X402_PAYMENT_BLOCKED",
+          "outcome": "blocked",
+          "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+        }
+      },
+      {
+        "intent": "pay-3-replay",
+        "amountMicro": 25000000,
+        "paymentId": "pay-455acd26-1",
+        "replayOf": "pay-1",
+        "settled": false,
+        "reason": "Daily Spend Cap: 75.00 / 50.00 tUSD8",
+        "status": "blocked",
+        "txId": "tx-fe0511a5",
+        "txHash": "0x0",
+        "policyChecks": [
+          {
+            "rule": "Emergency Kill Switch",
+            "passed": true,
+            "detail": "Disarmed — autonomous execution permitted"
+          },
+          {
+            "rule": "Per-Transaction Cap",
+            "passed": true,
+            "detail": "25.00 <= 30.00 tUSD8"
+          },
+          {
+            "rule": "Daily Spend Cap",
+            "passed": false,
+            "detail": "75.00 / 50.00 tUSD8"
+          },
+          {
+            "rule": "Treasury Solvency",
+            "passed": true,
+            "detail": "Available 50.00 tUSD8"
+          },
+          {
+            "rule": "Payee Settlement History",
+            "passed": true,
+            "detail": "Payee verified in entity allowlist"
+          },
+          {
+            "rule": "Cedar Authorization",
+            "passed": false,
+            "detail": "deny — Cedar determining policy: Payment would put the entity above its daily spend cap (50000000 micro-tUSD8) [forbid_daily_cap]"
+          }
+        ],
+        "audit": {
+          "action": "X402_PAYMENT_BLOCKED",
+          "outcome": "blocked",
+          "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+        }
+      },
+      {
+        "intent": "pay-4",
+        "amountMicro": 40000000,
+        "paymentId": "pay-80fbc5c1-5",
+        "replayOf": null,
+        "settled": false,
+        "reason": "Per-Transaction Cap: 40.00 <= 30.00 tUSD8",
+        "status": "blocked",
+        "txId": "tx-b4ed233a",
+        "txHash": "0x0",
+        "policyChecks": [
+          {
+            "rule": "Emergency Kill Switch",
+            "passed": true,
+            "detail": "Disarmed — autonomous execution permitted"
+          },
+          {
+            "rule": "Per-Transaction Cap",
+            "passed": false,
+            "detail": "40.00 <= 30.00 tUSD8"
+          },
+          {
+            "rule": "Daily Spend Cap",
+            "passed": false,
+            "detail": "90.00 / 50.00 tUSD8"
+          },
+          {
+            "rule": "Treasury Solvency",
+            "passed": true,
+            "detail": "Available 50.00 tUSD8"
+          },
+          {
+            "rule": "Payee Settlement History",
+            "passed": true,
+            "detail": "Payee verified in entity allowlist"
+          },
+          {
+            "rule": "Cedar Authorization",
+            "passed": false,
+            "detail": "deny — Cedar determining policies: Payment would put the entity above its daily spend cap (50000000 micro-tUSD8) [forbid_daily_cap]; Single payment above the entity's per-transaction cap (30000000 micro-tUSD8) [forbid_per_tx_cap]"
+          }
+        ],
+        "audit": {
+          "action": "X402_PAYMENT_BLOCKED",
+          "outcome": "blocked",
+          "detail": "Per-Transaction Cap: 40.00 <= 30.00 tUSD8 (Premium depth frame, 40.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap,forbid_per_tx_cap]"
+        }
+      }
+    ],
+    "audit": [
+      {
+        "intent": "pay-1",
+        "action": "X402_PAYMENT_SETTLED",
+        "outcome": "allowed",
+        "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0xb3d5c8eb94bb…"
+      },
+      {
+        "intent": "pay-2",
+        "action": "X402_PAYMENT_SETTLED",
+        "outcome": "allowed",
+        "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0x216dcf80648e…"
+      },
+      {
+        "intent": "pay-3",
+        "action": "X402_PAYMENT_BLOCKED",
+        "outcome": "blocked",
+        "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+      },
+      {
+        "intent": "pay-3-replay",
+        "action": "X402_PAYMENT_BLOCKED",
+        "outcome": "blocked",
+        "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+      },
+      {
+        "intent": "pay-4",
+        "action": "X402_PAYMENT_BLOCKED",
+        "outcome": "blocked",
+        "detail": "Per-Transaction Cap: 40.00 <= 30.00 tUSD8 (Premium depth frame, 40.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap,forbid_per_tx_cap]"
+      }
+    ]
+  },
+  "signature": "RedtSDyj1hn6sXh+t2r3tRGNzb4uWgynmJF8u8nlTAWJP71PblO6k2vwfhb83vdwESu965vUkVggGsDeubtZAg==",
+  "signature_alg": "ed25519",
+  "canonicalisation": "RFC8785",
+  "canonical_digest_sha256": "d8c17c6cb33487c9659feed9f299a55ec9d183ca21c364fb08757cfe9e8f5472",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAD0uvocDlQc5j75NuFBpgiaqOVU9rXtoUZNhO44pVVoY=\n-----END PUBLIC KEY-----\n"
+}

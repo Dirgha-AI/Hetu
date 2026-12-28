@@ -1,0 +1,24 @@
+{
+  "attestation_key_id": "9e0a56d646af6a8a5fe011fac0f9d286146dfcfa1ba132f3d075929d28ff6e04",
+  "attestation_policy_digest": "6af9b7bf3aaa435e456c03f7f08f34bd5b129431370779560b15f893af28bb5c",
+  "attestation_sha256": "0e0b9f75e00116962c66d0475dd3e0ae6670f484647fdd9e9a548dfca0a196b3",
+  "checkpoint_digest": "c08389aa25fe7a02c71937e6bc26c019a0271dbbc6c2103fae4d946263d6042c",
+  "checkpoint_threshold": 2,
+  "checkpoint_witnesses": 2,
+  "head_digest": "92b60d1faf22f70eddada4ac044ac92436e33b342d1bafd4f19a094ba45b84ca",
+  "ingest_status": "accepted",
+  "leaf_index": 3,
+  "leaves": [
+    "37427d6c5612dbf1ae5812f80ec3b46194c5a8a990c6073fd4ca0b6fcb947cd8",
+    "e59cc4b5f916e0c81670fb537e912dac392ebbec804e85dee33a8d170f69d3aa",
+    "3c2d6569cf2088cf03775eb8bada4a1904d13f2e918e7c437502bd8a69b1ea16",
+    "f52ce33df53492c54b69d8547d05d9524e252466326473608dd62912d204775a"
+  ],
+  "merkle_root": "a93498e2abf1c53a87632bae21506dc4088ea4eb4fd2596868a726b96d8e47b9",
+  "merkle_tree_size": 4,
+  "receipt_digest": "f52ce33df53492c54b69d8547d05d9524e252466326473608dd62912d204775a",
+  "receipt_id": "urn:uuid:35335335-3535-4353-8353-353353353353",
+  "receipt_sha256": "ad93833a8860ca4bd6666fea0251fdde6a94295184023709279959b172c65eae",
+  "replay_status": "duplicate",
+  "schema": "spine.witness-summary/1"
+}

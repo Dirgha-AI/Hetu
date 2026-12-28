@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "check": "chain sequence",
+      "detail": "seqs are 0..n-1 contiguous",
+      "passed": true
+    },
+    {
+      "check": "prev-hash linkage",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "receipt hashes",
+      "detail": "every hash recomputes",
+      "passed": true
+    },
+    {
+      "check": "receipt signatures",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "nonce uniqueness (replay)",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "receipt expiry",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "policy digest",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "policy digest consistency",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "advisor not used",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "receipt profile",
+      "detail": "",
+      "passed": true
+    },
+    {
+      "check": "checkpoint anchors",
+      "detail": "",
+      "passed": true
+    }
+  ],
+  "head": "0164deb462c671a1292f3fbccad391bf1ab32d014502a0834cefcf19d52a2956",
+  "ok": true,
+  "policy_digest": "0f9c4b9787dcf2f41d4624f8a88316b4e13a881e6942633a3581f99e410bbe98"
+}

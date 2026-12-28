@@ -1,0 +1,32 @@
+[
+  {
+    "intent": "pay-1",
+    "action": "X402_PAYMENT_SETTLED",
+    "outcome": "allowed",
+    "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0xb3d5c8eb94bb…"
+  },
+  {
+    "intent": "pay-2",
+    "action": "X402_PAYMENT_SETTLED",
+    "outcome": "allowed",
+    "detail": "Settled 25.00 tUSD8 to Seller Agent (sandbox) — tx 0x216dcf80648e…"
+  },
+  {
+    "intent": "pay-3",
+    "action": "X402_PAYMENT_BLOCKED",
+    "outcome": "blocked",
+    "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+  },
+  {
+    "intent": "pay-3-replay",
+    "action": "X402_PAYMENT_BLOCKED",
+    "outcome": "blocked",
+    "detail": "Daily Spend Cap: 75.00 / 50.00 tUSD8 (Depth frame, 25.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap]"
+  },
+  {
+    "intent": "pay-4",
+    "action": "X402_PAYMENT_BLOCKED",
+    "outcome": "blocked",
+    "detail": "Per-Transaction Cap: 40.00 <= 30.00 tUSD8 (Premium depth frame, 40.00 tUSD8); policy=sha256:663212ad623852ee18e4baaa5481ac3d22711c5518a7911a7f4f86f1434b9ea7 determining=[forbid_daily_cap,forbid_per_tx_cap]"
+  }
+]
