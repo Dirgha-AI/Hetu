@@ -1,5 +1,4 @@
 <div align="center">
-  <img src="assets/banner.png" alt="Dirgha Witness verifies signed counterexamples and reproduces verdicts" width="100%">
 
 # Dirgha Witness (Hetu) — moved to Lokahi
 
