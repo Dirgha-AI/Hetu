@@ -42,14 +42,16 @@ class PackagingTest(unittest.TestCase):
         self.assertTrue((ROOT / "schemas" / "witness.schema.json").is_file())
         self.assertTrue((ROOT / "conformance" / "attestation_vectors").is_dir())
 
-    def test_readme_quickstart_is_runnable(self):
+    def test_readme_points_to_lokahi(self):
         readme = (REPO / "README.md").read_text(encoding="utf-8")
-        self.assertIn("cd hetu-subnet", readme)
-        self.assertIn("python3 tools/lock_requirements.py --check requirements.txt", readme)
-        self.assertIn("python3 tools/lock_requirements.py --check requirements-subnet.txt", readme)
-        self.assertIn("dirgha-witness verify", readme)
-        self.assertIn("dirgha-witness attest", readme)
-        self.assertNotIn("python3 tools/lock_requirements.py --check\n", readme)
+        self.assertIn("28 December 2026", readme)
+        self.assertIn("Version 0.1.0", readme)
+        self.assertIn("Dirgha-AI/lokahi", readme)
+        self.assertIn("lokahi.witness", readme)
+        self.assertIn("tools/witness/", readme)
+        self.assertIn('pip install "lokahi[witness]"', readme)
+        self.assertIn("from lokahi.witness.verifier.verify_witness import verify", readme)
+        self.assertIn("hetu-witness/1", readme)
 
     def test_docs_and_security_policy_exist(self):
         attestations = (REPO / "docs" / "attestations.md").read_text(encoding="utf-8")

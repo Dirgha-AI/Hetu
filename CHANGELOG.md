@@ -11,6 +11,15 @@ All notable changes to Hetu are recorded here. Entries are newest first.
 
 ### Changed
 
+- **Repository frozen; witness module moved to Lokahi (28 December 2026).**
+  Dirgha Witness is now the internal package `lokahi.witness` in
+  [Dirgha-AI/lokahi](https://github.com/Dirgha-AI/lokahi) (source:
+  `tools/witness/`), shipped in the same wheel, CI run and release commit as
+  the rest of Lokahi. This repository is a read-only historical record; the
+  README points to the new home and the migration table. Wire formats
+  (`hetu-witness/1`, `hetu-policy/1`, `hetu-receipt/1`, `hetu-verdict/1`,
+  `hetu-rotation-ceremony/1`, `hetu-revocation/1`) are unchanged. Subnet and
+  settlement code is archive-only and was not folded.
 - **CLI, replay image and SBOM renamed to Dirgha Witness.** The repository
   script is `hetu-subnet/dirgha-witness` (was `hetu-subnet/hetu`), with
   `dirgha-witness anchor` and `dirgha-witness monitor` verbs. The default
